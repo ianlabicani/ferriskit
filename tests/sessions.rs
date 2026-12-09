@@ -93,6 +93,7 @@ async fn every_page_shares_the_signed_in_user_and_nothing_more(app: Application)
                 .equals("id", user.id)
                 .equals("name", &user.name)
                 .equals("email", &user.email)
+                .equals("emailVerified", true)
         });
     Ok(())
 }

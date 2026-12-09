@@ -1,5 +1,6 @@
-use laravel::auth::{Authenticatable, RememberToken};
+use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken};
 use laravel::hash::PasswordHash;
+use laravel::mail::Address;
 use laravel::model::{BelongsToMany, Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
@@ -9,7 +10,7 @@ use crate::features::access_control::{
 };
 
 #[model(hooks)]
-#[derive(Authenticatable)]
+#[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
     pub id: u64,
     pub name: String,
@@ -26,6 +27,12 @@ pub struct User {
 
     #[belongs_to_many]
     pub roles: BelongsToMany<Role>,
+}
+
+impl From<&User> for Address {
+    fn from(user: &User) -> Self {
+        Address::new(&user.email).with_name(&user.name)
+    }
 }
 
 /// AccessControl's rules about accounts. See `.ai/rules/features/access-control.md`.

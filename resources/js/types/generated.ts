@@ -4,7 +4,9 @@ export type SharedProps = { name: string, status: string | null, auth: AuthProps
 
 export type AuthProps = { user: AuthUser | null, can: NavigationAbilities, };
 
-export type AuthUser = { id: number, name: string, email: string, };
+export type AuthUser = { id: number, name: string, email: string, emailVerified: boolean, };
+
+export type VerifyEmailProps = { email: string, };
 
 export type NavigationAbilities = { viewRoles: boolean, viewPermissions: boolean, viewUsers: boolean, };
 

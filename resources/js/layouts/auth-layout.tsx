@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -11,6 +11,8 @@ export function AuthLayout({
     description: string;
     children: ReactNode;
 }) {
+    const { status } = usePage().props;
+
     return (
         <div className="flex min-h-svh items-center justify-center bg-muted p-6">
             <Head title={title} />
@@ -19,7 +21,10 @@ export function AuthLayout({
                     <CardTitle>{title}</CardTitle>
                     <CardDescription>{description}</CardDescription>
                 </CardHeader>
-                <CardContent>{children}</CardContent>
+                <CardContent className="flex flex-col gap-4">
+                    {status && <p className="text-sm font-medium text-green-600">{status}</p>}
+                    {children}
+                </CardContent>
             </Card>
         </div>
     );

@@ -257,7 +257,7 @@ Each milestone ends with everything green under `check` and a short report: veri
 - **M1: payloads and frontend plumbing.** TypeScript generator (propose), route helpers (decide), shadcn/ui and frontend checks.
 - **M2: AccessControl domain** (done; report in decisions.md). Models with hooks, relationship-invariant mechanism, bulk-write check, error enum and renderer, `Actor`, Actions and Queries, bootstrap, factories and seeders; every invariant test shown failing first; property and concurrency tests.
 - **M3: AccessControl delivery** (done; report in decisions.md). Minimal login and logout (decided 2026-12-09), handlers, policies, typed props and abilities, routes, pages, feature tests; `verify-app`.
-- **M4: auth screens** on what Laravel Rust provides.
+- **M4: auth screens** on what Laravel Rust provides: registration (open), password reset, required email verification, and Profile and Security settings, with the current password on sensitive forms (decided 2026-12-09).
 - **M5: workflow.** `ship`, `review`, `check:weakened`, `doctor`, generators; remaining skills and rules; CI.
 
 **Checkpoint at Laravel Rust 1.0:** reassess section 8, decide the OAuth server, then plan API tokens, two-factor, passkeys, MCP, and the API.

@@ -214,3 +214,17 @@ AccessControl is on screen. There is a minimal login and logout, a dashboard, an
 - **The browser pane didn't send `cmd+a`, and once Return didn't submit the rename dialog.** Clicking Save worked, and Return submitted every other dialog. This is not reproduced outside the pane's automation.
 - **The handler check matches by name.** It counts `.handle(..)` calls on a value whose type name ends in `Action` or `Query`, and treats any `.authorize(..)` as authorization. A use case reached through a helper function would not be seen.
 - **The M2 report's other unresolved items stand.** These are the write check matching by method name, and no MySQL.
+
+## 2026-12-09: M4 decisions
+
+**Decided (user).**
+- **Registration is open by default,** as in PHP ShipKit. A new account holds no role, so it sees only the dashboard and its own settings. To close it, an app removes the routes.
+- **Email verification is required.** `User` derives `MustVerifyEmail`. The dashboard and every `/settings` page except the profile sit behind `RequireVerifiedEmail`; the profile stays reachable so a mistyped email can be fixed. Seeded and factory users are verified.
+- **No password-confirm gate.** Laravel Rust 0.3 has none (PHP's `password.confirm`). Changing the password and deleting the account each ask for the current password in the same form, with the framework's `current_password` rule.
+- **Two settings pages: Profile and Security.** Tokens, connected apps, two-factor, passkeys, and Appearance stay out (spec §8).
+
+**Found while planning.**
+- **Mostly built in.** Laravel Rust 0.3 provides the password-reset broker (`Passwords<User>`, `passwords.md`), signed verification links (`EmailVerification<User>`, `verification.md`), and `Auth::update_password`, which logs out the user's other sessions (`authentication.md`). The users table already has `email_verified_at` and `remember_token`, so M4 needs no migration.
+- **There is no `register` page kind** (the kinds are `login`, `home`, `reset_password`, `verification_notice`, `verify_email`).
+- **The `log` mailer is the local default;** there is no SMTP mailer.
+- **Framework-owned writes stay in the framework.** `Passwords::reset`, `EmailVerification::verify`, and `Auth::update_password` write the user themselves. Wrapping each in an Action would only forward the call, so handlers call them directly. Every other account write is an Action in `src/features/accounts/`.

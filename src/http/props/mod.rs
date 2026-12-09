@@ -2,11 +2,13 @@
 //! each field it exposes, and is exported by [`typescript`], which `laravel types:generate`
 //! writes to `resources/js/types/generated.ts`. See `.ai/rules/props.md`.
 
+mod accounts;
 mod pagination;
 pub mod settings;
 mod shared;
 mod welcome;
 
+pub use accounts::VerifyEmailProps;
 pub use pagination::{PageLink, PaginationProps, SearchFilters};
 pub use settings::{
     AssignablePermission, AssignableRole, PermissionAbilities, PermissionIndexProps, PermissionRow, RoleAbilities,
@@ -28,6 +30,7 @@ pub fn typescript() -> String {
         SharedProps::decl(&config),
         AuthProps::decl(&config),
         AuthUser::decl(&config),
+        VerifyEmailProps::decl(&config),
         NavigationAbilities::decl(&config),
         Toast::decl(&config),
         ToastKind::decl(&config),

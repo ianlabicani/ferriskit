@@ -10,7 +10,8 @@ expression: page.page().props
     "user": {
       "id": "[id]",
       "name": "Root",
-      "email": "root@example.com"
+      "email": "root@example.com",
+      "emailVerified": true
     },
     "can": {
       "viewRoles": true,

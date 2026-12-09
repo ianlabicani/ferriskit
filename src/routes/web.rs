@@ -1,8 +1,9 @@
-use laravel::auth::{Authenticate, RedirectIfAuthenticated};
+use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
+use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{permissions, roles, users};
-use crate::http::handlers::{dashboard, sessions, welcome};
+use crate::http::handlers::{dashboard, email_verifications, sessions, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -13,26 +14,40 @@ pub fn routes(route: &mut Router) {
     });
 
     route.middleware(Authenticate).group(|route| {
-        route.get("/dashboard", dashboard::show);
         route.delete("/logout", sessions::destroy);
 
-        route.prefix("/settings").group(|route| {
-            route.get("/roles", roles::index);
-            route.post("/roles", roles::store);
-            route.patch("/roles/{role}", roles::update);
-            route.delete("/roles/{role}", roles::destroy);
-            route.get("/roles/{role}/permissions", roles::permissions::edit);
-            route.put("/roles/{role}/permissions", roles::permissions::update);
-
-            route.get("/users", users::index);
-            route.put("/users/{user}/roles", users::roles::update);
-
-            route.get("/permissions", permissions::index);
-            route.post("/permissions", permissions::store);
-            route.patch("/permissions/{permission}", permissions::update);
-            route.delete("/permissions/{permission}", permissions::destroy);
-        });
+        route.get("/verify-email", email_verifications::show);
+        route
+            .post("/verify-email", email_verifications::store)
+            .middleware(Throttle::per_minute(6).bucket("verification-resend"));
+        route
+            .get("/verify-email/{id}/{hash}", email_verifications::verify)
+            .middleware(Throttle::per_minute(6).bucket("verification-verify"));
     });
+
+    route
+        .middleware(Authenticate)
+        .middleware(RequireVerifiedEmail)
+        .group(|route| {
+            route.get("/dashboard", dashboard::show);
+
+            route.prefix("/settings").group(|route| {
+                route.get("/roles", roles::index);
+                route.post("/roles", roles::store);
+                route.patch("/roles/{role}", roles::update);
+                route.delete("/roles/{role}", roles::destroy);
+                route.get("/roles/{role}/permissions", roles::permissions::edit);
+                route.put("/roles/{role}/permissions", roles::permissions::update);
+
+                route.get("/users", users::index);
+                route.put("/users/{user}/roles", users::roles::update);
+
+                route.get("/permissions", permissions::index);
+                route.post("/permissions", permissions::store);
+                route.patch("/permissions/{permission}", permissions::update);
+                route.delete("/permissions/{permission}", permissions::destroy);
+            });
+        });
 
     route.fallback(async || laravel::abort(404));
 }
