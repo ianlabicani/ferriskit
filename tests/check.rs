@@ -22,6 +22,7 @@ async fn it_runs_every_tool_and_passes(app: Application) {
         "cargo nextest run --no-fail-fast",
         "npm run types:check",
         "npm run check",
+        "npm test",
     ]);
 }
 
@@ -88,5 +89,23 @@ async fn it_attaches_the_panic_message_to_a_failing_test(app: Application) {
 
     app.command("check").await.assert_failed().assert_output_contains(
         r#""errors":1,"failures":["ferriskit::architecture actions_and_queries: src/features/demo/actions.rs (CreateDemoAction): one public method | fix: keep one handle | test actions_and_queries ... FAILED"]"#,
+    );
+}
+
+#[laravel::test]
+async fn it_lists_failing_frontend_tests(app: Application) {
+    let _processes = process::fake().with(
+        "npm test",
+        process::result()
+            .output(
+                "✖ it fills required parameters (0.5ms)\n\
+                 ✖ failing tests:\n\
+                 ✖ it fills required parameters (0.5ms)\n",
+            )
+            .exit_code(1),
+    );
+
+    app.command("check").await.assert_failed().assert_output_contains(
+        r#"{"tool":"frontend-tests","result":"failed","errors":1,"failures":["it fills required parameters"]}"#,
     );
 }

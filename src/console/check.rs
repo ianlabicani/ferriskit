@@ -18,7 +18,7 @@ pub async fn check(console: &mut Console) -> laravel::Result<u8> {
         &["cargo", "test", "--no-fail-fast"]
     };
 
-    let tools: [(&str, &[&str], Summarize); 5] = [
+    let tools: [(&str, &[&str], Summarize); 6] = [
         ("fmt", &["cargo", "fmt", "--check"], fmt_failures),
         (
             "clippy",
@@ -36,6 +36,7 @@ pub async fn check(console: &mut Console) -> laravel::Result<u8> {
         ("tests", test_command, test_failures),
         ("types", &["npm", "run", "types:check"], typescript_failures),
         ("lint", &["npm", "run", "check"], tail_failures),
+        ("frontend-tests", &["npm", "test"], node_test_failures),
     ];
 
     let mut failed = Vec::new();
@@ -219,6 +220,18 @@ fn typescript_failures(result: &ProcessResult) -> Vec<String> {
         .collect();
 
     with_fallback(failures, result)
+}
+
+fn node_test_failures(result: &ProcessResult) -> Vec<String> {
+    let failures: BTreeSet<String> = result
+        .output()
+        .lines()
+        .filter_map(|line| line.trim_start().strip_prefix("✖ "))
+        .filter(|line| !line.starts_with("failing tests"))
+        .map(|line| line.split(" (").next().unwrap_or(line).to_string())
+        .collect();
+
+    with_fallback(failures.into_iter().collect(), result)
 }
 
 fn tail_failures(result: &ProcessResult) -> Vec<String> {
