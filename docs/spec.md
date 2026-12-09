@@ -119,10 +119,10 @@ A Query is `{Model}ListQuery`/`{Model}Query` with one public `async fn handle(..
 | Kind | Mechanism |
 | --- | --- |
 | A rule about one model's own state | A `Hooks` impl calling `ensure_...()` methods that return the feature's error |
-| A rule about a relationship | Relationship writes only in the feature's Actions, with the rule checked in the Action; optional database trigger. Decide in M2 |
+| A rule about a relationship | Join-row writes (`attach`, `detach`, `sync`, `toggle`) run no hooks, so the rule is checked in the feature's Action, inside its transaction with row locks; a `syn` check refuses join-row writes anywhere else. No database triggers (decided 2026-12-09) |
 | A bulk write on a guarded model | Refused by a `syn` check, with an allowlist entry and reason per exception |
 | A rule spanning several models or systems | In the Action |
-| A guard that counts what remains | `lock_for_update()` inside the write's transaction; a concurrency test on MySQL and Postgres |
+| A guard that counts what remains | `lock_for_update()` inside the write's transaction; a concurrency test on Postgres (MySQL deferred, decided 2026-12-09) |
 
 Errors: one enum per feature, one variant per broken rule, each naming its field. FerrisKit's error renderer turns a domain error into a validation error on that field (`422`). Use `#[diagnostic::on_unimplemented]` on FerrisKit's traits so a missing impl explains the fix.
 
@@ -263,7 +263,7 @@ Each milestone ends with everything green under `check` and a short report: veri
 Ask, do not assume (made decisions are in decisions.md):
 1. New dependencies.
 2. ~~Single crate vs feature crates~~: one crate (decided 2026-12-09).
-3. The relationship-invariant mechanism, after M2's investigation.
+3. ~~The relationship-invariant mechanism~~: in the Actions, guarded by a `syn` check (decided 2026-12-09).
 4. ~~Route helpers~~: generate them (decided 2026-12-09).
 5. When a FerrisKit convention should differ from PHP ShipKit's.
 

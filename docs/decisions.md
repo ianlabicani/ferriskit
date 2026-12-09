@@ -98,3 +98,10 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 - `check`'s lint summary is the last 10 lines of oxlint's graphical output: readable, but not one line per diagnostic as the Rust tools give. `vp check` has no JSON format for the whole run; a follow-up could run `vp lint --format=json` separately.
 - No page links internally yet, so the route helpers are proven by tests, not by a page. AccessControl (M3) is their first user.
 - Abilities in the UI and save-disabled-until-dirty checks wait for M3.
+
+## 2026-12-09: M2 decisions
+
+**Decided (user).**
+- **Relationship invariants live in the Actions** (spec 10.3). Laravel Rust 0.2 runs no hooks on join-row writes (`docs/models.md`, "Which writes run hooks and events"), so "a protected role keeps its protected permissions" and "the last super admin keeps the role" are checked in `SyncRolePermissionsAction` and `SyncUserRolesAction`, inside their transaction with `lock_for_update()`. A `syn` check refuses `attach`, `detach`, `sync`, `toggle`, and `update_join_row` outside the feature's `actions.rs`. No database triggers: they would be Postgres-only SQL, write each rule twice, and lose the named error.
+- **`proptest`** as a dev-dependency for the last-super-admin property test. `insta` waits for M3's payloads.
+- **Postgres only** for the concurrency test. The app enables only `database-postgres`; MySQL support and a MySQL CI job are deferred.
