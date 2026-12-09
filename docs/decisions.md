@@ -32,7 +32,7 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 - Models, hooks, `create!`, and Actions work from a feature crate; the route test passed.
 - `#[command]` functions in a feature crate are **not** discovered (`unknown command`): auto-discovery covers only the `app` crate (`console.md`, "Registering commands"). Each feature crate would need its own service provider calling `app.discover(..)`, and so would migrations.
 - Incremental `cargo build --tests` after a function-body edit: 1.9 s in the feature crate vs 1.6 s in the app crate. Editing a feature crate rebuilds the app crate that depends on it, so at this size there is no win.
-**Recommendation.** Stay one crate. Enforce feature dependency direction with a `syn` check instead. Revisit if the app grows enough for build times to matter. **Open: the user decides (spec 10.2).**
+**Recommendation.** Stay one crate. Enforce feature dependency direction with a `syn` check instead. Revisit if the app grows enough for build times to matter. **Decided (user, 2026-12-09): one crate.**
 
 ## 2026-12-09: Spike (c): does a hook run in the write's transaction?
 
@@ -59,3 +59,12 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 ## 2026-12-09: Renamed to FerrisKit, and no kit namespace inside the app
 
 **Decision (user).** The Rust kit is called **FerrisKit**; "PHP ShipKit" stays the name of the PHP product it ports from. Like Laravel's PHP starter kits, the kit's code is plain app code with no namespace of its own: `shipkit:check` became `check` (in `src/console/check.rs`), its tests moved to `tests/check.rs` and `tests/model_hooks.rs`, and the docs to `docs/spec.md` and `docs/decisions.md`. Later commands follow suit: `ship`, `review`, `doctor`, `check:weakened` (was `shipkit:checks`), and `make:feature`/`make:action`/`make:query` in the framework's `make:` group.
+
+## 2026-12-09: M1 decisions
+
+**Decided (user).**
+- **One crate** (spec 10.2), as spike (b) recommends.
+- **TypeScript generator: ts-rs**, if the M1 spike shows it handles our props (jiff `Timestamp`, `Option`, nested structs, serde renames and skips). If it falls short, the comparison goes back to the user. It is a normal dependency because `#[derive(TS)]` sits on app structs; it costs compile time but nothing at runtime unless the generator runs.
+- **Route helpers: generate them** from the app's route list into `resources/js/routes/`, the role Wayfinder plays in PHP ShipKit. No new dependency.
+- **shadcn/ui: port PHP ShipKit's full set** (23 components) with its npm packages.
+

@@ -260,9 +260,9 @@ Each milestone ends with everything green under `check` and a short report: veri
 
 Ask, do not assume (made decisions are in decisions.md):
 1. New dependencies.
-2. Single crate vs feature crates, after the M0 spike.
+2. ~~Single crate vs feature crates~~: one crate (decided 2026-12-09).
 3. The relationship-invariant mechanism, after M2's investigation.
-4. Route helpers: generate or skip.
+4. ~~Route helpers~~: generate them (decided 2026-12-09).
 5. When a FerrisKit convention should differ from PHP ShipKit's.
 
 ## 11. Working rules for this repository
