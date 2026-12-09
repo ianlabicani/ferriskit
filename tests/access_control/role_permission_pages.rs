@@ -72,9 +72,16 @@ async fn a_roles_permissions_are_replaced(app: Application) -> laravel::Result<(
     app.put(url(&role))
         .from(&url(&role))
         .acting_as(&assigner)
+        .json(json!({ "permissions": [] }))
         .await
         .assert_redirect_back_without_errors();
-    assert!(granted(&role).await?.is_empty(), "an empty submission clears the role");
+    assert!(granted(&role).await?.is_empty(), "an empty list clears the role");
+
+    app.put(url(&role))
+        .acting_as(&assigner)
+        .json(json!({}))
+        .await
+        .assert_invalid(&["permissions"]);
     Ok(())
 }
 
@@ -87,6 +94,7 @@ async fn a_protected_role_keeps_its_protected_permissions(app: Application) -> l
     app.put(url(&super_admin))
         .from(&url(&super_admin))
         .acting_as(&assigner)
+        .json(json!({ "permissions": [] }))
         .await
         .assert_redirect_back_without_errors();
     assert_eq!(granted(&super_admin).await?, before);

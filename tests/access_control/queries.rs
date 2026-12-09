@@ -60,13 +60,18 @@ async fn users_are_filtered_by_search_and_role_with_roles_loaded(_app: Applicati
     let by_role = UserRoleListQuery.handle(None, Some(editor.id)).await?;
     let by_email = UserRoleListQuery.handle(Some("grace@"), None).await?;
 
-    let [user] = by_role.items() else {
-        panic!("expected one user, got {:?}", by_role.items())
+    let [user] = by_role.users.items() else {
+        panic!("expected one user, got {:?}", by_role.users.items())
     };
+    assert!(
+        by_role.assignable.iter().any(|role| role.id == editor.id),
+        "every role is offered"
+    );
     assert_eq!(user.name, "Ada");
     assert_eq!(user.roles.try_loaded().map(|roles| roles.len()), Some(1));
     assert_eq!(
         by_email
+            .users
             .items()
             .iter()
             .map(|user| user.name.as_str())

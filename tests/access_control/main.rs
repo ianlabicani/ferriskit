@@ -12,3 +12,4 @@ mod queries;
 mod role_pages;
 mod role_permission_pages;
 mod support;
+mod user_pages;

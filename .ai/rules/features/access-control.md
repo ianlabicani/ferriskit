@@ -37,7 +37,7 @@ FerrisKit's canonical feature: copy its shape for a new one. Code in `src/featur
 
 ## Queries
 
-`RoleListQuery`, `PermissionListQuery` (search, 25 a page, counts), `UserRoleListQuery` (search, role filter, roles loaded), `AssignableRoleListQuery`, `AssignablePermissionListQuery` (every permission, plus the ids a role grants: `RolePermissions`).
+`RoleListQuery`, `PermissionListQuery` (search, 25 a page, counts), `UserRoleListQuery` (search, role filter, roles loaded, plus every assignable role: `UserRoles`), `AssignableRoleListQuery`, `AssignablePermissionListQuery` (every permission, plus the ids a role grants: `RolePermissions`).
 
 ## Tests
 

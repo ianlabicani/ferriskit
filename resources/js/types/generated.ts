@@ -36,4 +36,12 @@ export type RoleSummary = { id: number, name: string, isProtected: boolean, };
 
 export type AssignablePermission = { id: number, name: string, isProtected: boolean, };
 
+export type UserRoleIndexProps = { users: Array<UserRoleRow>, pagination: PaginationProps, roles: Array<AssignableRole>, filters: UserFilters, };
+
+export type UserRoleRow = { id: number, name: string, email: string, roleIds: Array<number>, };
+
+export type AssignableRole = { id: number, name: string, };
+
+export type UserFilters = { search: string | null, role: number | null, };
+
 export type WelcomeProps = { laravelVersion: string, };

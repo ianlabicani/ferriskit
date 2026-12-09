@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { KeyRound, LayoutGrid, LogOut, ShieldCheck } from 'lucide-react';
+import { KeyRound, LayoutGrid, LogOut, ShieldCheck, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
     Sidebar,
@@ -20,6 +20,7 @@ import { show as dashboard } from '@/routes/dashboard';
 import { destroy as logout } from '@/routes/sessions';
 import { index as permissions } from '@/routes/settings/permissions';
 import { index as roles } from '@/routes/settings/roles';
+import { index as users } from '@/routes/settings/users';
 
 export function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const { name, auth } = usePage().props;
@@ -42,7 +43,7 @@ export function AppLayout({ title, children }: { title: string; children: ReactN
                             </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarGroup>
-                    {(auth.can.viewRoles || auth.can.viewPermissions) && (
+                    {(auth.can.viewRoles || auth.can.viewPermissions || auth.can.viewUsers) && (
                         <SidebarGroup>
                             <SidebarGroupLabel>Settings</SidebarGroupLabel>
                             <SidebarMenu>
@@ -52,6 +53,16 @@ export function AppLayout({ title, children }: { title: string; children: ReactN
                                             <Link href={roles()}>
                                                 <ShieldCheck />
                                                 Roles
+                                            </Link>
+                                        </SidebarMenuButton>
+                                    </SidebarMenuItem>
+                                )}
+                                {auth.can.viewUsers && (
+                                    <SidebarMenuItem>
+                                        <SidebarMenuButton asChild>
+                                            <Link href={users()}>
+                                                <Users />
+                                                Users
                                             </Link>
                                         </SidebarMenuButton>
                                     </SidebarMenuItem>

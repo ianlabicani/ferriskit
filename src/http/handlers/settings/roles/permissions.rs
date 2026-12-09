@@ -11,8 +11,7 @@ use crate::http::props::{AssignablePermission, RolePermissionsEditProps, RoleSum
 #[laravel::input]
 #[validate(authenticated)]
 pub struct UpdateRolePermissions {
-    #[serde(default)]
-    #[validate(bail, max_items(200), distinct, each(exists(Permission::id)))]
+    #[validate(present, bail, max_items(200), distinct, each(exists(Permission::id)))]
     permissions: Vec<u64>,
 }
 

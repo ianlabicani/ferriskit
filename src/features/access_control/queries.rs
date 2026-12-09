@@ -36,23 +36,33 @@ impl PermissionListQuery {
     }
 }
 
-/// Users by name, 25 a page, with their roles, matching a name or email search and a role.
+/// A page of users with their roles, and every role they could be given.
+pub struct UserRoles {
+    pub users: Paginator<User>,
+    pub assignable: Vec<Role>,
+}
+
+/// Users by name, 25 a page, with their roles, matching a name or email search and a role; and
+/// every role, for assigning.
 pub struct UserRoleListQuery;
 
 impl UserRoleListQuery {
-    pub async fn handle(&self, search: Option<&str>, role: Option<u64>) -> laravel::Result<Paginator<User>> {
+    pub async fn handle(&self, search: Option<&str>, role: Option<u64>) -> laravel::Result<UserRoles> {
         let users =
             User::query().filter(search.map(|search| User::name.contains(search) | User::email.contains(search)));
         let users = match role {
             Some(role) => users.has_where(User::roles, Role::id.eq(role)),
             None => users,
         };
-        Ok(users
-            .with(User::roles)
-            .order_by(User::name)
-            .paginate(PER_PAGE)
-            .await?
-            .with_query_string())
+        Ok(UserRoles {
+            users: users
+                .with(User::roles)
+                .order_by(User::name)
+                .paginate(PER_PAGE)
+                .await?
+                .with_query_string(),
+            assignable: AssignableRoleListQuery.handle().await?,
+        })
     }
 }
 

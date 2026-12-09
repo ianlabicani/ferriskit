@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::settings::{permissions, roles};
+use crate::http::handlers::settings::{permissions, roles, users};
 use crate::http::handlers::{dashboard, sessions, welcome};
 
 pub fn routes(route: &mut Router) {
@@ -23,6 +23,9 @@ pub fn routes(route: &mut Router) {
             route.delete("/roles/{role}", roles::destroy);
             route.get("/roles/{role}/permissions", roles::permissions::edit);
             route.put("/roles/{role}/permissions", roles::permissions::update);
+
+            route.get("/users", users::index);
+            route.put("/users/{user}/roles", users::roles::update);
 
             route.get("/permissions", permissions::index);
             route.post("/permissions", permissions::store);

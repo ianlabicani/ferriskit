@@ -9,8 +9,8 @@ mod welcome;
 
 pub use pagination::{PageLink, PaginationProps, SearchFilters};
 pub use settings::{
-    AssignablePermission, PermissionAbilities, PermissionIndexProps, PermissionRow, RoleAbilities, RoleIndexProps,
-    RolePermissionsEditProps, RoleRow, RoleSummary,
+    AssignablePermission, AssignableRole, PermissionAbilities, PermissionIndexProps, PermissionRow, RoleAbilities,
+    RoleIndexProps, RolePermissionsEditProps, RoleRow, RoleSummary, UserFilters, UserRoleIndexProps, UserRoleRow,
 };
 pub use shared::{AuthProps, AuthUser, NavigationAbilities, SharedProps, Toast, ToastKind};
 pub use welcome::WelcomeProps;
@@ -43,6 +43,10 @@ pub fn typescript() -> String {
         RolePermissionsEditProps::decl(&config),
         RoleSummary::decl(&config),
         AssignablePermission::decl(&config),
+        UserRoleIndexProps::decl(&config),
+        UserRoleRow::decl(&config),
+        AssignableRole::decl(&config),
+        UserFilters::decl(&config),
         WelcomeProps::decl(&config),
     ];
 
