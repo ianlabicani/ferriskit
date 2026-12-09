@@ -26,4 +26,10 @@ CRUD on a resource is `manage {plural} resource`; any other ability gets its own
 
 ## Take a record only when the answer differs per record
 
-AccessControl's abilities take no record (`()`), so handlers pass `()` and pages get abilities once. A later feature whose answer depends on the record (the user's own account, a record they own) takes it as the second argument.
+AccessControl's abilities take no record (`()`), so handlers pass `()` and pages get abilities once. When the answer depends on the record, take it as the second argument. The example is `UserPolicy` (`src/features/accounts/policies.rs`), an identity check on the user's own account:
+
+```rust
+pub async fn delete(user: &User, account: &User) -> laravel::Result<bool> {
+    Ok(user.id == account.id && !account.is_protected)
+}
+```

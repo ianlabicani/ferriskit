@@ -22,6 +22,14 @@ Sign in at `/login`, and wait for the dashboard before opening another URL: a na
 - **Users** (`/settings/users`): filter by role, search, open a user's roles and save; removing the admin's own `super-admin` shows the error on `roles`.
 - **With fewer permissions**: the seeder also creates `test@example.com` (password `password`) with no roles. As the admin, give them a role that grants only `assign roles`, sign in as them, and see only Users under Settings, a 403 on `/settings/roles` and `/settings/permissions`, and a refusal when they try to give themself `super-admin`.
 
+For accounts (open a private window or log out first; the local mailer is `log`, so links appear in the `npm run dev` output, readable with `preview_logs` or the user's terminal):
+
+- **Register** at `/register` with a new address: you land on the verification notice. Copy the `/verify-email/{id}/{hash}` link from the log and open it: the dashboard, with "Your email is verified."
+- **Forgot password** from the login page: the status message shows. Open the `/reset-password/{token}` link from the log, set a new password: you are signed in. Log out and back in with it.
+- **Profile** (Settings in the sidebar footer): rename (toast, still verified); change the email (it becomes unverified and `/dashboard` sends you to the notice); verify again from the log.
+- **Password** (the nav on Profile): a wrong current password shows its error; a right one shows a toast.
+- **Delete account**: a wrong password shows its error; the right one signs you out at `/`. As the admin, the Delete account button is absent (the protected account).
+
 ## Report
 
 Say which steps you walked, which you could not, and every console error with its page.

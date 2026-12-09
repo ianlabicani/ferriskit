@@ -9,7 +9,7 @@ The canonical handler is `src/http/handlers/settings/roles.rs`. Copy its shape.
 
 ## Authorize first, then call one Action or Query
 
-Every handler that reaches a use case starts with `actor.user().authorize(Policy::ability, ()).await?`, after reading only its extractors. Then it calls **one** Action or Query, then responds. A denial is a 403. **Checked** by `handlers_authorize_then_call_one_use_case` (`tests/architecture/`). If a page needs two reads, give it one Query that returns both, as `AssignablePermissionListQuery` returns `RolePermissions`.
+Every handler that reaches a use case starts with `actor.user().authorize(Policy::ability, ()).await?` (or `&record` when the answer depends on it, as `UserPolicy` does), after reading only its extractors. Then it calls **one** Action or Query, then responds. A denial is a 403. **Checked** by `handlers_authorize_then_call_one_use_case` (`tests/architecture/`). If a page needs two reads, give it one Query that returns both, as `AssignablePermissionListQuery` returns `RolePermissions`.
 
 ```rust
 pub async fn store(actor: Actor, Valid(input): Valid<StoreRole>) -> laravel::Result<Redirect> {
@@ -26,6 +26,12 @@ pub async fn store(actor: Actor, Valid(input): Valid<StoreRole>) -> laravel::Res
 - Bind the record from the URL (`role: Role` on `/roles/{role}`): a missing one is a 404.
 - Never catch a `DomainError`. `?` hands it to `domain_error::<T>`, registered in `src/app.rs`, which redirects back with the error on its field, or answers 422 JSON. **Checked** by `domain_errors_are_rendered`.
 - After a write, flash a `Toast` and `Redirect::back()`, so the page keeps its search and page number.
+
+## Guest handlers are named, with their reason
+
+A handler a guest reaches has no user to authorize, so it is refused by the check above unless `ALLOWED_WITHOUT_AUTHORIZE` in `tests/architecture/delivery.rs` names its file, function, and reason. Today that is only `registrations::store`. Before adding one, ask whether the route belongs behind `Authenticate`; a signed-in handler always has a policy to ask. Guest routes sit under `RedirectIfAuthenticated` with a `Throttle`.
+
+Handlers that call a framework-owned write (`Passwords::reset`, `EmailVerification::verify`, `Auth::update_password`) call it directly: an Action would only forward the call (`.ai/rules/features/accounts.md`).
 
 ## Stay resource-shaped
 

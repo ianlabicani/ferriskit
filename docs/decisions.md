@@ -228,3 +228,40 @@ AccessControl is on screen. There is a minimal login and logout, a dashboard, an
 - **There is no `register` page kind** (the kinds are `login`, `home`, `reset_password`, `verification_notice`, `verify_email`).
 - **The `log` mailer is the local default;** there is no SMTP mailer.
 - **Framework-owned writes stay in the framework.** `Passwords::reset`, `EmailVerification::verify`, and `Auth::update_password` write the user themselves. Wrapping each in an Action would only forward the call, so handlers call them directly. Every other account write is an Action in `src/features/accounts/`.
+
+## 2026-12-09: M4 report
+
+The account lifecycle is on screen: register, verify the email, forgot and reset the password, and the Profile and Password settings pages, with account deletion. `src/features/accounts/` holds three Actions and `UserPolicy`; the framework's own writes (reset, verify, password change) are called from handlers. The suite has 170 tests, and `laravel check` passes after every commit.
+
+**Verified.**
+- **Tests fail first.** Each step's tests failed before its routes existed (8 verification, 6 registration, 7 reset, 12 profile, 6 password), then passed. The two bugs below each got a failing test before the fix.
+- **The guest allowlist.** The `handlers_guest.rs` fixture failed before `ALLOWED_WITHOUT_AUTHORIZE` existed. With it, `registrations::store` passes and a second unauthorized handler in the same file is still refused.
+- **The checks caught two misses.** The props check refused a `token` field in `ResetPasswordProps` (the page now reads the token from its URL), and the rule-file check refused `accounts.md` until it named `UpdateProfileAction` and `DeleteAccountAction`.
+- **Other devices are signed out.** A test signs in twice through `/login`; after a password change the changing session stays in and the other is sent to `/login` (`tests/accounts/password.rs`).
+- **The browser walk** (against `npm run dev`):
+  - Login shows "Forgot password?" and "Sign up"; a signed-in user opening `/register` lands on the dashboard.
+  - Registering lands on the verification notice. Unverified, `/dashboard` and `/settings/password` go to the notice; the profile opens, with the unverified note.
+  - Renaming shows a toast. Deleting with a wrong password shows the error in the dialog; the right one signs out at `/`.
+  - A reset link with a bogus token shows "This password reset token is invalid." on email, so the page sends the token from its URL.
+  - Forgot password for an unknown email shows the same status message.
+  - The seeded admin sees no Delete account button; a wrong current password shows its error and clears the fields.
+  - The console had no errors from these pages (all logged errors predate the walk: the M3 403s and dev-server restarts).
+- **Two bugs found walking it, both fixed with tests:**
+  - Delete account was offered to an unverified user, but `DELETE` sat behind `RequireVerifiedEmail` and bounced to the notice. It now sits with the profile's other routes, as in Laravel's PHP starter kits (`f31f032`).
+  - `ProfileEditProps.name` overwrote the shared app `name`, so the sidebar showed the user's name. The page now reads the account from `auth.user` (`13a8777`), and `props.md` says why.
+
+**Decided while building (not asked; say if you want them changed).**
+- **The settings page is "Password", not "Security".** It holds only the password change; Security would promise two-factor and sessions, which are out of scope.
+- **Registration and reset sign the user in.** After registering the user lands on the verification notice; after a reset, on the dashboard (`passwords.md` shows both this and sending to login).
+- **Throttles:** register and forgot password 5 a minute, verification resend and link 6, password change 6.
+- **Refusal tests sign in through `/login`.** `acting_as` sets the request's user without a session, so `assert_authenticated_as` can't see it.
+- **Profile and Password share a small nav** (`Settings/partials/account-nav.tsx`); the sidebar footer links to Settings.
+
+**Assumed.**
+- **The mailed links work end to end in the browser.** The walk could not read the `log` mailer's output: `npm run dev` runs in a terminal outside this app. The verify and reset flows are covered by feature tests reading the queued mailables, and verify-app now says where to find the links.
+
+**Unresolved.**
+- **Save stays enabled after a successful save** on the profile page, because Inertia's `isDirty` compares against the values at mount. The M3 dialogs close on success, so only this page shows it.
+- **Shared-prop collisions are not checked.** A `syn` check could refuse a page props field named like a `SharedProps` field.
+- **The earlier unresolved items stand:** the handler and write checks match by name, the frontend's "disabled until dirty" and "gate on abilities" are review-only, and MySQL is deferred.
+

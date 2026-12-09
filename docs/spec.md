@@ -51,7 +51,7 @@ Sources: framework source <https://github.com/laravel/rust-framework> and its `d
 - Input is a typed struct with validation rules; API routes get `422` with `message` and `errors`.
 - Responses: `Json<T: Serialize>`. **No API Resources**: the response struct is the contract. Password hashes and `Encrypted<T>` do not implement `Serialize`.
 - Inertia with React, TypeScript, Tailwind, Vite Plus. **The starter types page props by hand.** No TypeScript type generation and no route-helper generation upstream.
-- The starter has **no auth screens**.
+- The starter has **no auth screens**; FerrisKit adds them in M4 (section 7, Accounts).
 
 **Auth**
 
@@ -236,6 +236,10 @@ Built in M2: `src/features/access_control/`, rule file `.ai/rules/features/acces
 **Pages (built in M3):** `/settings/roles`, `/settings/permissions`, `/settings/users` (assign roles), `/settings/roles/{role}/permissions`, behind a minimal login. Handlers in `src/http/handlers/settings/`, props in `src/http/props/settings/`, pages in `resources/js/pages/Settings/`.
 **Tests:** feature tests per page and action, invariant tests, a property test for the last-super-admin rule, and the concurrency test (Postgres; MySQL deferred).
 
+### Accounts (built in M4)
+
+A user's own account, on what Laravel Rust provides: open registration (`RegisterUserAction`), password reset (`Passwords<User>`), required email verification (`EmailVerification<User>`, `RequireVerifiedEmail` on the dashboard and every settings page but the profile), and two settings pages, Profile (`UpdateProfileAction`, `DeleteAccountAction`, `UserPolicy`) and Password (`Auth::update_password`). Sensitive forms ask for the current password. Code in `src/features/accounts/`, rule file `.ai/rules/features/accounts.md`, tests in `tests/accounts/`. `registrations::store` is the handler check's one guest entry.
+
 ## 8. Out of scope now, and what to watch upstream
 
 | Piece | Upstream status on 2026-12-08 |
@@ -257,7 +261,7 @@ Each milestone ends with everything green under `check` and a short report: veri
 - **M1: payloads and frontend plumbing.** TypeScript generator (propose), route helpers (decide), shadcn/ui and frontend checks.
 - **M2: AccessControl domain** (done; report in decisions.md). Models with hooks, relationship-invariant mechanism, bulk-write check, error enum and renderer, `Actor`, Actions and Queries, bootstrap, factories and seeders; every invariant test shown failing first; property and concurrency tests.
 - **M3: AccessControl delivery** (done; report in decisions.md). Minimal login and logout (decided 2026-12-09), handlers, policies, typed props and abilities, routes, pages, feature tests; `verify-app`.
-- **M4: auth screens** on what Laravel Rust provides: registration (open), password reset, required email verification, and Profile and Security settings, with the current password on sensitive forms (decided 2026-12-09).
+- **M4: auth screens** (done; report in decisions.md) on what Laravel Rust provides: registration (open), password reset, required email verification, and Profile and Password settings, with the current password on sensitive forms (decided 2026-12-09).
 - **M5: workflow.** `ship`, `review`, `check:weakened`, `doctor`, generators; remaining skills and rules; CI.
 
 **Checkpoint at Laravel Rust 1.0:** reassess section 8, decide the OAuth server, then plan API tokens, two-factor, passkeys, MCP, and the API.

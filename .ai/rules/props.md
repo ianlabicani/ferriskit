@@ -28,6 +28,10 @@ pub struct RoleIndexProps {
 
 Add each new struct or enum deriving `TS` to `typescript()` in `src/http/props/mod.rs`, then run `laravel types:generate`. **Checked** by `props_types_are_exported_to_typescript` in `tests/architecture/` (a type missing from `typescript()`) and `typescript_types_are_up_to_date` in `tests/generated.rs` (a stale `generated.ts`).
 
+## Never reuse a shared prop's name
+
+A page's props merge over the shared ones (`SharedProps`: `name`, `auth`, `status`, `errors`, `flash`, `head`), and the page's win. A page field named `name` replaced the app name on the profile page. Read the signed-in user from `auth.user`; never copy it into page props. Not checked; the page's snapshot shows a collision.
+
 ## Send abilities, pagination, and filters as typed props
 
 - A page's `can` is `{Page}Abilities` (`RoleAbilities { create, update, delete, assign_permissions }`); navigation's is `NavigationAbilities` in `SharedProps.auth.can`. Each bool comes from `user.can(Policy::ability, ())` (or `request.can` in `share`). Permission names never reach the browser.
