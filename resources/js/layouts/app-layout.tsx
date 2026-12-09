@@ -1,0 +1,68 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import { LayoutGrid, LogOut } from 'lucide-react';
+import type { ReactNode } from 'react';
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarGroup,
+    SidebarGroupLabel,
+    SidebarHeader,
+    SidebarInset,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+    SidebarTrigger,
+} from '@/components/ui/sidebar';
+import { Toaster } from '@/components/ui/sonner';
+import { show as dashboard } from '@/routes/dashboard';
+import { destroy as logout } from '@/routes/sessions';
+
+export function AppLayout({ title, children }: { title: string; children: ReactNode }) {
+    const { name, auth } = usePage().props;
+
+    return (
+        <SidebarProvider>
+            <Head title={title} />
+            <Sidebar>
+                <SidebarHeader className="px-4 py-3 font-semibold">{name}</SidebarHeader>
+                <SidebarContent>
+                    <SidebarGroup>
+                        <SidebarMenu>
+                            <SidebarMenuItem>
+                                <SidebarMenuButton asChild>
+                                    <Link href={dashboard()}>
+                                        <LayoutGrid />
+                                        Dashboard
+                                    </Link>
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        </SidebarMenu>
+                    </SidebarGroup>
+                </SidebarContent>
+                <SidebarFooter>
+                    <SidebarGroupLabel>{auth.user?.email}</SidebarGroupLabel>
+                    <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild>
+                                <Link href={logout()} as="button">
+                                    <LogOut />
+                                    Log out
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarFooter>
+            </Sidebar>
+            <SidebarInset>
+                <header className="flex h-14 items-center gap-2 border-b px-4">
+                    <SidebarTrigger />
+                    <h1 className="font-medium">{title}</h1>
+                </header>
+                <main className="flex flex-1 flex-col gap-6 p-6">{children}</main>
+            </SidebarInset>
+            <Toaster />
+        </SidebarProvider>
+    );
+}
