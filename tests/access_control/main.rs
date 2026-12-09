@@ -1,3 +1,4 @@
+mod actions;
 mod actor;
 mod bootstrap;
 mod errors;

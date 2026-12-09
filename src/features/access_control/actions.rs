@@ -1,8 +1,11 @@
-use laravel::db;
-use laravel::model::create;
+use std::collections::BTreeSet;
 
+use laravel::db;
+use laravel::model::{create, update};
+
+use super::actor::Actor;
 use super::errors::AccessControlError;
-use super::models::{Permission, Role, bootstrapping};
+use super::models::{Permission, Role, bootstrapping, ensure_super_admin_remains_without};
 use super::system::{SUPER_ADMIN, SystemPermission};
 use crate::models::User;
 
@@ -67,4 +70,123 @@ async fn protected_role(name: &str) -> laravel::Result<Role> {
         })
         .await?),
     }
+}
+
+pub struct CreateRoleAction;
+
+impl CreateRoleAction {
+    pub async fn handle(&self, name: &str) -> laravel::Result<Role> {
+        create!(Role { name }).await
+    }
+}
+
+pub struct UpdateRoleAction;
+
+impl UpdateRoleAction {
+    pub async fn handle(&self, mut role: Role, name: &str) -> laravel::Result<Role> {
+        update!(role { name }).await?;
+        Ok(role)
+    }
+}
+
+pub struct DeleteRoleAction;
+
+impl DeleteRoleAction {
+    pub async fn handle(&self, role: Role) -> laravel::Result<()> {
+        db::transaction(async |_| role.delete().await).await
+    }
+}
+
+pub struct CreatePermissionAction;
+
+impl CreatePermissionAction {
+    pub async fn handle(&self, name: &str) -> laravel::Result<Permission> {
+        create!(Permission { name }).await
+    }
+}
+
+pub struct UpdatePermissionAction;
+
+impl UpdatePermissionAction {
+    pub async fn handle(&self, mut permission: Permission, name: &str) -> laravel::Result<Permission> {
+        update!(permission { name }).await?;
+        Ok(permission)
+    }
+}
+
+pub struct DeletePermissionAction;
+
+impl DeletePermissionAction {
+    pub async fn handle(&self, permission: Permission) -> laravel::Result<()> {
+        db::transaction(async |_| permission.delete().await).await
+    }
+}
+
+/// Grants `role` exactly `permissions`.
+pub struct SyncRolePermissionsAction;
+
+impl SyncRolePermissionsAction {
+    pub async fn handle(&self, role: &Role, permissions: &[u64]) -> laravel::Result<()> {
+        db::transaction(async |_| {
+            let mut granted = permissions.to_vec();
+            if role.is_protected {
+                // A protected role keeps every protected permission, whatever the caller sends.
+                let protected = Permission::query()
+                    .filter(Permission::is_protected.eq(true))
+                    .get()
+                    .await?;
+                granted.extend(protected.iter().map(|permission| permission.id));
+            }
+            role.permissions().sync(granted).await?;
+            Ok(())
+        })
+        .await
+    }
+}
+
+/// Gives `user` exactly the roles `roles`, as `actor`.
+pub struct SyncUserRolesAction;
+
+impl SyncUserRolesAction {
+    pub async fn handle(&self, actor: &Actor, user: &User, roles: &[u64]) -> laravel::Result<()> {
+        db::transaction(async |_| {
+            let current: BTreeSet<u64> = user.roles().get().await?.iter().map(|role| role.id).collect();
+            let requested: BTreeSet<u64> = roles.iter().copied().collect();
+            let changed: Vec<u64> = current.symmetric_difference(&requested).copied().collect();
+
+            ensure_actor_holds_every_permission_of(actor, &changed).await?;
+            let removing =
+                Role::query().filter(Role::id.is_in(current.difference(&requested).copied().collect::<Vec<_>>()));
+            if removing.filter(Role::name.eq(SUPER_ADMIN)).exists().await? {
+                ensure_super_admin_remains_without(user.id).await?;
+            }
+
+            user.roles().sync(roles.to_vec()).await?;
+            Ok(())
+        })
+        .await
+    }
+}
+
+/// An actor adds or removes only roles whose every permission they hold, unless they may assign
+/// permissions.
+async fn ensure_actor_holds_every_permission_of(actor: &Actor, roles: &[u64]) -> laravel::Result<()> {
+    if roles.is_empty() || actor.has_permission(SystemPermission::AssignPermissions).await? {
+        return Ok(());
+    }
+    let held: Vec<u64> = actor
+        .permissions()
+        .await?
+        .iter()
+        .map(|permission| permission.id)
+        .collect();
+    let beyond = Permission::query()
+        .has_where(Permission::roles, Role::id.is_in(roles.to_vec()))
+        .filter(Permission::id.is_not_in(held))
+        .exists()
+        .await?;
+    if beyond {
+        return Err(AccessControlError::RoleExceedsActorPermissions.into());
+    }
+    Ok(())
 }

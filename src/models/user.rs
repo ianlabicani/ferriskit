@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 
 use crate::features::access_control::{
     AccessControlError, Role, ensure_protection_is_bootstrapped, ensure_protection_is_unchanged,
+    ensure_super_admin_remains_without,
 };
 
 #[model(hooks)]
@@ -41,7 +42,7 @@ impl Hooks for User {
         if self.is_protected {
             return Err(AccessControlError::ProtectedAccountCannotBeDeleted.into());
         }
-        Ok(())
+        ensure_super_admin_remains_without(self.id).await
     }
 }
 

@@ -2,6 +2,7 @@ use laravel::model::{BelongsToMany, Changes, Draft, Faker, Hooks, IntoCreate, cr
 use laravel::time::Timestamp;
 
 use super::errors::AccessControlError;
+use super::system::SUPER_ADMIN;
 use crate::models::User;
 
 #[model(hooks)]
@@ -88,6 +89,27 @@ impl Hooks for Permission {
         }
         Ok(())
     }
+}
+
+/// Refuses a write that would leave no super admin: `user` losing the role or being deleted while
+/// no other user holds it. Locks the super-admin role row first, so concurrent removals queue and
+/// each counts what the previous one committed. Call it inside the write's transaction; outside
+/// one the lock is released at once.
+pub async fn ensure_super_admin_remains_without(user: u64) -> laravel::Result<()> {
+    let Some(role) = Role::query()
+        .filter(Role::name.eq(SUPER_ADMIN))
+        .lock_for_update()
+        .first()
+        .await?
+    else {
+        return Ok(());
+    };
+    let holders = || User::query().has_where(User::roles, Role::id.eq(role.id));
+    let holds = holders().filter(User::id.eq(user)).exists().await?;
+    if holds && !holders().filter(User::id.ne(user)).exists().await? {
+        return Err(AccessControlError::LastSuperAdminCannotBeRemoved.into());
+    }
+    Ok(())
 }
 
 /// The `creating` rule every protectable model shares: only the bootstrap sets the marker.
