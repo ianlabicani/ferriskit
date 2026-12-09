@@ -1,6 +1,7 @@
 //! FerrisKit's architecture checks. Each check parses source with `syn` and returns violations that
 //! name the file, the rule, and the fix. `.ai/rules/enforcement.md` lists every check.
 
+mod props;
 mod use_cases;
 mod violation;
 
@@ -49,6 +50,48 @@ fn actions_and_queries_have_one_public_async_handle() {
     }
 
     report(&violations);
+}
+
+#[test]
+fn props_types_are_exported_to_typescript() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let files: Vec<(String, String)> = walkdir::WalkDir::new(root.join("src/http/props"))
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().extension().is_some_and(|extension| extension == "rs"))
+        .map(|entry| {
+            let file = entry.path().strip_prefix(root).unwrap().display().to_string();
+            (file, fs::read_to_string(entry.path()).unwrap())
+        })
+        .collect();
+
+    report(&props::check(&files));
+}
+
+mod props_fixtures {
+    use crate::props;
+
+    fn check(name: &str) -> Vec<String> {
+        let path = format!(
+            "{}/tests/architecture/fixtures/props/{name}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let source = std::fs::read_to_string(path).unwrap();
+        props::check(&[(name.to_string(), source)])
+            .into_iter()
+            .map(|violation| violation.item)
+            .collect()
+    }
+
+    #[test]
+    fn exported_props_types_pass() {
+        assert_eq!(check("exported.rs"), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_props_type_missing_from_typescript_is_refused() {
+        assert_eq!(check("missing.rs"), vec!["RoleRow".to_string(), "RoleKind".to_string()]);
+    }
 }
 
 mod fixtures {
