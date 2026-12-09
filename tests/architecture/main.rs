@@ -1,6 +1,8 @@
 //! FerrisKit's architecture checks. Each check parses source with `syn` and returns violations that
 //! name the file, the rule, and the fix. `.ai/rules/enforcement.md` lists every check.
 
+mod delivery;
+mod delivery_fixtures;
 mod props;
 mod use_cases;
 mod violation;
@@ -224,4 +226,97 @@ mod fixtures {
             vec![("NoteListQuery".into(), use_cases::ASYNC_HANDLE)]
         );
     }
+}
+
+/// Every `.rs` file under `dir` (relative to the crate root), as `(path, source)`.
+fn rust_files(dir: &str) -> Vec<(String, String)> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    walkdir::WalkDir::new(root.join(dir))
+        .sort_by_file_name()
+        .into_iter()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.path().extension().is_some_and(|extension| extension == "rs"))
+        .map(|entry| {
+            let file = entry.path().strip_prefix(root).unwrap().display().to_string();
+            (file, fs::read_to_string(entry.path()).unwrap())
+        })
+        .collect()
+}
+
+#[test]
+fn handlers_authorize_then_call_one_use_case() {
+    let violations: Vec<Violation> = rust_files("src/http/handlers")
+        .iter()
+        .flat_map(|(file, source)| delivery::handlers(file, source))
+        .collect();
+    report(&violations);
+}
+
+#[test]
+fn policies_decide_by_permission() {
+    let violations: Vec<Violation> = rust_files("src/features")
+        .iter()
+        .filter(|(file, _)| file.ends_with("/policies.rs"))
+        .flat_map(|(file, source)| delivery::policies(file, source))
+        .collect();
+    report(&violations);
+}
+
+#[test]
+fn props_hold_no_models_or_secrets() {
+    let models: Vec<String> = rust_files("src")
+        .iter()
+        .filter_map(|(_, source)| syn::parse_file(source).ok())
+        .flat_map(|file| file.items)
+        .filter_map(|item| match item {
+            syn::Item::Struct(item)
+                if item.attrs.iter().any(|attr| {
+                    attr.path()
+                        .segments
+                        .last()
+                        .is_some_and(|segment| segment.ident == "model")
+                }) =>
+            {
+                Some(item.ident.to_string())
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(models.contains(&"User".to_string()), "found no models: {models:?}");
+
+    let violations: Vec<Violation> = rust_files("src/http/props")
+        .iter()
+        .flat_map(|(file, source)| delivery::props(file, source, &models))
+        .collect();
+    report(&violations);
+}
+
+#[test]
+fn domain_errors_are_rendered() {
+    let app = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/app.rs")).unwrap();
+    report(&delivery::registered_errors(&rust_files("src"), &app));
+}
+
+#[test]
+fn feature_rule_files_are_complete() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut violations = Vec::new();
+    for entry in fs::read_dir(root.join("src/features")).unwrap().filter_map(Result::ok) {
+        if !entry.path().is_dir() {
+            continue;
+        }
+        let feature = entry.file_name().to_string_lossy().to_string();
+        let rule_file = format!(".ai/rules/features/{}.md", feature.replace('_', "-"));
+        let rules = fs::read_to_string(root.join(&rule_file)).unwrap_or_default();
+        let files: Vec<(String, String)> = rust_files(&format!("src/features/{feature}"))
+            .into_iter()
+            .filter(|(file, _)| {
+                ["/actions.rs", "/queries.rs", "/errors.rs"]
+                    .iter()
+                    .any(|name| file.ends_with(name))
+            })
+            .collect();
+        violations.extend(delivery::rule_file(&feature, &files, &rule_file, &rules));
+    }
+    report(&violations);
 }

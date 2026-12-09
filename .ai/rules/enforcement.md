@@ -21,10 +21,16 @@ Each rule an agent could break is paired with the check that fails when it is br
 | No raw form or table elements outside `components/ui` | oxlint `react/forbid-elements` in `vite.config.ts`, proven by `scripts/lint-rules.test.mjs` on `resources/js/__lint_fixtures__/` |
 | Pages at most 200 lines, other frontend files at most 400 | oxlint `max-lines` in `vite.config.ts`, proven the same way |
 | Frontend logic behaves | `node --test` (`npm test`), the `frontend-tests` step of `check` |
-| UI gates on server abilities; save disabled until dirty | Arrive in M3 with AccessControl's pages |
+| UI gates on server abilities; save disabled until dirty | Review only (`.ai/rules/js.md`); the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
 | Models are written only in a feature's `actions.rs` (factories exempt); a Query never writes; no bulk writes on a model anywhere; no `Actor::trusted` in `src/http/` | `models_are_written_only_through_actions` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/writes/` |
 | Each AccessControl invariant | Its test in `tests/access_control/` (`invariants.rs`, `actions.rs`, `bootstrap.rs`), each shown failing before its rule existed |
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |
 | A super admin remains under concurrent writes | `tests/access_control_concurrency.rs` (Postgres, real commits); fails without the row lock |
-| A domain error maps to a field | `tests/access_control/errors.rs`; the HTTP response lands with M3 |
+| A domain error maps to a field | `tests/access_control/errors.rs`; over HTTP, `role_pages.rs` (redirect back with the field, 422 JSON) |
+| A handler authorizes before it calls an Action or Query, and calls at most one | `handlers_authorize_then_call_one_use_case` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
+| An `index` handler sends `PaginationProps` | the same check |
+| A policy decides by permission, never by role name (`Role::name`, `SUPER_ADMIN`, string literals) | `policies_decide_by_permission`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
+| Props hold no model and no field named like a secret (`password`, `token`, `secret`, `remember`) | `props_hold_no_models_or_secrets`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
+| Every `DomainError` is rendered with `domain_error::<T>` in `src/app.rs` | `domain_errors_are_rendered`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
+| A feature's rule file names every Action, Query, and error variant | `feature_rule_files_are_complete`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
 | Other secrets and rules kept to their places | Review only until the remaining checks in `docs/spec.md` section 4.9 land |
