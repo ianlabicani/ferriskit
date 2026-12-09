@@ -2,9 +2,11 @@
 
 export type SharedProps = { name: string, status: string | null, auth: AuthProps, };
 
-export type AuthProps = { user: AuthUser | null, };
+export type AuthProps = { user: AuthUser | null, can: NavigationAbilities, };
 
 export type AuthUser = { id: number, name: string, email: string, };
+
+export type NavigationAbilities = { viewRoles: boolean, viewPermissions: boolean, viewUsers: boolean, };
 
 export type Toast = { type: ToastKind, message: string, };
 

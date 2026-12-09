@@ -14,6 +14,16 @@ pub struct SharedProps {
 #[derive(Serialize, TS)]
 pub struct AuthProps {
     pub user: Option<AuthUser>,
+    pub can: NavigationAbilities,
+}
+
+/// Which settings pages the user may open, for the navigation. Never permission names.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct NavigationAbilities {
+    pub view_roles: bool,
+    pub view_permissions: bool,
+    pub view_users: bool,
 }
 
 /// The signed-in user, as every page sees them.

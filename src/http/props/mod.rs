@@ -5,7 +5,7 @@
 mod shared;
 mod welcome;
 
-pub use shared::{AuthProps, AuthUser, SharedProps, Toast, ToastKind};
+pub use shared::{AuthProps, AuthUser, NavigationAbilities, SharedProps, Toast, ToastKind};
 pub use welcome::WelcomeProps;
 
 use ts_rs::{Config, TS};
@@ -21,6 +21,7 @@ pub fn typescript() -> String {
         SharedProps::decl(&config),
         AuthProps::decl(&config),
         AuthUser::decl(&config),
+        NavigationAbilities::decl(&config),
         Toast::decl(&config),
         ToastKind::decl(&config),
         WelcomeProps::decl(&config),

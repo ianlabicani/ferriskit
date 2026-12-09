@@ -3,6 +3,7 @@ use laravel::axum::extract::FromRequestParts;
 use laravel::axum::http::request::Parts;
 
 use super::models::{Permission, Role};
+use super::policies::has_permission;
 use super::system::SystemPermission;
 use crate::models::User;
 
@@ -25,12 +26,7 @@ impl Actor {
 
     /// Whether any of the actor's roles grants `permission`.
     pub async fn has_permission(&self, permission: SystemPermission) -> laravel::Result<bool> {
-        self.0
-            .roles()
-            .query()
-            .has_where(Role::permissions, Permission::name.eq(permission.name()))
-            .exists()
-            .await
+        has_permission(&self.0, permission).await
     }
 
     /// The permissions the actor's roles grant.

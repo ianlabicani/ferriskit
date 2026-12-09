@@ -1,7 +1,8 @@
 use laravel::inertia::{self, IntoProps, Props};
 use laravel::prelude::*;
 
-use crate::http::props::{AuthProps, AuthUser, SharedProps};
+use crate::features::access_control::{PermissionPolicy, RolePolicy};
+use crate::http::props::{AuthProps, AuthUser, NavigationAbilities, SharedProps};
 use crate::models::User;
 
 pub struct HandleInertiaRequests;
@@ -17,6 +18,11 @@ impl inertia::Middleware for HandleInertiaRequests {
                 .and_then(|session| session.get::<String>("status")),
             auth: AuthProps {
                 user: user.as_ref().map(AuthUser::from),
+                can: NavigationAbilities {
+                    view_roles: request.can(RolePolicy::view_any, ()).await?,
+                    view_permissions: request.can(PermissionPolicy::view_any, ()).await?,
+                    view_users: request.can(RolePolicy::assign_to_users, ()).await?,
+                },
             },
         };
 

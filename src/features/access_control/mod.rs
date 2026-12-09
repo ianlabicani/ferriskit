@@ -4,6 +4,7 @@ mod actions;
 mod actor;
 mod errors;
 mod models;
+mod policies;
 mod queries;
 mod system;
 
@@ -17,6 +18,7 @@ pub use models::{
     Permission, PermissionFactory, Role, RoleFactory, ensure_protection_is_bootstrapped,
     ensure_protection_is_unchanged, ensure_super_admin_remains_without,
 };
+pub use policies::{PermissionPolicy, RolePolicy, has_permission};
 pub use queries::{
     AssignablePermissionListQuery, AssignableRoleListQuery, PermissionListQuery, RoleListQuery, UserRoleListQuery,
 };
