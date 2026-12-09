@@ -214,3 +214,17 @@ async fn the_profile_page_props(app: Application) -> laravel::Result<()> {
     });
     Ok(())
 }
+
+#[laravel::test]
+async fn an_unverified_user_can_close_their_account(app: Application) -> laravel::Result<()> {
+    let user = User::factory().unverified().create().await?;
+
+    app.delete(PROFILE)
+        .from(PROFILE)
+        .acting_as(&user)
+        .form([("password", "password")])
+        .await
+        .assert_redirect_to("/");
+    assert!(User::find(user.id).await?.is_none());
+    Ok(())
+}

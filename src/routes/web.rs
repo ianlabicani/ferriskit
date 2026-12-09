@@ -36,12 +36,10 @@ pub fn routes(route: &mut Router) {
             .get("/verify-email/{id}/{hash}", email_verifications::verify)
             .middleware(Throttle::per_minute(6).bucket("verification-verify"));
 
-        // Reachable unverified, so a mistyped email can be fixed; closing the account is not.
+        // Reachable unverified, so a mistyped email can be fixed or the account closed.
         route.get("/settings/profile", profile::edit);
         route.patch("/settings/profile", profile::update);
-        route
-            .delete("/settings/profile", profile::destroy)
-            .middleware(RequireVerifiedEmail);
+        route.delete("/settings/profile", profile::destroy);
     });
 
     route

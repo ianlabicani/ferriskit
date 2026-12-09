@@ -219,7 +219,7 @@ AccessControl is on screen. There is a minimal login and logout, a dashboard, an
 
 **Decided (user).**
 - **Registration is open by default,** as in PHP ShipKit. A new account holds no role, so it sees only the dashboard and its own settings. To close it, an app removes the routes.
-- **Email verification is required.** `User` derives `MustVerifyEmail`. The dashboard and every `/settings` page except the profile sit behind `RequireVerifiedEmail`; the profile stays reachable so a mistyped email can be fixed. Seeded and factory users are verified.
+- **Email verification is required.** `User` derives `MustVerifyEmail`. The dashboard and every `/settings` page except the profile sit behind `RequireVerifiedEmail`; the profile, including closing the account, stays reachable so a mistyped email can be fixed or the account closed, as in Laravel's PHP starter kits. (The plan first put deletion behind verification; the browser walk showed the page offering a Delete button that then bounced to the notice.) Seeded and factory users are verified.
 - **No password-confirm gate.** Laravel Rust 0.3 has none (PHP's `password.confirm`). Changing the password and deleting the account each ask for the current password in the same form, with the framework's `current_password` rule.
 - **Two settings pages: Profile and Security.** Tokens, connected apps, two-factor, passkeys, and Appearance stay out (spec §8).
 
