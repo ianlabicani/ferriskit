@@ -76,17 +76,20 @@ impl Writes<'_> {
         if self.in_action_file || self.in_factory {
             return;
         }
-        let rule = if self.in_query_file {
-            QUERIES_READ
+        let (rule, fix) = if self.in_query_file {
+            (
+                QUERIES_READ,
+                "a Query never writes: do the write in an Action and have the caller run both; see \
+                 .ai/rules/queries.md",
+            )
         } else {
-            WRITES_IN_ACTIONS
+            (
+                WRITES_IN_ACTIONS,
+                "move the write into an Action in src/features/{feature}/actions.rs and call that; see \
+                 .ai/rules/actions.md and src/features/access_control/actions.rs",
+            )
         };
-        self.refuse(
-            call,
-            rule,
-            "move the write into an Action in src/features/{feature}/actions.rs and call that; see \
-             .ai/rules/actions.md and src/features/access_control/actions.rs",
-        );
+        self.refuse(call, rule, fix);
     }
 
     fn refuse_bulk(&mut self, call: &str) {
