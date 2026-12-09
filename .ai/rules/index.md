@@ -8,3 +8,9 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `tests/**`, `.ai/**` | `.ai/rules/enforcement.md` |
 | `src/http/props/**`, `src/http/handlers/**`, `src/http/middleware/handle_inertia_requests.rs` | `.ai/rules/props.md` |
 | `resources/js/**`, `vite.config.ts`, `scripts/**` | `.ai/rules/js.md` |
+| `src/features/**`, `src/models/**`, `src/errors.rs` | `.ai/rules/domain.md` |
+| `src/features/*/queries.rs` | `.ai/rules/queries.md` |
+| `src/features/*/models.rs`, `src/models/**` | `.ai/rules/factories.md` |
+| `database/migrations/**` | `.ai/rules/migrations.md` |
+| `database/seeders/**` | `.ai/rules/seeders.md` |
+| `src/features/access_control/**`, `src/models/user.rs`, `tests/access_control/**`, `tests/access_control_concurrency.rs` | `.ai/rules/features/access-control.md` |

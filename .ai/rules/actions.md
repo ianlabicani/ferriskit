@@ -6,7 +6,7 @@ paths:
 
 # Actions
 
-The canonical example will be AccessControl (`src/features/access_control/actions.rs`, M2). Until then, follow the shape below.
+The canonical example is AccessControl: `src/features/access_control/actions.rs` (`SyncUserRolesAction` shows an actor, a transaction, and a locked guard).
 
 ## Represent one named use case
 
@@ -26,7 +26,7 @@ Queries follow the same shape (`{Model}ListQuery` / `{Model}Query` in `queries.r
 
 ## Receive the acting user as a parameter
 
-When an Action needs to know who is acting, its first parameter after `&self` is `actor: &Actor` (M2). Domain code never takes a request, a session, or an `Authenticated` extractor: a console command, job, or test supplies the actor the same way a handler does. Rust has no ambient `request()`, so the type signature is the whole rule.
+When an Action needs to know who is acting, its first parameter after `&self` is `actor: &Actor`. Domain code never takes a request, a session, or an `Authenticated` extractor. A handler receives `Actor` as an extractor, which requires an authenticated user; a console command, seeder, job, or test builds one with `Actor::trusted(user)`, which the write-path check refuses in `src/http/`. Rust has no ambient `request()`, so the type signature is the whole rule.
 
 ## Stay independent of HTTP
 
@@ -42,7 +42,7 @@ A single-model write opens no transaction of its own, and a hook runs inside wha
 
 ## Write only here
 
-Laravel Rust's model writes (`create!`, `update!`, `.delete()`, bulk `update!`/`delete`, `attach`/`detach`/`sync`/`toggle`) compile from any module (spike (a) in `docs/decisions.md`). Call them only from the feature's `actions.rs`, plus its tests, factories, and seeders. A check for this comes in M2.
+Laravel Rust's model writes (`create!`, `update!`, `.delete()`, bulk `update!`/`delete`, `attach`/`detach`/`sync`/`toggle`) compile from any module (spike (a) in `docs/decisions.md`). Call them only from the feature's `actions.rs`, plus factories, seeders, and tests. Bulk writes (on a query or a factory, `T::upsert`, `T::insert`, `update_values`) skip hooks, so even an Action never uses them: load the models and write each one. **Checked** by `models_are_written_only_through_actions` in `tests/architecture/`; an exception goes in its `ALLOWED` list with the reason.
 
 ## Run only the reads the write needs
 

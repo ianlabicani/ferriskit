@@ -107,12 +107,12 @@ Features and resources name URLs, route names, and page folders (`/roles`, `page
 ### 4.3 Writes: Actions, and private write paths
 
 - An Action is `{Verb}{Model}Action` with one public `async fn handle(...)`. When it needs the acting user, the first parameter is `actor: &Actor`. It takes typed values, never a request; returns a model, a typed result, or the feature's error; owns the transaction for a multi-step write; and causes side effects only after the write succeeds.
-- **Goal: a model's writes are callable only from its feature's Actions.** Module privacy cannot express this with Laravel Rust 0.2's model API (spike (a), decisions.md), so a `syn` check enforces it: no `create!`, `update!`, `.delete()`, `.update()`, `insert`, `upsert`, `update_values`, `attach`, `detach`, `sync`, `toggle`, `update_join_row`, or notification/mail/event dispatch on a model outside its feature's `actions.rs` (and its tests, factories, and seeders).
+- **Goal: a model's writes are callable only from its feature's Actions.** Module privacy cannot express this with Laravel Rust 0.2's model API (spike (a), decisions.md), so a `syn` check enforces it (`models_are_written_only_through_actions`, M2): no `create!`, `update!`, `.delete()`, `.update()`, `attach`, `detach`, `sync`, `toggle`, or `update_join_row` outside a feature's `actions.rs` (factories, seeders, and tests exempt); no write at all in a `queries.rs`; no bulk write (`update!`/`.delete()` on a query, `insert`, `upsert`, `update_values`) anywhere; no `Actor::trusted` in `src/http/`. Refusing notification, mail, and event dispatch outside Actions is not checked yet.
 - Delivery code authorizes first, then calls exactly one Action or Query, then responds.
 
 ### 4.4 Reads: Queries
 
-A Query is `{Model}ListQuery`/`{Model}Query` with one public `async fn handle(...)`, taking the actor and typed filters, eager-loading what the response needs, returning models or a `Paginator`, and never writing, dispatching, or caching. An index page's main list paginates (25 per page, keeping the query string).
+A Query is `{Model}ListQuery`/`{Model}Query` with one public `async fn handle(...)`, taking the actor when the result depends on it, and typed filters, eager-loading what the response needs, returning models or a `Paginator`, and never writing, dispatching, or caching. An index page's main list paginates (25 per page, keeping the query string).
 
 ### 4.5 Invariants
 
@@ -124,11 +124,11 @@ A Query is `{Model}ListQuery`/`{Model}Query` with one public `async fn handle(..
 | A rule spanning several models or systems | In the Action |
 | A guard that counts what remains | `lock_for_update()` inside the write's transaction; a concurrency test on Postgres (MySQL deferred, decided 2026-12-09) |
 
-Errors: one enum per feature, one variant per broken rule, each naming its field. FerrisKit's error renderer turns a domain error into a validation error on that field (`422`). Use `#[diagnostic::on_unimplemented]` on FerrisKit's traits so a missing impl explains the fix.
+Errors: one enum per feature, one variant per broken rule, each naming its field. The `DomainError` trait (`src/errors.rs`) gives each its field and an `InvalidInput` on it; the renderer that answers a request with it (`422`, or a redirect with errors) lands in M3, because Laravel Rust 0.2 has no public way to reuse its `InvalidInput` rendering from `errors.render`. Use `#[diagnostic::on_unimplemented]` on FerrisKit's traits so a missing impl explains the fix.
 
 ### 4.6 The acting user and typed ids
 
-`Actor` wraps the authenticated user and can be constructed only by FerrisKit's extractor. Actions and Queries take `&Actor`. Consider typed ids (`RoleId`, …) where model keys allow it (verify in M2).
+`Actor` wraps the authenticated user in a private field. A handler gets it from its axum extractor, which requires an authenticated user; console commands, seeders, jobs, and tests use `Actor::trusted(user)`, which the write-path check refuses in `src/http/`. Actions that act for someone take `&Actor`. Typed ids (`RoleId`, …) are not used: models' `u64` keys flow through `sync` and `is_in` directly, and a newtype would add conversions at every call without a check that needs it.
 
 ### 4.7 Authorization
 
@@ -203,7 +203,7 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 
 Keep Laravel Rust's eight starter skills; FerrisKit's sit on top. They are committed files; there is no install command.
 
-**Rules** (from PHP `packages/shipkit-core/resources/rules/*.md`): `actions` (**M0**), `queries`, `domain`, `controllers` (handlers), `requests`, `responses`, `policies`, `routes`, `migrations`, `factories`, `seeders`, `tests`, `js`, `flags`, `branches`, `general`, `enums`, `mcp`. Rewrite each for Rust. Keep `.ai/rules/index.md` and `.ai/rules/enforcement.md`.
+**Rules** (from PHP `packages/shipkit-core/resources/rules/*.md`): `actions` (**M0**), `queries`, `domain`, `migrations`, `factories`, `seeders` (**M2**), `controllers` (handlers), `requests`, `responses`, `policies`, `routes`, `tests`, `js`, `flags`, `branches`, `general`, `enums`, `mcp`. Rewrite each for Rust. Keep `.ai/rules/index.md` and `.ai/rules/enforcement.md`.
 
 **AGENTS.md:** the starter's content plus FerrisKit's section.
 
@@ -222,15 +222,16 @@ Port PHP ShipKit's AccessControl (`.ai/rules/features/access-control.md` in the 
 | A protected role or permission cannot be renamed | `ProtectedRoleCannotBeRenamed`, `ProtectedPermissionCannotBeRenamed` |
 | A protected role or permission cannot be deleted | `ProtectedRoleCannotBeDeleted`, `ProtectedPermissionCannotBeDeleted` |
 | A role assigned to users cannot be deleted | `RoleIsInUse` |
-| A permission assigned to roles or users cannot be deleted | `PermissionIsInUse` |
-| A protected role always keeps every protected permission | `ProtectedPermissionCannotBeRemoved` |
+| A permission granted to roles cannot be deleted (users get permissions only through roles) | `PermissionIsInUse` |
+| A protected role always keeps every protected permission | Re-added by `SyncRolePermissionsAction`, as in PHP (`ProtectedPermissionCannotBeRemoved` is defined but unused) |
 | The last super admin cannot lose the role or be deleted, under concurrent writes too | `LastSuperAdminCannotBeRemoved` |
 | An actor adds or removes only roles whose every permission they hold (`assign permissions` holders exempt) | `RoleExceedsActorPermissions` |
 
 **Actions:** `CreateRoleAction`, `UpdateRoleAction`, `DeleteRoleAction`, `CreatePermissionAction`, `UpdatePermissionAction`, `DeletePermissionAction`, `SyncRolePermissionsAction`, `SyncUserRolesAction`, `BootstrapAccessControlAction`.
 **Queries:** `RoleListQuery`, `PermissionListQuery` (paginated, 25, with search), `AssignableRoleListQuery`, `AssignablePermissionListQuery`, `UserRoleListQuery`.
-**Pages:** `/roles`, `/permissions`, `/users` (assign roles), role permissions editing.
-**Tests:** feature tests per page and action, invariant tests, a property test for the last-super-admin rule, and the concurrency test (MySQL and Postgres).
+Built in M2: `src/features/access_control/`, rule file `.ai/rules/features/access-control.md`.
+**Pages (M3):** `/roles`, `/permissions`, `/users` (assign roles), role permissions editing.
+**Tests:** feature tests per page and action, invariant tests, a property test for the last-super-admin rule, and the concurrency test (Postgres; MySQL deferred).
 
 ## 8. Out of scope now, and what to watch upstream
 
@@ -251,7 +252,7 @@ Each milestone ends with everything green under `check` and a short report: veri
 
 - **M0: foundations and spikes.** Spikes (a) privacy, (b) single vs feature crates, (c) hooks in transactions; `check` with compact output; one `syn` check shown failing on a fixture first; `AGENTS.md` section, `.ai/rules/index.md`, `enforcement.md`, one rule, one ported skill; nextest and sccache set up.
 - **M1: payloads and frontend plumbing.** TypeScript generator (propose), route helpers (decide), shadcn/ui and frontend checks.
-- **M2: AccessControl domain.** Models with hooks, relationship-invariant mechanism, bulk-write check, error enum and renderer, `Actor`, Actions and Queries, bootstrap, factories and seeders; every invariant test shown failing first; property and concurrency tests.
+- **M2: AccessControl domain** (done; report in decisions.md). Models with hooks, relationship-invariant mechanism, bulk-write check, error enum and renderer, `Actor`, Actions and Queries, bootstrap, factories and seeders; every invariant test shown failing first; property and concurrency tests.
 - **M3: AccessControl delivery.** Handlers, policies, typed props and abilities, routes, pages, feature tests; `verify-app`.
 - **M4: auth screens** on what Laravel Rust provides.
 - **M5: workflow.** `ship`, `review`, `check:weakened`, `doctor`, generators; remaining skills and rules; CI.

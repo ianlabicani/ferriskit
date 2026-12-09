@@ -105,3 +105,33 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 - **Relationship invariants live in the Actions** (spec 10.3). Laravel Rust 0.2 runs no hooks on join-row writes (`docs/models.md`, "Which writes run hooks and events"), so "a protected role keeps its protected permissions" and "the last super admin keeps the role" are checked in `SyncRolePermissionsAction` and `SyncUserRolesAction`, inside their transaction with `lock_for_update()`. A `syn` check refuses `attach`, `detach`, `sync`, `toggle`, and `update_join_row` outside the feature's `actions.rs`. No database triggers: they would be Postgres-only SQL, write each rule twice, and lose the named error.
 - **`proptest`** as a dev-dependency for the last-super-admin property test. `insta` waits for M3's payloads.
 - **Postgres only** for the concurrency test. The app enables only `database-postgres`; MySQL support and a MySQL CI job are deferred.
+
+## 2026-12-09: M2 report
+
+AccessControl's domain is in `src/features/access_control/`: tables, models with hooks, `AccessControlError`, `Actor`, nine Actions, five Queries, the bootstrap and its seeder. A write-path check covers it, along with 63 tests in total. There is no HTTP yet (M3).
+
+**Verified.**
+- **Invariant tests fail first.** Each invariant test was shown failing before its hook or Action existed (`tests/access_control/invariants.rs`, `actions.rs`, `bootstrap.rs`).
+- **Bootstrap-only protection is enforced at runtime.** A `creating` hook refuses `is_protected` outside `BootstrapAccessControlAction`'s task-local scope, so a `syn` check was not needed for it.
+- **Last super admin, property test.** `tests/access_control/last_super_admin.rs` runs 48 random sequences of assign, remove, and delete against a model of the rules. Each operation is refused exactly when the model says it should be, and the test fails when the guard returns early.
+- **Last super admin, concurrency.** `tests/access_control_concurrency.rs` covers all four interleavings of losing the role and deleting the user, with real commits on Postgres. The contender waits on the `super-admin` row lock, then gets `LastSuperAdminCannotBeRemoved`. The test fails when `lock_for_update()` is removed, and passed 20 runs in a row.
+  - `#[laravel::test]` runs a test in one uncommitted transaction, so this test builds its own app on its own database, `ferriskit_concurrency`, through `app::testing::environment()`.
+- **Write-path check.** `models_are_written_only_through_actions` named each deliberate break with its fix: a `.delete()` in a handler, a bulk `update!` on a query in an Action, and a `.sync()` in a Query.
+- **Seeding.** `laravel db:seed access_control` creates 4 protected permissions, the protected `super-admin` role, and a protected admin. A second run changes nothing.
+- **`laravel check` passes** after every commit.
+
+**Decided while building (not asked; say if you want them changed).**
+- **Queries take no `&Actor`.** Their results don't depend on who asks, so the parameter would be unused. The handler authorizes first (`.ai/rules/queries.md`).
+- **No typed ids.** `u64` keys go straight into `sync` and `is_in`.
+- **The bootstrap and its config check were built in step 4,** with the hooks, because bootstrap-only protection needed the bootstrap's scope to exist.
+- **The User `deleting` hook runs the last-super-admin guard.** Its lock holds only inside the caller's transaction. That is safe because the write-path check keeps user deletes in Actions, and an Action owns the transaction. Laravel Rust 0.2 has no API to detect whether a transaction is open, so the hook cannot check this itself.
+- **Join rows cascade on delete.** This is safe because a role or permission can be deleted only when unused, and deleting a user runs the guard (`.ai/rules/domain.md`).
+
+**Assumed.**
+- **CI's Postgres user can create databases.** `refresh_database` already needs this, but the concurrency test has not yet run in CI, because nothing is pushed.
+
+**Unresolved.**
+- **The domain-error renderer is deferred to M3.** `DomainError::invalid_input()` builds the field error, but Laravel Rust 0.2 has no public way to reuse its `InvalidInput` rendering from `errors.render`. M3 either renders `InvalidInput` from handlers or asks upstream for the hook.
+- **`ProtectedPermissionCannotBeRemoved` is defined but never returned.** As in PHP, a protected role's protected permissions are silently re-added rather than refused. Either drop the variant or switch to refusing, which would need a UI decision in M3.
+- **The write-path check matches by method name, not type.** A `.delete()` on any value outside `actions.rs` is refused. The app has no false positives today; `ALLOWED` takes an exception with its reason. Dispatching notifications, mail, or events outside Actions is not checked yet.
+- **MySQL is not supported,** and there is no MySQL concurrency test (deferred by decision).
