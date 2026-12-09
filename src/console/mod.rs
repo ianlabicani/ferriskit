@@ -1,4 +1,5 @@
 mod check;
+mod generate_types;
 mod inspire;
 
 use laravel::schedule::{self, Schedule};

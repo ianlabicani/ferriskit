@@ -14,7 +14,8 @@ export default defineConfig({
         printWidth: 120,
         tabWidth: 4,
         singleQuote: true,
-        ignorePatterns: ['**/*.md', 'resources/views/**'],
+        // Generated files keep their generator's layout; tests check they are current.
+        ignorePatterns: ['**/*.md', 'resources/views/**', 'resources/js/types/generated.ts'],
     },
     plugins: lazyPlugins(() => [
         laravel({

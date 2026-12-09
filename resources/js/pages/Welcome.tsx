@@ -2,14 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 
 import laravel from '../../images/laravel.svg';
 import sky from '../../images/sky.webp';
-
-interface Props {
-    laravelVersion: string;
-}
+import type { WelcomeProps } from '@/types/generated';
 
 const docs = 'https://laravel.com/rust/docs';
 
-export default function Welcome({ laravelVersion }: Props) {
+export default function Welcome({ laravelVersion }: WelcomeProps) {
     return (
         <>
             <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
