@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{permissions, roles, users};
-use crate::http::handlers::{dashboard, email_verifications, sessions, welcome};
+use crate::http::handlers::{dashboard, email_verifications, registrations, sessions, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -11,6 +11,11 @@ pub fn routes(route: &mut Router) {
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
+
+        route.get("/register", registrations::create);
+        route
+            .post("/register", registrations::store)
+            .middleware(Throttle::per_minute(5).bucket("register"));
     });
 
     route.middleware(Authenticate).group(|route| {

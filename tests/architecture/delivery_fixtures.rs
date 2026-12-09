@@ -36,6 +36,17 @@ fn a_handler_authorizes_then_calls_one_use_case() {
 }
 
 #[test]
+fn a_guest_handler_runs_unauthorized_only_when_allowed_by_name() {
+    assert_eq!(
+        items(delivery::handlers(
+            "src/http/handlers/registrations.rs",
+            &fixture("handlers_guest.rs")
+        )),
+        ["update: RegisterUserAction before authorize"]
+    );
+}
+
+#[test]
 fn a_policy_decides_by_permission_never_by_role() {
     assert_eq!(
         items(delivery::policies(

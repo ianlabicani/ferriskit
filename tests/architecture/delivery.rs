@@ -19,6 +19,14 @@ pub const RULE_FILE_COMPLETE: &str = "a feature's rule file names every Action, 
 
 const SECRET_NAMES: [&str; 4] = ["password", "token", "secret", "remember"];
 
+/// Handlers that call a use case with no policy, each with the reason. Only guest-facing handlers
+/// belong here: a signed-in handler always has a policy to ask. Keep it short.
+const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[(
+    "src/http/handlers/registrations.rs",
+    "store",
+    "anyone may register; the route is guest-only and throttled",
+)];
+
 /// Checks the handler functions of one file under `src/http/handlers/`.
 pub fn handlers(file: &str, source: &str) -> Vec<Violation> {
     let Ok(parsed) = syn::parse_file(source) else {
@@ -41,7 +49,10 @@ pub fn handlers(file: &str, source: &str) -> Vec<Violation> {
                     .to_string(),
             });
         }
-        if let Some(early) = &calls.before_authorize {
+        let allowed = ALLOWED_WITHOUT_AUTHORIZE
+            .iter()
+            .any(|(allowed_file, function, _)| *allowed_file == file && *function == name);
+        if let Some(early) = calls.before_authorize.as_ref().filter(|_| !allowed) {
             violations.push(Violation {
                 file: file.to_string(),
                 item: format!("{name}: {early} before authorize"),
