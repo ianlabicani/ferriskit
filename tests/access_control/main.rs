@@ -6,6 +6,7 @@ mod invariants;
 mod last_super_admin;
 mod models;
 mod navigation;
+mod permission_pages;
 mod policies;
 mod queries;
 mod role_pages;

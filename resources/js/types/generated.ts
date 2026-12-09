@@ -24,4 +24,10 @@ export type RoleRow = { id: number, name: string, isProtected: boolean, permissi
 
 export type RoleAbilities = { create: boolean, update: boolean, delete: boolean, assignPermissions: boolean, };
 
+export type PermissionIndexProps = { permissions: Array<PermissionRow>, pagination: PaginationProps, filters: SearchFilters, can: PermissionAbilities, };
+
+export type PermissionRow = { id: number, name: string, isProtected: boolean, rolesCount: number, };
+
+export type PermissionAbilities = { create: boolean, update: boolean, delete: boolean, };
+
 export type WelcomeProps = { laravelVersion: string, };

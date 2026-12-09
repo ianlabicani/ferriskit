@@ -1,10 +1,10 @@
 import { ListPagination } from '@/components/list-pagination';
 import { ListToolbar } from '@/components/list-toolbar';
+import { NameDialog } from '@/components/name-dialog';
 import { Button } from '@/components/ui/button';
 import { AppLayout } from '@/layouts/app-layout';
 import { index, store } from '@/routes/settings/roles';
 import type { RoleIndexProps } from '@/types/generated';
-import { RoleNameDialog } from './partials/role-name-dialog';
 import { RolesTable } from './partials/roles-table';
 
 export default function RolesIndex({ roles, pagination, filters, can }: RoleIndexProps) {
@@ -12,7 +12,7 @@ export default function RolesIndex({ roles, pagination, filters, can }: RoleInde
         <AppLayout title="Roles">
             <ListToolbar route={index} search={filters.search} placeholder="Search roles">
                 {can.create && (
-                    <RoleNameDialog
+                    <NameDialog
                         action={store()}
                         title="Create role"
                         description="Name the role; give it permissions afterwards."

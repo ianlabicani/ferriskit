@@ -15,8 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { RouteDefinition } from '@/lib/route';
 
-/** Creates a role, or renames one: the same form with a different action and starting name. */
-export function RoleNameDialog({
+/** Creates a named record, or renames one: the same form with a different action and starting name. */
+export function NameDialog({
     action,
     title,
     description,
@@ -43,8 +43,8 @@ export function RoleNameDialog({
                                 <DialogDescription>{description}</DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-2">
-                                <Label htmlFor="role-name">Name</Label>
-                                <Input id="role-name" name="name" defaultValue={name} required autoFocus />
+                                <Label htmlFor="name">Name</Label>
+                                <Input id="name" name="name" defaultValue={name} required autoFocus />
                                 <InputError message={errors.name} />
                             </div>
                             <DialogFooter>

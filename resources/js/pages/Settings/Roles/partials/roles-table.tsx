@@ -2,10 +2,10 @@ import { Pencil } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { update } from '@/routes/settings/roles';
+import { DeleteDialog } from '@/components/delete-dialog';
+import { NameDialog } from '@/components/name-dialog';
+import { destroy, update } from '@/routes/settings/roles';
 import type { RoleAbilities, RoleRow } from '@/types/generated';
-import { DeleteRoleDialog } from './delete-role-dialog';
-import { RoleNameDialog } from './role-name-dialog';
 
 export function RolesTable({ roles, can }: { roles: RoleRow[]; can: RoleAbilities }) {
     return (
@@ -28,7 +28,7 @@ export function RolesTable({ roles, can }: { roles: RoleRow[]; can: RoleAbilitie
                         <TableCell>{role.usersCount}</TableCell>
                         <TableCell className="flex justify-end gap-1">
                             {can.update && !role.isProtected && (
-                                <RoleNameDialog
+                                <NameDialog
                                     action={update({ role: role.id })}
                                     title="Rename role"
                                     description="Give the role a new name."
@@ -40,7 +40,15 @@ export function RolesTable({ roles, can }: { roles: RoleRow[]; can: RoleAbilitie
                                     }
                                 />
                             )}
-                            {can.delete && !role.isProtected && <DeleteRoleDialog role={role} />}
+                            {can.delete && !role.isProtected && (
+                                <DeleteDialog
+                                    action={destroy({ role: role.id })}
+                                    title="Delete role?"
+                                    description={`“${role.name}” will be deleted. Only a role no user holds can be deleted.`}
+                                    field="role"
+                                    label={`Delete ${role.name}`}
+                                />
+                            )}
                         </TableCell>
                     </TableRow>
                 ))}

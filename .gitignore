@@ -15,3 +15,7 @@
 # Local environment
 .env
 /.cargo/config.local.toml
+
+# insta: review pending snapshots, never commit them
+*.snap.new
+*.pending-snap

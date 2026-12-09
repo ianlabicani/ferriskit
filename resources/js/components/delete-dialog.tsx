@@ -13,34 +13,43 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { destroy } from '@/routes/settings/roles';
-import type { RoleRow } from '@/types/generated';
+import type { RouteDefinition } from '@/lib/route';
 
-export function DeleteRoleDialog({ role }: { role: RoleRow }) {
+/**
+ * Confirms a delete. A refused delete comes back as an error on `field` (the domain error's field),
+ * shown in the dialog.
+ */
+export function DeleteDialog({
+    action,
+    title,
+    description,
+    field,
+    label,
+}: {
+    action: RouteDefinition;
+    title: string;
+    description: string;
+    field: string;
+    label: string;
+}) {
     const [open, setOpen] = useState(false);
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Delete ${role.name}`}>
+                <Button variant="ghost" size="icon" aria-label={label}>
                     <Trash2 />
                 </Button>
             </DialogTrigger>
             <DialogContent>
-                <Form
-                    action={destroy({ role: role.id })}
-                    onSuccess={() => setOpen(false)}
-                    className="flex flex-col gap-4"
-                >
+                <Form action={action} onSuccess={() => setOpen(false)} className="flex flex-col gap-4">
                     {({ errors, processing }) => (
                         <>
                             <DialogHeader>
-                                <DialogTitle>Delete role?</DialogTitle>
-                                <DialogDescription>
-                                    “{role.name}” will be deleted. Only a role no user holds can be deleted.
-                                </DialogDescription>
+                                <DialogTitle>{title}</DialogTitle>
+                                <DialogDescription>{description}</DialogDescription>
                             </DialogHeader>
-                            <InputError message={errors.role} />
+                            <InputError message={errors[field]} />
                             <DialogFooter>
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancel</Button>
