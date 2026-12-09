@@ -145,6 +145,11 @@ mod writes_fixtures {
     fn factories_and_collections_are_not_model_writes() {
         assert_eq!(check("factory.rs", "src/models/post.rs"), Vec::<String>::new());
     }
+
+    #[test]
+    fn route_registration_is_not_a_write() {
+        assert_eq!(check("routes.rs", "src/routes/web.rs"), Vec::<String>::new());
+    }
 }
 
 mod props_fixtures {

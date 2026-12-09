@@ -21,6 +21,10 @@ const WRITES: [&str; 7] = [
     "toggle",
     "update_join_row",
 ];
+/// Model and query `.delete()` take no arguments; `route.delete(uri, handler)` registers a route.
+fn is_write_call(method: &str, call: &ExprMethodCall) -> bool {
+    method != "delete" || call.args.is_empty()
+}
 /// Writes that skip hooks when made on a query or a factory.
 const BULK: [&str; 5] = ["delete", "update", "insert", "upsert", "update_values"];
 /// Associated functions that write many rows at once (`Role::upsert(..)`).
@@ -134,10 +138,12 @@ impl<'ast> Visit<'ast> for Writes<'_> {
 
     fn visit_expr_method_call(&mut self, call: &'ast ExprMethodCall) {
         let method = call.method.to_string();
-        if BULK.contains(&method.as_str()) && builds_on_query(&call.receiver) {
-            self.refuse_bulk(&format!(".{method}() on a query"));
-        } else if WRITES.contains(&method.as_str()) {
-            self.refuse_write(&format!(".{method}()"));
+        if is_write_call(&method, call) {
+            if BULK.contains(&method.as_str()) && builds_on_query(&call.receiver) {
+                self.refuse_bulk(&format!(".{method}() on a query"));
+            } else if WRITES.contains(&method.as_str()) {
+                self.refuse_write(&format!(".{method}()"));
+            }
         }
         visit::visit_expr_method_call(self, call);
     }
