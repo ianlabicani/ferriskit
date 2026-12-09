@@ -1,0 +1,40 @@
+# ShipKit Rust: decisions and spike results
+
+Newest last. Each entry: what was decided or found, why, and the evidence. Checked against `laravel-rust` 0.2.0.
+
+## 2026-12-09: ShipKit is a starter kit, not a package
+
+**Decision (user).** No `shipkit-core` crate. ShipKit's commands, checks, rules, and skills live in this app, the way Laravel's starter kits do: you start from the kit and own all of it.
+**Why.** Matches how Laravel starter kits work; no package API to design or version while Laravel Rust is pre-1.0.
+**Cost.** No version-matched updates (`shipkit:skills` is dropped). An app built from ShipKit picks up kit changes by applying the changelog by hand.
+
+## 2026-12-09: Dependencies approved for M0
+
+**Decision (user).** `syn` (features `full`, `visit`) and `walkdir` as **dev-dependencies only**, for the architecture checks in `tests/architecture*`; nothing ships in the binary. Local tools: `cargo-nextest` and `sccache` (Homebrew).
+**Why syn.** PHP ShipKit's checks scan source text with regexes and miss code that comments, macros, or formatting disguise. Parsing closes those holes.
+
+## 2026-12-09: Build speed
+
+- `sccache` is opt-in per machine: `build.rustc-wrapper = "sccache"` in `.cargo/config.local.toml`, which `.cargo/config.toml` includes optionally and git ignores. Contributors without sccache still build.
+- `cargo-nextest` with a quiet profile (`.config/nextest.toml`: print failures only). `shipkit:check` falls back to `cargo test` when nextest is missing.
+- **Linker: no change.** macOS's default linker (ld-prime, Xcode 15+) is already fast; mold does not target macOS. Revisit if link time shows up in timings.
+- CI keeps `Swatinem/rust-cache` rather than sccache, and installs nextest with `taiki-e/install-action`.
+
+## 2026-12-09: Spike (a): can module privacy keep a model's writes inside its feature?
+
+**Answer: no.** A model with **private fields** in `features::spike::models`, re-exported from `features::spike`, could still be written from `src/http/` with `create!(Note { .. })`, `update!(note { .. })`, a bulk `update!(Note::query() { .. })`, `Note::query().filter(..).delete()`, and `note.delete()`. All compiled (a deliberate type error in the same file proved the file was compiled). The column constants (`Note::name`) are reachable from outside too. The only privacy lever is hiding the model type itself from delivery code, which would block route model binding and passing models to props, so it is rejected.
+**Consequence.** "Writes only in the feature's `actions.rs`" is enforced by a `syn` check (M2), as spec 4.3 says.
+
+## 2026-12-09: Spike (b): one crate or feature crates?
+
+**Tried.** A workspace crate `crates/spike_notes` (depending on `laravel-rust` with `default-features = false, features = ["database-postgres"]`) with a `#[model(hooks)]` model, an Action, and a `#[command]`; the app depended on it and called the Action from a route.
+**Found.**
+- Models, hooks, `create!`, and Actions work from a feature crate; the route test passed.
+- `#[command]` functions in a feature crate are **not** discovered (`unknown command`): auto-discovery covers only the `app` crate (`console.md`, "Registering commands"). Each feature crate would need its own service provider calling `app.discover(..)`, and so would migrations.
+- Incremental `cargo build --tests` after a function-body edit: 1.9 s in the feature crate vs 1.6 s in the app crate. Editing a feature crate rebuilds the app crate that depends on it, so at this size there is no win.
+**Recommendation.** Stay one crate. Enforce feature dependency direction with a `syn` check instead. Revisit if the app grows enough for build times to matter. **Open: the user decides (spec 10.2).**
+
+## 2026-12-09: Spike (c): does a hook run in the write's transaction?
+
+**Answer: yes, it joins the caller's transaction.** Source: `creating`/`updating`/`deleting` run immediately before the write on the same connection (`model/create.rs` `CreateBuilder::run`, `model/update.rs` `write_changes`, `model/write.rs` `delete`), and `database.md` (Transactions) says every query on the transaction's connection joins it. A single-model write opens no transaction itself, so an Action that needs a hook's reads and writes to be atomic with its own must open one (`db::transaction`).
+**Pinned by** `tests/shipkit/hooks.rs`: a hook that creates a marker row commits with its model, and rolls back with the caller's transaction. The rollback test was shown failing when the transaction commits instead.
