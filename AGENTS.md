@@ -46,3 +46,38 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
+- `grilling` — Stress-test a plan, decision, or idea a round of questions at a time (ShipKit).
+
+# ShipKit
+
+This app is ShipKit Rust: a starter kit, shaped so coding agents can work in it unsupervised and be trusted. The codebase is the agent's memory, so every pattern has one canonical example, and every rule an agent could break is enforced by a check that fails. The spec is `docs/shipkit/spec.md`; decisions and spike results are in `docs/shipkit/decisions.md`. ShipKit is not a package: its commands, checks, rules, and skills live in this repository and you own them.
+
+## The loop
+
+- Full check, the same as CI: `laravel shipkit:check` (or `cargo run -- shipkit:check`). It prints one JSON line per tool and exits non-zero when any fails. Run it before every commit you push.
+- Inner loop: `cargo check`, then `cargo nextest run <filter>`.
+- Architecture checks parse the code with `syn` and live in `tests/architecture/`; each violation names the rule file and the fix.
+
+## Where ShipKit deviates from the starter conventions above
+
+The starter asks for "no speculative repositories or abstract wrappers". ShipKit keeps that, with one deliberate exception: **every write is a named Action and every read behind a response is a named Query**, in `src/features/{feature}/actions.rs` and `queries.rs`, each with one `pub async fn handle`. They are not wrappers: each is the single place a use case lives, shared by every caller (web, API, jobs, commands), and the unit the checks protect. Do not inline them into handlers to "simplify".
+
+## Rules
+
+Before planning or editing a file, read the rule files `.ai/rules/index.md` maps its path to. `.ai/rules/enforcement.md` pairs each rule with its check. Never weaken, skip, or delete a check to get a change through.
+
+## Workflow
+
+- Trunk-based: small commits on `main`, each with its test. Push only when the user asks.
+- For a behaviour change or bug fix, show a test failing without the change first.
+- Read the installed Laravel Rust docs for every API you use (`writing-laravel-rust-apps`); cite the doc when a decision depends on it.
+- Keep `docs/shipkit/spec.md` and `docs/shipkit/decisions.md` current in the same change.
+
+## Skills by situation
+
+- Stress-testing a plan or decision: `grilling`.
+- Everything else: the Laravel Rust skills listed above. More ShipKit skills are ported in later milestones.
+
+## Sub-agents
+
+Pass `model` and `effort` explicitly. haiku for searches and mechanical edits; sonnet for implementation; opus for review, planning, and tricky debugging. Never `max`.
