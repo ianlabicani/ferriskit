@@ -68,3 +68,13 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 - **Route helpers: generate them** from the app's route list into `resources/js/routes/`, the role Wayfinder plays in PHP ShipKit. No new dependency.
 - **shadcn/ui: port PHP ShipKit's full set** (23 components) with its npm packages.
 
+
+## 2026-12-09: M1 spike: ts-rs vs specta
+
+**Tried.** The same props on both: a camelCase struct with a `u64` id, `Timestamp`, `Option<Timestamp>`, a `#[serde(skip)]` field, a snake_case unit enum, and a parent holding `Vec<RoleRow>` and `Option<String>`.
+**Found.**
+- Laravel's `Timestamp` is jiff **1.1** (`cargo tree -i jiff@1.1.0`). ts-rs 12's `jiff-impl` targets jiff 0.2, so it does not apply. A `Timestamp` field needs `#[ts(type = "string")]` (`"string | null"` for `Option`). Forgetting it is a **compile error** (`Timestamp: TS` not satisfied), not wrong output.
+- ts-rs maps `u64` to `bigint` by default, which is wrong for JSON; `Config::new().with_large_int("number")` fixes it once for every id. Output otherwise matches what serde sends: renames, skip, enum strings, `Option<T>` as `T | null`.
+- specta 2.0.0-rc.29 supports jiff 1 natively, but refuses to export `u64` at all (every model id would need an override). It also writes `Option<T>` fields as optional keys (`searchTerm?: string | null`), though serde always sends the key. It is a release candidate, with a 0.0.x TypeScript exporter.
+- Both derives read `#[ts(..)]` attributes, so they cannot share a struct.
+**Decision.** ts-rs 12 (default features), per the user's conditional approval. The generated file is excluded from the formatter, because ts-rs writes one type per line.
