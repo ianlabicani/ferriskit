@@ -1,0 +1,37 @@
+---
+paths:
+    - 'resources/js/**'
+    - 'vite.config.ts'
+    - 'scripts/**'
+---
+
+# Frontend
+
+## Build screens from shadcn/ui primitives
+
+Every control and data display comes from the primitives in `resources/js/components/ui` (configured by `components.json`): `Button`, `Input`, `Label`, `Select`, `Checkbox`, `Table`, `Dialog`, and the rest. Never hand-build a `<button>`, `<input>`, `<label>`, `<select>`, `<textarea>`, `<table>`, or `<dialog>` outside `components/ui`.
+
+- When a primitive is missing, add it with the shadcn CLI (`npx shadcn@latest add textarea`) and commit the file it creates. Never write a look-alike by hand.
+- Adapt a primitive through its variants (`variant="ghost"`, `size="icon"`) and `className`, which `cn()` merges over its defaults. Change `components/ui` itself only for a change the whole app should share.
+
+**Checked** by oxlint's `react/forbid-elements` in `vite.config.ts` (`npm run check`), which names the primitive to use.
+
+## Keep files short by splitting them as they grow
+
+A page stays at or under 200 lines and any other frontend file at or under 400 (blank lines and comments not counted); `components/ui` is exempt. Split before you reach the limit: move each section, dialog, table, or form into the feature's `partials/` folder, and the page's state into a `use-{feature}.ts` hook beside it. **Checked** by oxlint's `max-lines` in `vite.config.ts`.
+
+## Import payload types generated from Rust
+
+Every server-provided prop type is generated from its Rust struct (see `.ai/rules/props.md`) into `resources/js/types/generated.ts`. A page types its props as `{Page}Props` from `@/types/generated`; shared props are typed on `usePage().props` through `resources/js/types/global.d.ts`. Never hand-write a props interface, and never edit `generated.ts`: change the struct and run `laravel types:generate`. Hand-written files in `resources/js/types` hold only client-side types.
+
+## Link to routes through the generated helpers
+
+Link and submit with the helpers `laravel routes:generate` writes to `resources/js/routes/{module}.ts`, one export per handler: `import { update } from '@/routes/roles'` then `<Link href={update({ role: role.id })}>` or `form.submit(update({ role: role.id }))`. Never hard-code a URL to the app's own routes. Run `laravel routes:generate` after changing a route; `route_helpers_are_up_to_date` in `tests/generated.rs` fails when you forget.
+
+## Test frontend logic with Node's runner
+
+Logic in `resources/js/lib` has a `{name}.test.ts` beside it, run by `node --test` (`npm test`, the `frontend-tests` step of `laravel check`). Await each top-level `test(..)`. Import the module under test with its `.ts` extension.
+
+## Coming with M3
+
+Gating controls on server-computed abilities, the shared auth contract, save buttons disabled until dirty, list-page components, and page and partial naming arrive with AccessControl's pages, each with its check.

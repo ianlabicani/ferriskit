@@ -15,4 +15,11 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Code is formatted | `cargo fmt --check` in `check` |
 | No clippy warnings | `cargo clippy --all-targets -- -D warnings` in `check` |
 | Frontend types check and lint passes | `npm run types:check`, `npm run check` in `check` |
+| Every props type deriving `TS` is exported by `typescript()` | `props_types_are_exported_to_typescript` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/props/` |
+| `resources/js/types/generated.ts` matches the props structs | `typescript_types_are_up_to_date` in `tests/generated.rs` |
+| `resources/js/routes/` matches the app's routes | `route_helpers_are_up_to_date` in `tests/generated.rs`; the generator's cases are unit tests in `src/http/route_helpers.rs` |
+| No raw form or table elements outside `components/ui` | oxlint `react/forbid-elements` in `vite.config.ts`, proven by `scripts/lint-rules.test.mjs` on `resources/js/__lint_fixtures__/` |
+| Pages at most 200 lines, other frontend files at most 400 | oxlint `max-lines` in `vite.config.ts`, proven the same way |
+| Frontend logic behaves | `node --test` (`npm test`), the `frontend-tests` step of `check` |
+| UI gates on server abilities; save disabled until dirty | Arrive in M3 with AccessControl's pages |
 | Writes, rules, and secrets are kept to their places | Review only until the checks in `docs/spec.md` section 4.9 land |

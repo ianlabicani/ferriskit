@@ -66,7 +66,7 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 - **One crate** (spec 10.2), as spike (b) recommends.
 - **TypeScript generator: ts-rs**, if the M1 spike shows it handles our props (jiff `Timestamp`, `Option`, nested structs, serde renames and skips). If it falls short, the comparison goes back to the user. It is a normal dependency because `#[derive(TS)]` sits on app structs; it costs compile time but nothing at runtime unless the generator runs.
 - **Route helpers: generate them** from the app's route list into `resources/js/routes/`, the role Wayfinder plays in PHP ShipKit. No new dependency.
-- **shadcn/ui: port PHP ShipKit's full set** (23 components) with its npm packages.
+- **shadcn/ui: port PHP ShipKit's full set** (28 components, counted when porting) with its npm packages.
 
 
 ## 2026-12-09: M1 spike: ts-rs vs specta
@@ -78,3 +78,23 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 - specta 2.0.0-rc.29 supports jiff 1 natively, but refuses to export `u64` at all (every model id would need an override). It also writes `Option<T>` fields as optional keys (`searchTerm?: string | null`), though serde always sends the key. It is a release candidate, with a 0.0.x TypeScript exporter.
 - Both derives read `#[ts(..)]` attributes, so they cannot share a struct.
 **Decision.** ts-rs 12 (default features), per the user's conditional approval. The generated file is excluded from the formatter, because ts-rs writes one type per line.
+
+## 2026-12-09: M1 report
+
+**Done** (one commit each, `laravel check` green):
+- shadcn/ui: PHP ShipKit's 28 components, `cn()`, the hooks they import, `components.json`, and the theme tokens, with its npm packages at its version ranges. Reformatted to this app's style; lint passes with no overrides. Rendered on a scratch page in the browser, then removed.
+- Typed props: `WelcomeProps` and `SharedProps` in `src/http/props/` replace `props!`. `laravel types:generate` writes `resources/js/types/generated.ts`; `SharedProps` types `usePage().props` through Inertia v3's `InertiaConfig.sharedPageProps` augmentation (`@inertiajs/core/types/types.d.ts`).
+- Route helpers: `laravel routes:generate` reads `app.routes()` in-process (the same table `route:list` reads, `laravel-rust-0.2.0/src/foundation/commands.rs`), so no subprocess. Only handlers under `app::http::handlers` get helpers; closures, framework, view and Inertia routes are skipped. Each helper returns Inertia's `{ url, method }` and fills `{param}`, `{param?}`, and `{*wildcard}` through `resources/js/lib/route.ts`.
+- Checks: `props_types_are_exported_to_typescript` (syn), `typescript_types_are_up_to_date` and `route_helpers_are_up_to_date` (each shown failing first), oxlint `react/forbid-elements` and `max-lines` proven by fixtures and `scripts/lint-rules.test.mjs`, and a `frontend-tests` step in `check` running `node --test`.
+
+**Verified.** Each check was broken on purpose (a forgotten props type, a hand-edited route file, a raw `<button>` in `Welcome.tsx`, a loosened page limit) and `laravel check` or `npm test` named it with the fix; each was then reverted.
+
+**Assumed.**
+- `node --test` relies on Node's built-in type stripping (Node 24 here and in CI); `.ts` import extensions are allowed in `tsconfig.json` for it.
+- oxlint's own `ignorePatterns` win over `--no-ignore`, so lint fixtures are un-ignored by the `LINT_FIXTURES` variable the test sets, read in `vite.config.ts`.
+- The react oxlint plugin is enabled only in the override for app files, so `components/ui` keeps the default plugin set.
+
+**Unresolved.**
+- `check`'s lint summary is the last 10 lines of oxlint's graphical output: readable, but not one line per diagnostic as the Rust tools give. `vp check` has no JSON format for the whole run; a follow-up could run `vp lint --format=json` separately.
+- No page links internally yet, so the route helpers are proven by tests, not by a page. AccessControl (M3) is their first user.
+- Abilities in the UI and save-disabled-until-dirty checks wait for M3.
