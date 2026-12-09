@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth-layout';
+import { create as forgotPassword } from '@/routes/password_resets';
 import { create as register } from '@/routes/registrations';
 import { store } from '@/routes/sessions';
 
@@ -20,7 +21,12 @@ export default function Login() {
                             <InputError message={errors.email} />
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="password">Password</Label>
+                                <Link href={forgotPassword()} className="text-sm underline">
+                                    Forgot password?
+                                </Link>
+                            </div>
                             <Input
                                 id="password"
                                 name="password"

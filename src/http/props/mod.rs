@@ -8,7 +8,7 @@ pub mod settings;
 mod shared;
 mod welcome;
 
-pub use accounts::VerifyEmailProps;
+pub use accounts::{ResetPasswordProps, VerifyEmailProps};
 pub use pagination::{PageLink, PaginationProps, SearchFilters};
 pub use settings::{
     AssignablePermission, AssignableRole, PermissionAbilities, PermissionIndexProps, PermissionRow, RoleAbilities,
@@ -31,6 +31,7 @@ pub fn typescript() -> String {
         AuthProps::decl(&config),
         AuthUser::decl(&config),
         VerifyEmailProps::decl(&config),
+        ResetPasswordProps::decl(&config),
         NavigationAbilities::decl(&config),
         Toast::decl(&config),
         ToastKind::decl(&config),

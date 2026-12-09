@@ -8,6 +8,8 @@ export type AuthUser = { id: number, name: string, email: string, emailVerified:
 
 export type VerifyEmailProps = { email: string, };
 
+export type ResetPasswordProps = { email: string, };
+
 export type NavigationAbilities = { viewRoles: boolean, viewPermissions: boolean, viewUsers: boolean, };
 
 export type Toast = { type: ToastKind, message: string, };

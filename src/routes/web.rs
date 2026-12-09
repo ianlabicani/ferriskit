@@ -3,7 +3,7 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{permissions, roles, users};
-use crate::http::handlers::{dashboard, email_verifications, registrations, sessions, welcome};
+use crate::http::handlers::{dashboard, email_verifications, password_resets, registrations, sessions, welcome};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -16,6 +16,13 @@ pub fn routes(route: &mut Router) {
         route
             .post("/register", registrations::store)
             .middleware(Throttle::per_minute(5).bucket("register"));
+
+        route.get("/forgot-password", password_resets::create);
+        route
+            .post("/forgot-password", password_resets::store)
+            .middleware(Throttle::per_minute(5).bucket("password-reset"));
+        route.get("/reset-password/{token}", password_resets::edit);
+        route.post("/reset-password", password_resets::update);
     });
 
     route.middleware(Authenticate).group(|route| {
