@@ -38,3 +38,20 @@ Newest last. Each entry: what was decided or found, why, and the evidence. Check
 
 **Answer: yes, it joins the caller's transaction.** Source: `creating`/`updating`/`deleting` run immediately before the write on the same connection (`model/create.rs` `CreateBuilder::run`, `model/update.rs` `write_changes`, `model/write.rs` `delete`), and `database.md` (Transactions) says every query on the transaction's connection joins it. A single-model write opens no transaction itself, so an Action that needs a hook's reads and writes to be atomic with its own must open one (`db::transaction`).
 **Pinned by** `tests/shipkit/hooks.rs`: a hook that creates a marker row commits with its model, and rolls back with the caller's transaction. The rollback test was shown failing when the transaction commits instead.
+
+## 2026-12-09: M0 report
+
+**Verified.**
+- `laravel shipkit:check` runs fmt, clippy, nextest (falling back to `cargo test`), `npm run types:check`, and `npm run check`, printing one JSON line per tool; all pass locally (about 5 s warm). With a deliberate misformat, unused variable, and a second public method on an Action, it reported all three with file and line or the violation and fix, and exited 1.
+- The one-`handle` architecture check fails on three bad fixtures (second public method, no `handle`, sync `handle`) and passes the good one; the fixture tests were shown failing against a stub first.
+- Spike answers (a), (b), (c) above; the hook test is in the suite.
+- `sccache` is in use locally (`sccache --show-stats` counts the compiles).
+
+**Assumed.**
+- CI: `taiki-e/install-action@nextest` installs nextest on the runner, and the hook test passes on CI's Postgres 18 as it does on local Postgres 18. Not seen until CI runs on a push.
+- `shipkit:check` strips only the keys listed in `.env`; a variable exported in the shell by hand still reaches children.
+
+**Unresolved.**
+- Spec 10.2, single crate vs feature crates: recommendation above is one crate; the user decides.
+- Architecture violations carry no line numbers: syn spans need proc-macro2's `span-locations` feature, another dependency. They name the file and item instead.
+- `npm run check` failures fall back to the tool's last 10 lines; a parser comes when its output format is pinned down (M1, with the frontend checks).

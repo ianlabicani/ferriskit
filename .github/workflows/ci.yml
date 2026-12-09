@@ -52,8 +52,10 @@ jobs:
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
+            - uses: taiki-e/install-action@nextest
+
             - name: Test
-              run: cargo test
+              run: cargo nextest run --no-fail-fast
 
     frontend:
         name: Frontend
