@@ -13,9 +13,9 @@ fn report(violations: &[Violation]) {
     let report: Vec<String> = violations.iter().map(ToString::to_string).collect();
     assert!(
         violations.is_empty(),
-        "{} ShipKit rule(s) broken:\n{}",
-        violations.len(),
-        report.join("\n")
+        "{}\n({} ShipKit rule(s) broken)",
+        report.join("\n"),
+        violations.len()
     );
 }
 
