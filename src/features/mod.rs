@@ -3,3 +3,4 @@
 
 pub mod access_control;
 pub mod accounts;
+pub mod mailbox;

@@ -19,3 +19,4 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `database/seeders/**` | `.ai/rules/seeders.md` |
 | `src/features/access_control/**`, `src/models/user.rs`, `tests/access_control/**`, `tests/access_control_concurrency.rs` | `.ai/rules/features/access-control.md` |
 | `src/features/accounts/**`, `src/http/handlers/{registrations,password_resets,email_verifications}.rs`, `src/http/handlers/settings/{profile,password}.rs`, `tests/accounts/**` | `.ai/rules/features/accounts.md` |
+| `src/features/mailbox/**`, `src/http/handlers/mailbox.rs`, `tests/mailbox/**` | `.ai/rules/features/mailbox.md` |

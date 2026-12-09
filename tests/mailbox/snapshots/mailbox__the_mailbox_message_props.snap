@@ -1,0 +1,28 @@
+---
+source: tests/mailbox/main.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": null,
+    "can": {
+      "viewRoles": false,
+      "viewPermissions": false,
+      "viewUsers": false
+    }
+  },
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "message": {
+    "id": "[id]",
+    "to": "Ada <ada@example.com>",
+    "subject": "Verify your email",
+    "sentAt": "[time]",
+    "text": "Open http://localhost:8000/verify-email/1/abc",
+    "html": "<p>Open the link</p>"
+  }
+}

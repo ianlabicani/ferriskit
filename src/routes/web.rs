@@ -3,10 +3,17 @@ use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
 use crate::http::handlers::settings::{password, permissions, profile, roles, users};
-use crate::http::handlers::{dashboard, email_verifications, password_resets, registrations, sessions, welcome};
+use crate::http::handlers::{
+    dashboard, email_verifications, mailbox, password_resets, registrations, sessions, welcome,
+};
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
+
+    // Registered everywhere so the route helpers don't depend on the environment; unless the
+    // mailbox is enabled, MailboxPolicy answers 404.
+    route.get("/dev/mailbox", mailbox::index);
+    route.get("/dev/mailbox/{mailbox_message}", mailbox::show);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);

@@ -1,0 +1,42 @@
+---
+source: tests/mailbox/main.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": null,
+    "can": {
+      "viewRoles": false,
+      "viewPermissions": false,
+      "viewUsers": false
+    }
+  },
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "messages": [
+    {
+      "id": "[id]",
+      "to": "Ada <ada@example.com>",
+      "subject": "Verify your email",
+      "sentAt": "[time]"
+    }
+  ],
+  "pagination": {
+    "currentPage": 1,
+    "lastPage": 1,
+    "total": 1,
+    "previousUrl": null,
+    "nextUrl": null,
+    "pages": [
+      {
+        "page": 1,
+        "url": "http://localhost:8000/dev/mailbox?page=1",
+        "active": true
+      }
+    ]
+  }
+}

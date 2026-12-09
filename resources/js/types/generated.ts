@@ -14,6 +14,14 @@ export type ProfileEditProps = { can: ProfileAbilities, };
 
 export type ProfileAbilities = { delete: boolean, };
 
+export type MailboxIndexProps = { messages: Array<MailboxMessageRow>, pagination: PaginationProps, };
+
+export type MailboxMessageRow = { id: number, to: string, subject: string, sentAt: string, };
+
+export type MailboxShowProps = { message: MailboxMessageDetail, };
+
+export type MailboxMessageDetail = { id: number, to: string, subject: string, sentAt: string, text: string | null, html: string | null, };
+
 export type NavigationAbilities = { viewRoles: boolean, viewPermissions: boolean, viewUsers: boolean, };
 
 export type Toast = { type: ToastKind, message: string, };
