@@ -24,3 +24,7 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+[dev-dependencies]
+syn = { version = "3.0.10", features = ["full", "visit"] }
+walkdir = "3.0.0"
