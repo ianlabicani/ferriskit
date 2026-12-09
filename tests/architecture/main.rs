@@ -4,6 +4,7 @@
 mod props;
 mod use_cases;
 mod violation;
+mod writes;
 
 use std::fs;
 use std::path::Path;
@@ -66,6 +67,84 @@ fn props_types_are_exported_to_typescript() {
         .collect();
 
     report(&props::check(&files));
+}
+
+#[test]
+fn models_are_written_only_through_actions() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut violations = Vec::new();
+    for entry in walkdir::WalkDir::new(root.join("src"))
+        .into_iter()
+        .filter_map(Result::ok)
+    {
+        if entry.path().extension().is_some_and(|extension| extension == "rs") {
+            let file = entry.path().strip_prefix(root).unwrap().display().to_string();
+            violations.extend(writes::check(&file, &fs::read_to_string(entry.path()).unwrap()));
+        }
+    }
+
+    report(&violations);
+}
+
+mod writes_fixtures {
+    use crate::writes;
+
+    fn check(fixture: &str, as_path: &str) -> Vec<String> {
+        let path = format!(
+            "{}/tests/architecture/fixtures/writes/{fixture}",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let source = std::fs::read_to_string(path).unwrap();
+        writes::check(as_path, &source)
+            .into_iter()
+            .map(|violation| violation.item)
+            .collect()
+    }
+
+    #[test]
+    fn an_action_writes_one_model_at_a_time() {
+        assert_eq!(
+            check("good_action.rs", "src/features/demo/actions.rs"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn delivery_code_never_writes_or_trusts_an_actor() {
+        assert_eq!(
+            check("handler.rs", "src/http/handlers/roles.rs"),
+            [
+                "destroy: create!",
+                "destroy: update!",
+                "destroy: .delete()",
+                "destroy: .attach()",
+                "destroy: Actor::trusted"
+            ]
+        );
+    }
+
+    #[test]
+    fn bulk_writes_are_refused_even_in_actions() {
+        assert_eq!(
+            check("bulk_action.rs", "src/features/demo/actions.rs"),
+            [
+                "handle: update! on a query",
+                "handle: .delete() on a query",
+                "handle: Role::upsert",
+                "handle: .insert() on a query"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_query_only_reads() {
+        assert_eq!(check("query.rs", "src/features/demo/queries.rs"), ["handle: .sync()"]);
+    }
+
+    #[test]
+    fn factories_and_collections_are_not_model_writes() {
+        assert_eq!(check("factory.rs", "src/models/post.rs"), Vec::<String>::new());
+    }
 }
 
 mod props_fixtures {
