@@ -7,11 +7,13 @@ import { AppLayout } from '@/layouts/app-layout';
 import { store as resendVerification } from '@/routes/email_verifications';
 import { update } from '@/routes/settings/profile';
 import type { ProfileEditProps } from '@/types/generated';
+import { AccountNav } from './partials/account-nav';
 import { DeleteAccountDialog } from './partials/delete-account-dialog';
 
 export default function Profile({ name, email, emailVerified, can }: ProfileEditProps) {
     return (
         <AppLayout title="Profile">
+            <AccountNav />
             <Form action={update()} options={{ preserveScroll: true }} className="flex max-w-md flex-col gap-4">
                 {({ errors, processing, isDirty }) => (
                     <>

@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail}
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::settings::{permissions, profile, roles, users};
+use crate::http::handlers::settings::{password, permissions, profile, roles, users};
 use crate::http::handlers::{dashboard, email_verifications, password_resets, registrations, sessions, welcome};
 
 pub fn routes(route: &mut Router) {
@@ -51,6 +51,11 @@ pub fn routes(route: &mut Router) {
             route.get("/dashboard", dashboard::show);
 
             route.prefix("/settings").group(|route| {
+                route.get("/password", password::edit);
+                route
+                    .put("/password", password::update)
+                    .middleware(Throttle::per_minute(6).bucket("password-update"));
+
                 route.get("/roles", roles::index);
                 route.post("/roles", roles::store);
                 route.patch("/roles/{role}", roles::update);
