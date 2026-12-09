@@ -1,5 +1,5 @@
+mod check;
 mod inspire;
-mod shipkit;
 
 use laravel::schedule::{self, Schedule};
 

@@ -1,6 +1,6 @@
 # Project rules index
 
-Before planning or editing, find the rows whose globs match the file's path and read those rule files. Laravel Rust's own conventions are in `.agents/skills/`; these rules are ShipKit's layer on top.
+Before planning or editing, find the rows whose globs match the file's path and read those rule files. Laravel Rust's own conventions are in `.agents/skills/`; these rules are FerrisKit's layer on top.
 
 | Applies to | Rule file |
 | --- | --- |

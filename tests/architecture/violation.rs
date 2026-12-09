@@ -1,6 +1,6 @@
 use std::fmt;
 
-/// A broken ShipKit rule: where, which rule, and how to fix it.
+/// A broken FerrisKit rule: where, which rule, and how to fix it.
 #[derive(Debug, PartialEq)]
 pub struct Violation {
     pub file: String,

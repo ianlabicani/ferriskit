@@ -38,11 +38,11 @@ A rule about one model's own state is an `ensure_...()` method on the model, run
 
 ## Own the transaction for multi-step writes
 
-A single-model write opens no transaction of its own, and a hook runs inside whatever transaction its caller opened (`tests/shipkit/hooks.rs`). So wrap writes that must commit or roll back together, and any guard that counts or locks rows, in one `db::transaction` inside the Action. Model events already wait for the commit; dispatch other side effects only after the transaction returns `Ok`.
+A single-model write opens no transaction of its own, and a hook runs inside whatever transaction its caller opened (`tests/model_hooks.rs`). So wrap writes that must commit or roll back together, and any guard that counts or locks rows, in one `db::transaction` inside the Action. Model events already wait for the commit; dispatch other side effects only after the transaction returns `Ok`.
 
 ## Write only here
 
-Laravel Rust's model writes (`create!`, `update!`, `.delete()`, bulk `update!`/`delete`, `attach`/`detach`/`sync`/`toggle`) compile from any module (spike (a) in `docs/shipkit/decisions.md`). Call them only from the feature's `actions.rs`, plus its tests, factories, and seeders. A check for this comes in M2.
+Laravel Rust's model writes (`create!`, `update!`, `.delete()`, bulk `update!`/`delete`, `attach`/`detach`/`sync`/`toggle`) compile from any module (spike (a) in `docs/decisions.md`). Call them only from the feature's `actions.rs`, plus its tests, factories, and seeders. A check for this comes in M2.
 
 ## Run only the reads the write needs
 

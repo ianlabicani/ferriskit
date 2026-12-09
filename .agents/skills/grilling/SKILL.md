@@ -30,8 +30,8 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
 
-When a decision names a business term or settles an invariant, record it in the feature's rule file under `.ai/rules/features/` as soon as it is settled (and a ShipKit-wide decision in `docs/shipkit/decisions.md`), so the vocabulary is written down while the reasons are fresh.
+When a decision names a business term or settles an invariant, record it in the feature's rule file under `.ai/rules/features/` as soon as it is settled (and a FerrisKit-wide decision in `docs/decisions.md`), so the vocabulary is written down while the reasons are fresh.
 
-In a ShipKit project, when the plan adds a feature or a user-facing operation, put its invariants on the frontier: which rules must hold for every caller (model hooks), which span models (the Action), and what named error each broken rule returns. Laravel Rust has no MCP server yet (`docs/shipkit/spec.md` section 8), so AI-client access waits.
+In a FerrisKit project, when the plan adds a feature or a user-facing operation, put its invariants on the frontier: which rules must hold for every caller (model hooks), which span models (the Action), and what named error each broken rule returns. Laravel Rust has no MCP server yet (`docs/spec.md` section 8), so AI-client access waits.
 
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.

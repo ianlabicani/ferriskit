@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 const MAX_FAILURES: usize = 20;
 
 /// Run every check CI runs and print one JSON line per tool.
-#[command("shipkit:check")]
+#[command("check")]
 pub async fn check(console: &mut Console) -> laravel::Result<u8> {
     let env_keys = env_file_keys();
     let test_command: &[&str] = if nextest_installed().await {
@@ -61,7 +61,7 @@ pub async fn check(console: &mut Console) -> laravel::Result<u8> {
     }
 
     let result = if failed.is_empty() { "passed" } else { "failed" };
-    console.line(json!({ "tool": "shipkit:check", "result": result, "failed": failed }).to_string());
+    console.line(json!({ "tool": "check", "result": result, "failed": failed }).to_string());
 
     Ok(u8::from(!failed.is_empty()))
 }

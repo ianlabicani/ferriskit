@@ -1,4 +1,4 @@
-//! ShipKit relies on a model hook joining the transaction its caller opened: an invariant that
+//! FerrisKit relies on a model hook joining the transaction its caller opened: an invariant that
 //! counts or locks rows from a hook must see, and roll back with, the Action's other writes.
 
 use app::models::User;

@@ -1,25 +1,25 @@
-# ShipKit Rust: specification
+# FerrisKit: specification
 
 > Facts about Laravel Rust were verified on 2026-12-08 against `laravel-rust` 0.2 (framework commit `eb0a7ab`) and the `laravel/rust` starter, and rechecked on 2026-12-09 against the installed 0.2.0 crate. Where something was not verified, this document says so. Never assume a Laravel Rust API from Laravel PHP: read the installed framework docs (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` prints where they are). Decisions made since the first draft are logged in [decisions.md](decisions.md); this document is kept in step with them.
 
-## 1. What ShipKit is, and why a Rust version
+## 1. What FerrisKit is, and why a Rust version
 
-ShipKit is a Laravel starter kit (PHP, Inertia React) shaped so coding agents can work in it unsupervised and be trusted. Its idea: **the codebase is the agent's memory, so every pattern has one canonical example, and every rule an agent could break is enforced by a check that fails, not by prose.** On top of standard Laravel it adds:
+FerrisKit is a Laravel starter kit (PHP, Inertia React) shaped so coding agents can work in it unsupervised and be trusted. Its idea: **the codebase is the agent's memory, so every pattern has one canonical example, and every rule an agent could break is enforced by a check that fails, not by prose.** On top of standard Laravel it adds:
 
 - **Writes go through Actions, reads through Queries.** One named use case per type, one public `handle()`, shared by web, API, MCP tools, and jobs.
 - **Invariants hold for every caller.** Business rules live on the model and run on every create, save, and delete, even with model events silenced; bulk writes that would skip them are refused.
 - **Authorization is separate from invariants.** A policy decides whether this actor may try; an invariant decides whether the operation is valid at all. Each broken rule is a named error.
 - **The acting user is explicit** (`actor`), never read from ambient request state.
 - **Typed payloads.** Inertia props are typed structs; the TypeScript types are generated from them, never hand-written; every exposed field is listed, and secrets never leave.
-- **An agent workflow:** skills (`to-spec`, `to-tickets`, `implement`, `review-diff`, …), path-scoped rule files, trunk-based development with `shipkit:ship` (rebase, run every check, push only when green, then review), a non-blocking review that files findings as `review` issues, and a gate that refuses a weakened check.
+- **An agent workflow:** skills (`to-spec`, `to-tickets`, `implement`, `review-diff`, …), path-scoped rule files, trunk-based development with `ship` (rebase, run every check, push only when green, then review), a non-blocking review that files findings as `review` issues, and a gate that refuses a weakened check.
 
 The PHP kit is at <https://github.com/shipwithian/shipkit>, with a local checkout at `/Users/ianlabicani/Desktop/DEV/REPOS/OPEN-SOURCE/shipkit` (read-only reference from this project). It stays the product until Laravel Rust reaches 1.0.
 
-**Why Rust.** The compiler is a reviewer that never tires, and many of ShipKit's PHP checks (which scan source text with regexes, and have holes) can become things the compiler refuses outright. The goal is a structure in which the mistakes cannot be written, plus a fast, quiet loop around the compiler.
+**Why Rust.** The compiler is a reviewer that never tires, and many of FerrisKit's PHP checks (which scan source text with regexes, and have holes) can become things the compiler refuses outright. The goal is a structure in which the mistakes cannot be written, plus a fast, quiet loop around the compiler.
 
-**The plan.** Build ShipKit Rust alongside Laravel Rust's betas, so that when Laravel Rust 1.0 ships, the conventions, the trust layer, and a canonical feature are ready. Until then ShipKit Rust is **0.x and not for production apps**; it owes no backward compatibility.
+**The plan.** Build FerrisKit alongside Laravel Rust's betas, so that when Laravel Rust 1.0 ships, the conventions, the trust layer, and a canonical feature are ready. Until then FerrisKit is **0.x and not for production apps**; it owes no backward compatibility.
 
-**Shape: a starter kit, not a package** (decided 2026-12-09, see decisions.md). Like Laravel's own starter kits, ShipKit Rust is an application you start from and own. Everything ShipKit adds (commands, checks, rules, skills) lives in this repository's app crate and files; there is no `shipkit-core` crate. Upgrading ShipKit in an app built from it means applying its changelog by hand.
+**Shape: FerrisKit is the app.** Like Laravel's PHP starter kits, you start a project from this repository and own every file. There is no package, no kit namespace inside the app (commands, tests, and docs sit where the starter puts its own), and no install or update command. Apps built from FerrisKit take later kit changes by hand, from its changelog.
 
 ## 2. Principles for every decision
 
@@ -27,7 +27,7 @@ The PHP kit is at <https://github.com/shipwithian/shipkit>, with a local checkou
 2. **One canonical example per pattern.** Agents copy what they see. AccessControl is the example every rule points to.
 3. **Every error says how to fix it**, naming the rule file and the canonical example.
 4. **Fast, compact feedback.** One command for the full check; compact machine-readable output.
-5. **Build on Laravel Rust, never around it.** Use its hooks, policies, validation, factories, and testing. Where ShipKit deviates from Laravel Rust's conventions (4.1), say so and why, in the rule file.
+5. **Build on Laravel Rust, never around it.** Use its hooks, policies, validation, factories, and testing. Where FerrisKit deviates from Laravel Rust's conventions (4.1), say so and why, in the rule file.
 6. **Do not build what upstream is about to ship** (section 8).
 7. **Add no dependency without the user's approval.**
 
@@ -43,7 +43,7 @@ Sources: framework source <https://github.com/laravel/rust-framework> and its `d
 - **Join-row (many-to-many) writes have no hooks:** `attach`, `detach`, `sync`, `toggle`, `update_join_row`.
 - Model events (`Created<M>`, `Updated<M>`, `Deleted<M>`) are dispatched after single-model writes and, inside a transaction, wait for commit and are skipped on rollback.
 - Pessimistic locking: `lock_for_update()`, `skip_locked()`; `transaction_with_attempts` retries deadlocks. SQLite has no row locks.
-- **Hooks and transactions** (source, 0.2.0): the hook runs immediately before the write on the same connection (`model/create.rs` `CreateBuilder::run`, `model/update.rs` `write_changes`, `model/write.rs` `delete`). A single-model write opens no transaction of its own (only a create that writes related rows does), so a hook joins the caller's transaction. Pinned by `tests/shipkit/hooks.rs`.
+- **Hooks and transactions** (source, 0.2.0): the hook runs immediately before the write on the same connection (`model/create.rs` `CreateBuilder::run`, `model/update.rs` `write_changes`, `model/write.rs` `delete`). A single-model write opens no transaction of its own (only a create that writes related rows does), so a hook joins the caller's transaction. Pinned by `tests/model_hooks.rs`.
 
 **HTTP, API, frontend**
 
@@ -68,9 +68,9 @@ Sources: framework source <https://github.com/laravel/rust-framework> and its `d
 
 ## 4. Architecture
 
-### 4.1 Where ShipKit deviates from Laravel Rust's starter conventions
+### 4.1 Where FerrisKit deviates from Laravel Rust's starter conventions
 
-The starter's `AGENTS.md` asks for "shallow structure over layers of indirection (no speculative repositories or abstract wrappers)" and to keep "a model's factory and policy in the same file as the model". ShipKit keeps the second and deliberately deviates from the first in one way: **every write is a named Action and every read behind a response is a named Query**. They are not speculative wrappers: they are the single place a use case lives, shared by every delivery channel, and the unit that module privacy and the checks protect (4.3). This is recorded in `AGENTS.md`.
+The starter's `AGENTS.md` asks for "shallow structure over layers of indirection (no speculative repositories or abstract wrappers)" and to keep "a model's factory and policy in the same file as the model". FerrisKit keeps the second and deliberately deviates from the first in one way: **every write is a named Action and every read behind a response is a named Query**. They are not speculative wrappers: they are the single place a use case lives, shared by every delivery channel, and the unit that module privacy and the checks protect (4.3). This is recorded in `AGENTS.md`.
 
 ### 4.2 Layout
 
@@ -79,7 +79,7 @@ One crate (the app) organized by feature modules. Whether to split features into
 ```text
 src/
 ├── app.rs                     Laravel Rust app configuration
-├── console/shipkit/           ShipKit's commands (shipkit:check, later ship/review/doctor/make:*)
+├── console/                   commands (check, later ship, review, doctor, make:*)
 ├── features/
 │   └── access_control/        one module per feature
 │       ├── mod.rs             the feature's public surface
@@ -94,12 +94,12 @@ src/
 └── routes/                    web.rs, api.rs
 resources/js/pages/{feature}/  pages; types imported from the generated file
 tests/
-├── architecture.rs            ShipKit's syn checks (entry point)
+├── architecture.rs            FerrisKit's syn checks (entry point)
 ├── architecture/              check logic and fixtures
 └── {feature}/                 feature tests
-.agents/skills/                Laravel Rust's skills plus ShipKit's
+.agents/skills/                Laravel Rust's skills plus FerrisKit's
 .ai/rules/                     path-scoped rule files, index.md, enforcement.md
-docs/shipkit/                  this spec and the decisions log
+docs/                  this spec and the decisions log
 ```
 
 Features and resources name URLs, route names, and page folders (`/roles`, `pages/roles/`), never the role that uses them (`/admin/...`).
@@ -124,11 +124,11 @@ A Query is `{Model}ListQuery`/`{Model}Query` with one public `async fn handle(..
 | A rule spanning several models or systems | In the Action |
 | A guard that counts what remains | `lock_for_update()` inside the write's transaction; a concurrency test on MySQL and Postgres |
 
-Errors: one enum per feature, one variant per broken rule, each naming its field. ShipKit's error renderer turns a domain error into a validation error on that field (`422`). Use `#[diagnostic::on_unimplemented]` on ShipKit's traits so a missing impl explains the fix.
+Errors: one enum per feature, one variant per broken rule, each naming its field. FerrisKit's error renderer turns a domain error into a validation error on that field (`422`). Use `#[diagnostic::on_unimplemented]` on FerrisKit's traits so a missing impl explains the fix.
 
 ### 4.6 The acting user and typed ids
 
-`Actor` wraps the authenticated user and can be constructed only by ShipKit's extractor. Actions and Queries take `&Actor`. Consider typed ids (`RoleId`, …) where model keys allow it (verify in M2).
+`Actor` wraps the authenticated user and can be constructed only by FerrisKit's extractor. Actions and Queries take `&Actor`. Consider typed ids (`RoleId`, …) where model keys allow it (verify in M2).
 
 ### 4.7 Authorization
 
@@ -141,24 +141,24 @@ Policies check permissions, never role names. Handlers authorize as their first 
 - Named-route helpers: decide in M1.
 - API responses are explicit response structs per endpoint; never `Json(model)`.
 
-### 4.9 ShipKit's own code (in the app)
+### 4.9 FerrisKit's own code (in the app)
 
-There is no `shipkit-core` crate. ShipKit's commands live in `src/console/shipkit/`, its architecture checks in `tests/architecture*` (with `syn` and `walkdir` as dev-dependencies only, so nothing ships in the binary), and its rules and skills as committed files.
+FerrisKit's code is ordinary app code: its commands are app commands in `src/console/` with no prefix (`check`, `ship`, …; generators join the framework's `make:` group), its architecture checks are tests in `tests/architecture/` (with `syn` and `walkdir` as dev-dependencies only, so nothing ships in the binary), and its rules and skills are committed files.
 
 **Commands** (port the logic from PHP's `packages/shipkit-core/src/Console/*.php`, not the code):
 
 | Command | Does |
 | --- | --- |
-| `shipkit:check` | The one command for every check: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo nextest run` (or `cargo test`; the architecture checks run here), frontend types and lint, later generated types up to date. Compact output (section 5). **M0** |
-| `shipkit:ship` | Rebase onto the trunk; run `shipkit:check`; push only when green; then review. Warn above `batch_lines` changed lines and when the oldest commit is older than `max_age_hours`. Run child processes without the variables the app loaded from `.env` |
-| `shipkit:review <from>..<to> [--publish]` | Review a range in a fresh read-only agent session (standards, spec); file findings as one GitHub issue labelled `review`; set a `shipkit/review` commit status. Refuse a range whose start is not an ancestor of its end |
-| `shipkit:checks <range>` | Refuse a range that deletes, thins, or skips a check listed in `.ai/rules/enforcement.md` without a `Weakens-check: <Name> <reason>` trailer |
-| `shipkit:doctor [--fix]` | Trunk is GitHub's default branch, `review` label exists, no leftover branches; warn about stale `review` issues |
+| `check` | The one command for every check: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo nextest run` (or `cargo test`; the architecture checks run here), frontend types and lint, later generated types up to date. Compact output (section 5). **M0** |
+| `ship` | Rebase onto the trunk; run `check`; push only when green; then review. Warn above `batch_lines` changed lines and when the oldest commit is older than `max_age_hours`. Run child processes without the variables the app loaded from `.env` |
+| `review <from>..<to> [--publish]` | Review a range in a fresh read-only agent session (standards, spec); file findings as one GitHub issue labelled `review`; set a `ferriskit/review` commit status. Refuse a range whose start is not an ancestor of its end |
+| `check:weakened <range>` | Refuse a range that deletes, thins, or skips a check listed in `.ai/rules/enforcement.md` without a `Weakens-check: <Name> <reason>` trailer |
+| `doctor [--fix]` | Trunk is GitHub's default branch, `review` label exists, no leftover branches; warn about stale `review` issues |
 | `make:feature {Name}`, `make:action`, `make:query` | Scaffold the canonical shape, compiling and tested |
 
 **Architecture checks** (mapping from PHP's `ArchitectureTest.php`, `UseCaseConventionsTest.php`, `enforcement.md`):
 
-| PHP check | In ShipKit Rust |
+| PHP check | In FerrisKit |
 | --- | --- |
 | Each class in its standard folder | Module layout check |
 | Domain never depends on HTTP | Module dependency check |
@@ -178,13 +178,13 @@ There is no `shipkit-core` crate. ShipKit's commands live in `src/console/shipki
 | Feature-named test and handler folders | Check |
 | Flags | Port onto Laravel Rust feature flags |
 | Frontend: shadcn/ui primitives only, file length limits, save button disabled until dirty | Port from PHP |
-| A weakened, skipped, or removed check is caught | `shipkit:checks` |
+| A weakened, skipped, or removed check is caught | `check:weakened` |
 
 **Config:** `workflow.trunk` (default `main`), `review.{model,effort,timeout}` (`sonnet`, `low`, 1800 s), `ship.{batch_lines: 400, max_age_hours: 24, review_issue_days: 2}`, `architecture.*` allowlists, each entry with a reason. Lives in `src/config/` when the first command needs it.
 
 ## 5. Agent experience requirements
 
-- **One loop command** (`laravel shipkit:check`) for everything CI runs, and a fast inner loop (`cargo check`, `cargo nextest run <filter>`). Local builds use `sccache` (opt-in via `.cargo/config.local.toml`) and the starter's shared build-dir.
+- **One loop command** (`laravel check`) for everything CI runs, and a fast inner loop (`cargo check`, `cargo nextest run <filter>`). Local builds use `sccache` (opt-in via `.cargo/config.local.toml`) and the starter's shared build-dir.
 - **Compact, machine-readable output:** one JSON line per tool (`{"tool":"clippy","result":"failed","errors":3,...}`), compiler errors summarized rather than dumped.
 - **Errors that teach:** every violation names the rule file and the canonical example.
 - **Generators over prose:** `make:feature`, `make:action`, `make:query`.
@@ -197,17 +197,17 @@ There is no `shipkit-core` crate. ShipKit's commands live in `src/console/shipki
 
 | Port with light edits | Adapt commands and paths | Rewrite |
 | --- | --- | --- |
-| `grilling` (**M0**), `domain-modeling`, `to-spec`, `to-tickets`, `writing-for-agents`, `retro`, `correct`, `handoff` | `diagnosing-bugs`, `review-diff` | `implement`, `new-feature`, `verify-app`, `upgrade` (ShipKit's layer only), `pennant-development` (→ feature flags) |
+| `grilling` (**M0**), `domain-modeling`, `to-spec`, `to-tickets`, `writing-for-agents`, `retro`, `correct`, `handoff` | `diagnosing-bugs`, `review-diff` | `implement`, `new-feature`, `verify-app`, `upgrade` (FerrisKit's layer only), `pennant-development` (→ feature flags) |
 
-Keep Laravel Rust's eight starter skills; ShipKit's sit on top. They are committed files; there is no install command.
+Keep Laravel Rust's eight starter skills; FerrisKit's sit on top. They are committed files; there is no install command.
 
 **Rules** (from PHP `packages/shipkit-core/resources/rules/*.md`): `actions` (**M0**), `queries`, `domain`, `controllers` (handlers), `requests`, `responses`, `policies`, `routes`, `migrations`, `factories`, `seeders`, `tests`, `js`, `flags`, `branches`, `general`, `enums`, `mcp`. Rewrite each for Rust. Keep `.ai/rules/index.md` and `.ai/rules/enforcement.md`.
 
-**AGENTS.md:** the starter's content plus ShipKit's section.
+**AGENTS.md:** the starter's content plus FerrisKit's section.
 
 ## 7. The canonical feature: AccessControl
 
-Port PHP ShipKit's AccessControl (`.ai/rules/features/access-control.md` in the PHP repo) with ShipKit's own tables and policies instead of Spatie's package.
+Port PHP ShipKit's AccessControl (`.ai/rules/features/access-control.md` in the PHP repo) with FerrisKit's own tables and policies instead of Spatie's package.
 
 **Vocabulary.** Role, Permission, protected record (`is_protected`, set only by the bootstrap), system permission (`manage roles resource`, `manage permissions resource`, `assign permissions`, `assign roles`), system role (`super-admin`), assignable permission, super admin, role permission and role assignment (the join rows).
 
@@ -239,20 +239,20 @@ Port PHP ShipKit's AccessControl (`.ai/rules/features/access-control.md` in the 
 | Two-factor authentication | #269 closed unmerged |
 | Personal access tokens | #268 closed unmerged |
 | OAuth2 server | Nothing upstream. Decide at Laravel Rust 1.0 |
-| Social login | Present upstream; not a ShipKit feature yet |
+| Social login | Present upstream; not a FerrisKit feature yet |
 
 Also out of scope: publishing crates, a public release, and migrating any real application.
 
 ## 9. Milestones
 
-Each milestone ends with everything green under `shipkit:check` and a short report: verified, assumed, unresolved.
+Each milestone ends with everything green under `check` and a short report: verified, assumed, unresolved.
 
-- **M0: foundations and spikes.** Spikes (a) privacy, (b) single vs feature crates, (c) hooks in transactions; `shipkit:check` with compact output; one `syn` check shown failing on a fixture first; `AGENTS.md` section, `.ai/rules/index.md`, `enforcement.md`, one rule, one ported skill; nextest and sccache set up.
+- **M0: foundations and spikes.** Spikes (a) privacy, (b) single vs feature crates, (c) hooks in transactions; `check` with compact output; one `syn` check shown failing on a fixture first; `AGENTS.md` section, `.ai/rules/index.md`, `enforcement.md`, one rule, one ported skill; nextest and sccache set up.
 - **M1: payloads and frontend plumbing.** TypeScript generator (propose), route helpers (decide), shadcn/ui and frontend checks.
 - **M2: AccessControl domain.** Models with hooks, relationship-invariant mechanism, bulk-write check, error enum and renderer, `Actor`, Actions and Queries, bootstrap, factories and seeders; every invariant test shown failing first; property and concurrency tests.
 - **M3: AccessControl delivery.** Handlers, policies, typed props and abilities, routes, pages, feature tests; `verify-app`.
 - **M4: auth screens** on what Laravel Rust provides.
-- **M5: workflow.** `shipkit:ship`, `shipkit:review`, `shipkit:checks`, `shipkit:doctor`, generators; remaining skills and rules; CI.
+- **M5: workflow.** `ship`, `review`, `check:weakened`, `doctor`, generators; remaining skills and rules; CI.
 
 **Checkpoint at Laravel Rust 1.0:** reassess section 8, decide the OAuth server, then plan API tokens, two-factor, passkeys, MCP, and the API.
 
@@ -263,11 +263,11 @@ Ask, do not assume (made decisions are in decisions.md):
 2. Single crate vs feature crates, after the M0 spike.
 3. The relationship-invariant mechanism, after M2's investigation.
 4. Route helpers: generate or skip.
-5. When a ShipKit Rust convention should differ from PHP ShipKit's.
+5. When a FerrisKit convention should differ from PHP ShipKit's.
 
 ## 11. Working rules for this repository
 
-- Trunk-based: work on `main` in small increments, each with its test; until `shipkit:ship` exists, run `laravel shipkit:check` before every push, and push only when the user asks.
+- Trunk-based: work on `main` in small increments, each with its test; until `ship` exists, run `laravel check` before every push, and push only when the user asks.
 - For a behaviour change or a bug fix, show a regression test failing without the change first.
 - Never weaken, skip, or work around a check; a change to a check says why in its commit message.
 - Read the installed Laravel Rust docs for every API you use.

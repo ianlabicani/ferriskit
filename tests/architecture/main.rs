@@ -1,4 +1,4 @@
-//! ShipKit's architecture checks. Each check parses source with `syn` and returns violations that
+//! FerrisKit's architecture checks. Each check parses source with `syn` and returns violations that
 //! name the file, the rule, and the fix. `.ai/rules/enforcement.md` lists every check.
 
 mod use_cases;
@@ -13,7 +13,7 @@ fn report(violations: &[Violation]) {
     let report: Vec<String> = violations.iter().map(ToString::to_string).collect();
     assert!(
         violations.is_empty(),
-        "{}\n({} ShipKit rule(s) broken)",
+        "{}\n({} rule(s) broken)",
         report.join("\n"),
         violations.len()
     );

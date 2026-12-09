@@ -9,11 +9,11 @@ const CLIPPY_ERROR: &str = r#"{"reason":"compiler-message","message":{"level":"e
 async fn it_runs_every_tool_and_passes(app: Application) {
     let processes = process::fake();
 
-    app.command("shipkit:check")
+    app.command("check")
         .await
         .assert_successful()
         .assert_output_contains(r#"{"tool":"fmt","result":"passed"}"#)
-        .assert_output_contains(r#"{"tool":"shipkit:check","result":"passed","failed":[]}"#);
+        .assert_output_contains(r#"{"tool":"check","result":"passed","failed":[]}"#);
 
     processes.assert_ran_in_order([
         "cargo nextest --version",
@@ -34,11 +34,11 @@ async fn it_summarizes_clippy_errors_and_fails(app: Application) {
             .exit_code(101),
     );
 
-    app.command("shipkit:check")
+    app.command("check")
         .await
         .assert_exit_code(1)
         .assert_output_contains(r#""errors":1,"failures":["src/app.rs:7: unused variable: `x`"]"#)
-        .assert_output_contains(r#"{"tool":"shipkit:check","result":"failed","failed":["clippy"]}"#);
+        .assert_output_contains(r#"{"tool":"check","result":"failed","failed":["clippy"]}"#);
 }
 
 #[laravel::test]
@@ -46,14 +46,14 @@ async fn it_lists_failing_tests(app: Application) {
     let _processes = process::fake().with(
         "cargo nextest run *",
         process::result()
-            .error_output("        FAIL [   0.086s] (2/2) ferriskit::shipkit hooks::a_test\n")
+            .error_output("        FAIL [   0.086s] (2/2) ferriskit::model_hooks a_test\n")
             .exit_code(100),
     );
 
-    app.command("shipkit:check")
+    app.command("check")
         .await
         .assert_failed()
-        .assert_output_contains(r#""failures":["ferriskit::shipkit hooks::a_test"]"#);
+        .assert_output_contains(r#""failures":["ferriskit::model_hooks a_test"]"#);
 }
 
 #[laravel::test]
@@ -63,7 +63,7 @@ async fn it_falls_back_to_cargo_test_without_nextest(app: Application) {
         process::result().failed_to_start(ErrorKind::NotFound),
     );
 
-    app.command("shipkit:check").await.assert_successful();
+    app.command("check").await.assert_successful();
 
     processes
         .assert_ran("cargo test --no-fail-fast")
@@ -86,7 +86,7 @@ async fn it_attaches_the_panic_message_to_a_failing_test(app: Application) {
             .exit_code(100),
     );
 
-    app.command("shipkit:check").await.assert_failed().assert_output_contains(
+    app.command("check").await.assert_failed().assert_output_contains(
         r#""errors":1,"failures":["ferriskit::architecture actions_and_queries: src/features/demo/actions.rs (CreateDemoAction): one public method | fix: keep one handle | test actions_and_queries ... FAILED"]"#,
     );
 }
