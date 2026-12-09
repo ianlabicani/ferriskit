@@ -1,6 +1,6 @@
 # FerrisKit: specification
 
-> Facts about Laravel Rust were verified on 2026-12-08 against `laravel-rust` 0.2 (framework commit `eb0a7ab`) and the `laravel/rust` starter, and rechecked on 2026-12-09 against the installed 0.2.0 crate. Where something was not verified, this document says so. Never assume a Laravel Rust API from Laravel PHP: read the installed framework docs (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` prints where they are). Decisions made since the first draft are logged in [decisions.md](decisions.md); this document is kept in step with them.
+> Facts about Laravel Rust were verified on 2026-12-08 against `laravel-rust` 0.2 (framework commit `eb0a7ab`) and the `laravel/rust` starter, rechecked on 2026-12-09 against the installed 0.2.0 crate, and rechecked again after the upgrade to 0.3.0 the same day (decisions.md). Where something was not verified, this document says so. Never assume a Laravel Rust API from Laravel PHP: read the installed framework docs (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` prints where they are). Decisions made since the first draft are logged in [decisions.md](decisions.md); this document is kept in step with them.
 
 ## 1. What FerrisKit is, and why a Rust version
 
@@ -33,7 +33,7 @@ The PHP kit is at <https://github.com/shipwithian/shipkit>, with a local checkou
 
 ## 3. Laravel Rust today: verified facts that shape the design
 
-Sources: framework source <https://github.com/laravel/rust-framework> and its `docs/`; the installed crates under `~/.cargo/registry/src/*/laravel-rust-*-0.2.0`.
+Sources: framework source <https://github.com/laravel/rust-framework> and its `docs/`; the installed crates under `~/.cargo/registry/src/*/laravel-rust-*-0.3.0`.
 
 **Model writes and invariants**
 
@@ -124,7 +124,7 @@ A Query is `{Model}ListQuery`/`{Model}Query` with one public `async fn handle(..
 | A rule spanning several models or systems | In the Action |
 | A guard that counts what remains | `lock_for_update()` inside the write's transaction; a concurrency test on Postgres (MySQL deferred, decided 2026-12-09) |
 
-Errors: one enum per feature, one variant per broken rule, each naming its field. The `DomainError` trait (`src/errors.rs`) gives each its field and an `InvalidInput` on it; the renderer that answers a request with it (`422`, or a redirect with errors) lands in M3, because Laravel Rust 0.2 has no public way to reuse its `InvalidInput` rendering from `errors.render`. Use `#[diagnostic::on_unimplemented]` on FerrisKit's traits so a missing impl explains the fix.
+Errors: one enum per feature, one variant per broken rule, each naming its field. The `DomainError` trait (`src/errors.rs`) gives each its field and an `InvalidInput` on it; the renderer that answers a request with it (`422`, or a redirect with errors) lands in M3, because Laravel Rust (0.2, still in 0.3) has no public way to reuse its `InvalidInput` rendering from `errors.render`. Use `#[diagnostic::on_unimplemented]` on FerrisKit's traits so a missing impl explains the fix.
 
 ### 4.6 The acting user and typed ids
 

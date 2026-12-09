@@ -135,3 +135,23 @@ AccessControl's domain is in `src/features/access_control/`: tables, models with
 - **`ProtectedPermissionCannotBeRemoved` is defined but never returned.** As in PHP, a protected role's protected permissions are silently re-added rather than refused. Either drop the variant or switch to refusing, which would need a UI decision in M3.
 - **The write-path check matches by method name, not type.** A `.delete()` on any value outside `actions.rs` is refused. The app has no false positives today; `ALLOWED` takes an exception with its reason. Dispatching notifications, mail, or events outside Actions is not checked yet.
 - **MySQL is not supported,** and there is no MySQL concurrency test (deferred by decision).
+
+## 2026-12-09: Upgraded Laravel Rust 0.2.0 → 0.3.0
+
+Followed the bundled `docs/upgrade.md`, v0.3.0 section.
+
+**Applied.**
+- **Unified database API.** Migrations now take `laravel::db::Transaction` instead of `AnyTransaction`. The `database-and-models` skill example was updated to match. Nothing else used the `Any*` types, `connection_for`, or `sqlx`.
+- **Fallback workaround removed (optional cleanup).** 0.3 sends only `GET` and `HEAD` to the fallback, so `src/routes/web.rs` drops `.without_middleware::<PreventRequestForgery>()`. `src/routes/api.rs` keeps its own fallback, which takes the place of the new built-in JSON 404.
+
+**Did not apply.** Nothing in the app or frontend checks for `419`. FerrisKit has no raw SQL with untyped `$1`. CSRF mismatches now return `403` with `X-CSRF-Error: token-mismatch`, which M3's Inertia pages must handle instead of `419` (`docs/inertia.md`, "Expired pages").
+
+**Verified on 0.3.0.**
+- `laravel check` passes, including `tests/model_hooks.rs`, which pins that hooks join the caller's transaction.
+- The Postgres concurrency test passed 20 runs in a row on the new `tokio-postgres` driver.
+- `route:list` shows the new `/api/{fallback}`.
+- The docs for hooks, join-row writes, `lock_for_update`, and testing are unchanged from 0.2.0.
+
+**Still missing in 0.3.0.** There is still no public API to reuse `InvalidInput`'s rendering from `errors.render`, and none to tell whether a transaction is open. The M2 report's unresolved items stand.
+
+**Deployment note.** The server now closes idle connections after 75 seconds. Keep `SERVER_IDLE_TIMEOUT` above any proxy's upstream idle timeout.
