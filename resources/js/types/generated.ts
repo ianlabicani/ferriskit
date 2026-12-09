@@ -30,4 +30,10 @@ export type PermissionRow = { id: number, name: string, isProtected: boolean, ro
 
 export type PermissionAbilities = { create: boolean, update: boolean, delete: boolean, };
 
+export type RolePermissionsEditProps = { role: RoleSummary, permissionIds: Array<number>, permissions: Array<AssignablePermission>, };
+
+export type RoleSummary = { id: number, name: string, isProtected: boolean, };
+
+export type AssignablePermission = { id: number, name: string, isProtected: boolean, };
+
 export type WelcomeProps = { laravelVersion: string, };

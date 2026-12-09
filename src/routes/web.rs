@@ -21,6 +21,8 @@ pub fn routes(route: &mut Router) {
             route.post("/roles", roles::store);
             route.patch("/roles/{role}", roles::update);
             route.delete("/roles/{role}", roles::destroy);
+            route.get("/roles/{role}/permissions", roles::permissions::edit);
+            route.put("/roles/{role}/permissions", roles::permissions::update);
 
             route.get("/permissions", permissions::index);
             route.post("/permissions", permissions::store);

@@ -1,0 +1,57 @@
+---
+source: tests/access_control/role_permission_pages.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": {
+      "id": "[id]",
+      "name": "Root",
+      "email": "root@example.com"
+    },
+    "can": {
+      "viewRoles": true,
+      "viewPermissions": true,
+      "viewUsers": true
+    }
+  },
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "role": {
+    "id": "[id]",
+    "name": "super-admin",
+    "isProtected": true
+  },
+  "permissionIds": [
+    "[id]",
+    "[id]",
+    "[id]",
+    "[id]"
+  ],
+  "permissions": [
+    {
+      "id": "[id]",
+      "name": "assign permissions",
+      "isProtected": true
+    },
+    {
+      "id": "[id]",
+      "name": "assign roles",
+      "isProtected": true
+    },
+    {
+      "id": "[id]",
+      "name": "manage permissions resource",
+      "isProtected": true
+    },
+    {
+      "id": "[id]",
+      "name": "manage roles resource",
+      "isProtected": true
+    }
+  ]
+}

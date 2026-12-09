@@ -65,11 +65,25 @@ impl AssignableRoleListQuery {
     }
 }
 
-/// Every permission, by name, for choosing which a role grants.
+/// What a role grants, and every permission it could, by name.
+pub struct RolePermissions {
+    pub granted: Vec<u64>,
+    pub assignable: Vec<Permission>,
+}
+
+/// Every permission, by name, for choosing which `role` grants, with the ones it grants now.
 pub struct AssignablePermissionListQuery;
 
 impl AssignablePermissionListQuery {
-    pub async fn handle(&self) -> laravel::Result<Vec<Permission>> {
-        Permission::query().order_by(Permission::name).get().await
+    pub async fn handle(&self, role: &Role) -> laravel::Result<RolePermissions> {
+        let granted = role
+            .permissions()
+            .get()
+            .await?
+            .iter()
+            .map(|permission| permission.id)
+            .collect();
+        let assignable = Permission::query().order_by(Permission::name).get().await?;
+        Ok(RolePermissions { granted, assignable })
     }
 }

@@ -20,6 +20,7 @@ pub use models::{
 };
 pub use policies::{PermissionPolicy, RolePolicy, has_permission};
 pub use queries::{
-    AssignablePermissionListQuery, AssignableRoleListQuery, PermissionListQuery, RoleListQuery, UserRoleListQuery,
+    AssignablePermissionListQuery, AssignableRoleListQuery, PermissionListQuery, RoleListQuery, RolePermissions,
+    UserRoleListQuery,
 };
 pub use system::{SUPER_ADMIN, SystemPermission};

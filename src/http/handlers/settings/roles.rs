@@ -1,6 +1,8 @@
 //! Roles: list, create, rename, delete. The canonical resource handler; see
 //! `.ai/rules/handlers.md`.
 
+pub mod permissions;
+
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 

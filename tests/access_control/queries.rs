@@ -80,8 +80,10 @@ async fn users_are_filtered_by_search_and_role_with_roles_loaded(_app: Applicati
 async fn assignable_lists_hold_everything_by_name(_app: Application) -> laravel::Result<()> {
     create!(Role { name: "b" }).await?;
     create!(Role { name: "a" }).await?;
-    create!(Permission { name: "y" }).await?;
+    let y = create!(Permission { name: "y" }).await?;
     create!(Permission { name: "x" }).await?;
+    let role = create!(Role { name: "c" }).await?;
+    role.permissions().attach([&y]).await?;
 
     let roles: Vec<String> = AssignableRoleListQuery
         .handle()
@@ -89,16 +91,20 @@ async fn assignable_lists_hold_everything_by_name(_app: Application) -> laravel:
         .into_iter()
         .map(|role| role.name)
         .collect();
-    let permissions: Vec<String> = AssignablePermissionListQuery
-        .handle()
-        .await?
+    let role_permissions = AssignablePermissionListQuery.handle(&role).await?;
+    let permissions: Vec<String> = role_permissions
+        .assignable
         .into_iter()
         .map(|permission| permission.name)
         .collect();
+    assert_eq!(role_permissions.granted, [y.id]);
 
     assert_eq!(
         (roles, permissions),
-        (vec!["a".to_string(), "b".into()], vec!["x".to_string(), "y".into()])
+        (
+            vec!["a".to_string(), "b".into(), "c".into()],
+            vec!["x".to_string(), "y".into()]
+        )
     );
     Ok(())
 }
