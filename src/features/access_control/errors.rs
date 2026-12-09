@@ -3,7 +3,7 @@ use laravel::errors::Status;
 use crate::errors::DomainError;
 
 /// One variant per AccessControl rule. See `.ai/rules/features/access-control.md`.
-#[derive(Debug, PartialEq, Eq, thiserror::Error, Status)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Status)]
 pub enum AccessControlError {
     #[error("The protected marker cannot be changed.")]
     #[status(422)]

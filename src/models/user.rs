@@ -1,11 +1,13 @@
 use laravel::auth::{Authenticatable, RememberToken};
 use laravel::hash::PasswordHash;
-use laravel::model::{BelongsToMany, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsToMany, Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
-use crate::features::access_control::Role;
+use crate::features::access_control::{
+    AccessControlError, Role, ensure_protection_is_bootstrapped, ensure_protection_is_unchanged,
+};
 
-#[model]
+#[model(hooks)]
 #[derive(Authenticatable)]
 pub struct User {
     pub id: u64,
@@ -23,6 +25,24 @@ pub struct User {
 
     #[belongs_to_many]
     pub roles: BelongsToMany<Role>,
+}
+
+/// AccessControl's rules about accounts. See `.ai/rules/features/access-control.md`.
+impl Hooks for User {
+    async fn creating(user: &mut Draft<Self>) -> laravel::Result<()> {
+        Ok(ensure_protection_is_bootstrapped(user.get(User::is_protected))?)
+    }
+
+    async fn updating(&mut self, changes: &Changes<Self>) -> laravel::Result<()> {
+        Ok(ensure_protection_is_unchanged(changes.has(User::is_protected))?)
+    }
+
+    async fn deleting(&self) -> laravel::Result<()> {
+        if self.is_protected {
+            return Err(AccessControlError::ProtectedAccountCannotBeDeleted.into());
+        }
+        Ok(())
+    }
 }
 
 #[factory(User)]
