@@ -8,4 +8,5 @@ mod models;
 mod navigation;
 mod policies;
 mod queries;
+mod role_pages;
 mod support;

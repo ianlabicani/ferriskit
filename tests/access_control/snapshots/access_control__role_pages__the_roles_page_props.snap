@@ -1,0 +1,63 @@
+---
+source: tests/access_control/role_pages.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": {
+      "id": "[id]",
+      "name": "Root",
+      "email": "root@example.com"
+    },
+    "can": {
+      "viewRoles": true,
+      "viewPermissions": true,
+      "viewUsers": true
+    }
+  },
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "roles": [
+    {
+      "id": "[id]",
+      "name": "editor",
+      "isProtected": false,
+      "permissionsCount": 0,
+      "usersCount": 0
+    },
+    {
+      "id": "[id]",
+      "name": "super-admin",
+      "isProtected": true,
+      "permissionsCount": 4,
+      "usersCount": 1
+    }
+  ],
+  "pagination": {
+    "currentPage": 1,
+    "lastPage": 1,
+    "total": 2,
+    "previousUrl": null,
+    "nextUrl": null,
+    "pages": [
+      {
+        "page": 1,
+        "url": "http://localhost:8000/settings/roles?page=1",
+        "active": true
+      }
+    ]
+  },
+  "filters": {
+    "search": null
+  },
+  "can": {
+    "create": true,
+    "update": true,
+    "delete": true,
+    "assignPermissions": true
+  }
+}

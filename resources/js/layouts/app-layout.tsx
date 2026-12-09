@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { LayoutGrid, LogOut } from 'lucide-react';
+import { LayoutGrid, LogOut, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
     Sidebar,
@@ -18,6 +18,7 @@ import {
 import { Toaster } from '@/components/ui/sonner';
 import { show as dashboard } from '@/routes/dashboard';
 import { destroy as logout } from '@/routes/sessions';
+import { index as roles } from '@/routes/settings/roles';
 
 export function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const { name, auth } = usePage().props;
@@ -40,6 +41,21 @@ export function AppLayout({ title, children }: { title: string; children: ReactN
                             </SidebarMenuItem>
                         </SidebarMenu>
                     </SidebarGroup>
+                    {auth.can.viewRoles && (
+                        <SidebarGroup>
+                            <SidebarGroupLabel>Settings</SidebarGroupLabel>
+                            <SidebarMenu>
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton asChild>
+                                        <Link href={roles()}>
+                                            <ShieldCheck />
+                                            Roles
+                                        </Link>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            </SidebarMenu>
+                        </SidebarGroup>
+                    )}
                 </SidebarContent>
                 <SidebarFooter>
                     <SidebarGroupLabel>{auth.user?.email}</SidebarGroupLabel>

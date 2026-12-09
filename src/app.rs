@@ -1,6 +1,8 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
+use crate::errors::{domain_error, expired_page};
+use crate::features::access_control::AccessControlError;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
@@ -20,6 +22,10 @@ pub fn configure() -> ApplicationBuilder {
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
+        })
+        .with_errors(|errors, _| {
+            errors.render(domain_error::<AccessControlError>);
+            errors.render(expired_page);
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {

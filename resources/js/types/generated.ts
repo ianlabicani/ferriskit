@@ -12,4 +12,16 @@ export type Toast = { type: ToastKind, message: string, };
 
 export type ToastKind = "success" | "info" | "warning" | "error";
 
+export type PaginationProps = { currentPage: number, lastPage: number, total: number, previousUrl: string | null, nextUrl: string | null, pages: Array<PageLink>, };
+
+export type PageLink = { page: number, url: string, active: boolean, };
+
+export type SearchFilters = { search: string | null, };
+
+export type RoleIndexProps = { roles: Array<RoleRow>, pagination: PaginationProps, filters: SearchFilters, can: RoleAbilities, };
+
+export type RoleRow = { id: number, name: string, isProtected: boolean, permissionsCount: number, usersCount: number, };
+
+export type RoleAbilities = { create: boolean, update: boolean, delete: boolean, assignPermissions: boolean, };
+
 export type WelcomeProps = { laravelVersion: string, };
