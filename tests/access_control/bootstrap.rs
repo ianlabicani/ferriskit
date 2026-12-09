@@ -66,3 +66,29 @@ async fn an_unprotected_system_record_stops_it(app: Application) -> laravel::Res
     app.assert_database_count("permissions", 0).await;
     Ok(())
 }
+
+#[laravel::test]
+async fn the_seeder_bootstraps_once_from_config(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::access_control).await;
+    app.seed(app::seeders::access_control).await;
+
+    let admin = User::query()
+        .filter(User::email.eq("admin@example.com"))
+        .first_or_fail()
+        .await?;
+    assert!(admin.is_protected);
+    app.assert_database_count("users", 1).await;
+    Ok(())
+}
+
+#[test]
+fn production_requires_explicit_credentials() {
+    let admin = app::config::access_control::SuperAdmin {
+        name: "Root".into(),
+        email: None,
+        password: None,
+    };
+
+    assert!(admin.credentials(true).is_err());
+    assert_eq!(admin.credentials(false).unwrap(), ("admin@example.com", "password"));
+}
