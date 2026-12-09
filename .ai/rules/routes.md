@@ -1,0 +1,18 @@
+---
+paths:
+    - 'src/routes/**'
+---
+
+# Routes
+
+## Authenticate on the route, authorize in the handler
+
+Signed-in routes sit in a group under `Authenticate`; the login routes under `RedirectIfAuthenticated`. Never add permission middleware: the handler's policy call is the one place access is decided.
+
+## Name URLs for the resource, never the audience
+
+`/settings/roles`, not `/admin/roles`. What protects a page is the route's authentication, the handler's policy, and the abilities the page gets.
+
+## Point routes at handlers and regenerate
+
+Register handler functions, never closures with logic. After changing a route, run `laravel routes:generate` and commit `resources/js/routes/`; `route_helpers_are_up_to_date` fails on a stale copy.

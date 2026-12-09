@@ -1,0 +1,26 @@
+---
+paths:
+    - 'tests/**'
+---
+
+# Tests
+
+## Group by feature, one file per page
+
+A feature's tests live in `tests/{feature}/` as one binary (`main.rs` lists the modules), with shared setup in `support.rs`. A page gets one file named for it (`role_pages.rs`, `user_pages.rs`); policy, Action, and Query tests get theirs (`policies.rs`, `actions.rs`, `queries.rs`).
+
+## Cover the boundary in order
+
+For each handler: guest (redirect to login), forbidden (403 for a user without the permission), validation, success (response and database state), then invariants (the domain error on its field). One behaviour per test.
+
+## Snapshot every page's props
+
+Each page has one `insta::assert_json_snapshot!(page.page().props, { ".…id" => "[id]" })` test that redacts ids. A diff in a snapshot is a change in what the browser receives: read it before accepting it. Pending `.snap.new` files are git-ignored.
+
+## Show it failing first
+
+Before a behaviour change, show its test failing (remove the route or the rule, run, restore). An architecture check is proven on fixtures in `tests/architecture/fixtures/` and broken once on purpose in the real source.
+
+## Run the narrowest test, then everything
+
+`cargo nextest run --test access_control role_pages` while iterating; `laravel check` before every commit.

@@ -47,6 +47,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 - `grilling` — Stress-test a plan, decision, or idea a round of questions at a time (FerrisKit).
+- `verify-app` — Start the app, sign in as the seeded admin in the browser pane, and walk the pages a change touches (FerrisKit).
 
 # FerrisKit
 
@@ -77,6 +78,7 @@ Before planning or editing a file, read the rule files `.ai/rules/index.md` maps
 ## Skills by situation
 
 - Stress-testing a plan or decision: `grilling`.
+- After changing a page, a handler, or shared props: `verify-app`.
 - Everything else: the Laravel Rust skills listed above. More FerrisKit skills are ported in later milestones.
 
 ## Sub-agents

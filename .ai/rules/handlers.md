@@ -1,0 +1,40 @@
+---
+paths:
+    - 'src/http/handlers/**'
+---
+
+# Handlers
+
+The canonical handler is `src/http/handlers/settings/roles.rs`. Copy its shape.
+
+## Authorize first, then call one Action or Query
+
+Every handler that reaches a use case starts with `actor.user().authorize(Policy::ability, ()).await?`, after reading only its extractors. Then it calls **one** Action or Query, then responds. A denial is a 403. **Checked** by `handlers_authorize_then_call_one_use_case` (`tests/architecture/`). If a page needs two reads, give it one Query that returns both, as `AssignablePermissionListQuery` returns `RolePermissions`.
+
+```rust
+pub async fn store(actor: Actor, Valid(input): Valid<StoreRole>) -> laravel::Result<Redirect> {
+    actor.user().authorize(RolePolicy::create, ()).await?;
+
+    CreateRoleAction.handle(&input.name).await?;
+
+    inertia::flash("toast", Toast::success("Role created."))?;
+    Ok(Redirect::back())
+}
+```
+
+- Take `actor: Actor`, never `Actor::trusted` (checked by the writes check). Pass `&actor` to an Action that decides by who acts.
+- Bind the record from the URL (`role: Role` on `/roles/{role}`): a missing one is a 404.
+- Never catch a `DomainError`. `?` hands it to `domain_error::<T>`, registered in `src/app.rs`, which redirects back with the error on its field, or answers 422 JSON. **Checked** by `domain_errors_are_rendered`.
+- After a write, flash a `Toast` and `Redirect::back()`, so the page keeps its search and page number.
+
+## Stay resource-shaped
+
+Use the CRUD verbs (`index`, `store`, `update`, `destroy`, `edit`). An operation on a part of a record is a sub-resource module: `roles/permissions.rs` (`edit`, `update`), `users/roles.rs` (`update`).
+
+## Send a page of a list
+
+An `index` handler's Query returns a `Paginator` with `.with_query_string()`, and the props carry `PaginationProps::from(&page)` and the filters it rendered with. **Checked** by the same check (an `index` without `PaginationProps`).
+
+## Compute abilities with the policy you authorize with
+
+A page's `can` prop is a struct of booleans named for the policy abilities: `user.can(RolePolicy::update, ()).await?`. AccessControl's abilities depend only on permissions, so they are computed once per page, not per row. Never recompute a rule from permission names in a handler or the page.

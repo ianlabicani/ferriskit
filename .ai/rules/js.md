@@ -32,6 +32,18 @@ Link and submit with the helpers `laravel routes:generate` writes to `resources/
 
 Logic in `resources/js/lib` has a `{name}.test.ts` beside it, run by `node --test` (`npm test`, the `frontend-tests` step of `laravel check`). Await each top-level `test(..)`. Import the module under test with its `.ts` extension.
 
-## Coming with M3
+## Gate controls on server abilities
 
-Gating controls on server-computed abilities, the shared auth contract, save buttons disabled until dirty, list-page components, and page and partial naming arrive with AccessControl's pages, each with its check.
+Show a control only when its ability is true: `can.create`, `can.update`, `auth.can.viewRoles`. Never derive access from roles or permission names in the browser; the server sends what it decided.
+
+## Save stays disabled until the form changes
+
+Every edit form disables its submit button until `isDirty` (`<Form>`'s render prop or `useForm().isDirty`) and while `processing`. Review only.
+
+## Reuse the list components
+
+A list page is `ListToolbar` (debounced search, extra filters as children), a table partial, and `ListPagination`. Create, rename, and delete use `NameDialog` and `DeleteDialog` from `components/`.
+
+## Name pages after their component path
+
+`pages/{Section}/{Resource}/{Page}.tsx` in PascalCase matches the name the handler renders (`"Settings/Roles/Index"`); a page's own pieces go in `partials/` beside it in kebab case. `assert_inertia().component(..)` fails when the file is missing.

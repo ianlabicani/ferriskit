@@ -165,3 +165,52 @@ Followed the bundled `docs/upgrade.md`, v0.3.0 section.
 - **`ProtectedPermissionCannotBeRemoved` is dropped.** As in PHP, `SyncRolePermissionsAction` silently re-adds a protected role's protected permissions, and the page shows them checked and disabled.
 
 **Found while planning.** Laravel Rust 0.3 exposes `Redirect::back().with_errors(InvalidInput)`, `.with_input(..)`, and `Request::wants_json()` (`laravel-rust-http/src/validation/responses.rs`), so one renderer per feature error turns a domain error into field errors. This resolves the M2 report's renderer item.
+
+## 2026-12-09: M3 report
+
+AccessControl is on screen. There is a minimal login and logout, a dashboard, and four pages under `/settings`: roles, permissions, a role's permissions, and users. Each page has typed props carrying its abilities, an insta snapshot, and feature tests ported from PHP. Five new `syn` checks cover the delivery layer. The suite has 128 tests, and `laravel check` passes after every commit.
+
+**Verified.**
+- **Tests fail first.** Each page's tests failed with its routes removed, then passed with them in place: 9 permissions, 6 role permissions, and 9 users tests. Roles and login were shown the same way when they were built.
+- **Delivery checks.** Each was proven on fixtures in `tests/architecture/fixtures/delivery/`, then broken on purpose in the real source. `laravel check` named every break and its fix:
+  - an Action called before `authorize` in `roles::store`;
+  - `SUPER_ADMIN` in `RolePolicy::create`;
+  - an unregistered `AccessControlError`;
+  - an unlisted `ArchiveRoleAction`;
+  - an `api_token` field in `AuthUser`.
+
+  A model held in props and an `index` without `PaginationProps` are covered by fixtures only: breaking either in real code would not compile first.
+- **Domain errors over HTTP.** An Inertia form gets a redirect back with the error on its field. JSON gets a 422 with the same `{message, errors}` shape as validation. An expired CSRF token gets a 303 back with a status (`role_pages.rs`).
+- **The browser walk** (verify-app, against `npm run dev` after `migrate:fresh --seed`):
+  - **Signed in as the admin:**
+    - created, renamed, and deleted roles and permissions, each with a toast;
+    - a duplicate role name shows a field error in the dialog;
+    - deleting a role in use shows its error in the delete dialog;
+    - on `super-admin`'s permissions page, protected permissions are checked, disabled, and marked "Always granted";
+    - Save stays disabled until a box changes;
+    - removing the admin's own `super-admin` shows "The last super admin cannot be removed." on `roles`;
+    - the role filter narrows the user list.
+  - **Signed in as a user whose role grants only `assign roles`:**
+    - only Users appears under Settings;
+    - `/settings/roles` and `/settings/permissions` return 403;
+    - giving themself `super-admin` is refused on `roles`.
+  - **The console had no errors** except the two 403s requested on purpose.
+- **Login throttling** is keyed on email and IP, 5 attempts a minute (`sessions::store`), matching PHP.
+
+**Decided while building (not asked; say if you want them changed).**
+- **Writes redirect back, not to the index.** PHP redirects to the index; `Redirect::back()` keeps the page's search and page number.
+- **Abilities are computed once per page,** not per row. Every AccessControl ability depends only on permissions, so the policies take no record. Protected rows hide rename and delete in the page, and the hooks refuse them anyway.
+- **The users page sends no `can`.** Its only ability, `assign roles`, is the one the page requires.
+- **One Query per page.** `AssignablePermissionListQuery` takes the role and returns `RolePermissions`, the ids the role grants plus the full list. `UserRoleListQuery` returns `UserRoles`, the page of users plus every role. This keeps "one Action or Query per handler" true without exceptions.
+- **Replace-the-list inputs use `present`,** and a role filter that doesn't decode is dropped (see "Users page filters and list inputs" above).
+- **Pending insta snapshots (`*.snap.new`) are git-ignored.**
+- **verify-app reuses a running `npm run dev`.** The app links to `APP_URL` on port 8000, so a second server on another port would send the browser back to the first one.
+
+**Assumed.**
+- **The rule-file check reads names in backticks anywhere in the file.** A name mentioned only in the invariants table counts as listed.
+
+**Unresolved.**
+- **"Save disabled until dirty" and "gate on abilities" are review-only in the frontend.** No oxlint rule expresses either; the snapshots pin the abilities the server sends.
+- **The browser pane didn't send `cmd+a`, and once Return didn't submit the rename dialog.** Clicking Save worked, and Return submitted every other dialog. This is not reproduced outside the pane's automation.
+- **The handler check matches by name.** It counts `.handle(..)` calls on a value whose type name ends in `Action` or `Query`, and treats any `.authorize(..)` as authorization. A use case reached through a helper function would not be seen.
+- **The M2 report's other unresolved items stand.** These are the write check matching by method name, and no MySQL.

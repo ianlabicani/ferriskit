@@ -7,6 +7,10 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `src/features/*/actions.rs`, `src/features/*/queries.rs` | `.ai/rules/actions.md` |
 | `tests/**`, `.ai/**` | `.ai/rules/enforcement.md` |
 | `src/http/props/**`, `src/http/handlers/**`, `src/http/middleware/handle_inertia_requests.rs` | `.ai/rules/props.md` |
+| `src/http/handlers/**` | `.ai/rules/handlers.md`, `.ai/rules/inputs.md` |
+| `src/features/*/policies.rs` | `.ai/rules/policies.md` |
+| `src/routes/**` | `.ai/rules/routes.md` |
+| `tests/**` | `.ai/rules/tests.md` |
 | `resources/js/**`, `vite.config.ts`, `scripts/**` | `.ai/rules/js.md` |
 | `src/features/**`, `src/models/**`, `src/errors.rs` | `.ai/rules/domain.md` |
 | `src/features/*/queries.rs` | `.ai/rules/queries.md` |
