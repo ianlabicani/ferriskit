@@ -10,6 +10,10 @@ export type VerifyEmailProps = { email: string, };
 
 export type ResetPasswordProps = { email: string, };
 
+export type ProfileEditProps = { name: string, email: string, emailVerified: boolean, can: ProfileAbilities, };
+
+export type ProfileAbilities = { delete: boolean, };
+
 export type NavigationAbilities = { viewRoles: boolean, viewPermissions: boolean, viewUsers: boolean, };
 
 export type Toast = { type: ToastKind, message: string, };

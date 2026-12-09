@@ -1,0 +1,216 @@
+use app::features::access_control::{BootstrapAccessControlAction, Role, SUPER_ADMIN};
+use app::features::accounts::UserPolicy;
+use app::models::User;
+use laravel::auth::VerificationEmail;
+use laravel::mail;
+use laravel::model::create;
+use laravel::testing::TestResponse;
+use laravel::testing::prelude::*;
+use serde_json::json;
+
+const PROFILE: &str = "/settings/profile";
+
+async fn root() -> laravel::Result<User> {
+    BootstrapAccessControlAction
+        .handle("Root", "root@example.com", "password")
+        .await
+}
+
+/// Signs in through `/login`, so the session holds the user and a test can check it survives.
+/// `acting_as` sets the request's user without a session.
+async fn signed_in(app: &Application, user: &User) -> TestResponse {
+    app.post("/login")
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await
+}
+
+#[laravel::test]
+async fn guests_are_sent_to_login(app: Application) {
+    app.get(PROFILE).await.assert_redirect_to("/login");
+}
+
+#[laravel::test]
+async fn the_profile_page_shows_the_account(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get(PROFILE)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .component("Settings/Profile")
+        .equals("name", user.name.as_str())
+        .equals("email", user.email.as_str())
+        .equals("emailVerified", true)
+        .equals("can", json!({ "delete": true }));
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unverified_user_can_still_fix_their_email(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().unverified().create().await?;
+
+    app.get(PROFILE)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("emailVerified", false);
+    app.patch(PROFILE)
+        .from(PROFILE)
+        .acting_as(&user)
+        .form([("name", user.name.as_str()), ("email", "fixed@example.com")])
+        .await
+        .assert_redirect_back_without_errors();
+    mail.assert_queued_where::<VerificationEmail>(|queued| queued.has_to("fixed@example.com"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn renaming_keeps_the_email_verified(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+
+    app.patch(PROFILE)
+        .from(PROFILE)
+        .acting_as(&user)
+        .form([("name", "Grace Hopper"), ("email", user.email.to_uppercase().as_str())])
+        .await
+        .assert_redirect_back_without_errors();
+
+    let user = User::find_or_fail(user.id).await?;
+    assert_eq!(user.name, "Grace Hopper");
+    assert!(user.email_verified_at.is_some());
+    mail.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_email_must_be_verified_again(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+
+    app.patch(PROFILE)
+        .from(PROFILE)
+        .acting_as(&user)
+        .form([("name", user.name.as_str()), ("email", "New@Example.com")])
+        .await
+        .assert_redirect_back_without_errors();
+
+    let user = User::find_or_fail(user.id).await?;
+    assert_eq!(user.email, "new@example.com");
+    assert!(user.email_verified_at.is_none());
+    mail.assert_queued_where::<VerificationEmail>(|queued| queued.has_to("new@example.com"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn another_accounts_email_is_refused(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let other = User::factory().create().await?;
+
+    app.patch(PROFILE)
+        .from(PROFILE)
+        .acting_as(&user)
+        .form([("name", user.name.as_str()), ("email", other.email.as_str())])
+        .await
+        .assert_redirect_back_with_errors(&["email"]);
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_account_needs_the_current_password(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let session = signed_in(&app, &user).await;
+
+    app.delete(PROFILE)
+        .from(PROFILE)
+        .with_cookies_from(&session)
+        .form([("password", "wrong-password")])
+        .await
+        .assert_redirect_back_with_errors(&["password"])
+        .assert_authenticated_as(&user);
+    assert!(User::find(user.id).await?.is_some());
+    Ok(())
+}
+
+#[laravel::test]
+async fn deleting_the_account_signs_out_and_removes_it(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.delete(PROFILE)
+        .from(PROFILE)
+        .acting_as(&user)
+        .form([("password", "password")])
+        .await
+        .assert_redirect_to("/")
+        .assert_guest();
+    assert!(User::find(user.id).await?.is_none());
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_protected_account_cannot_be_deleted(app: Application) -> laravel::Result<()> {
+    let root = root().await?;
+
+    app.get(PROFILE)
+        .acting_as(&root)
+        .await
+        .assert_inertia()
+        .equals("can", json!({ "delete": false }));
+    app.delete(PROFILE)
+        .acting_as(&root)
+        .form([("password", "password")])
+        .await
+        .assert_forbidden();
+    assert!(User::find(root.id).await?.is_some());
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_last_super_admin_stays_and_sees_why(app: Application) -> laravel::Result<()> {
+    let root = root().await?;
+    let super_admin = Role::query().filter(Role::name.eq(SUPER_ADMIN)).first_or_fail().await?;
+    let admin = User::factory().create().await?;
+    admin.roles().attach([&super_admin]).await?;
+    root.roles().detach([&super_admin]).await?;
+    let session = signed_in(&app, &admin).await;
+
+    app.delete(PROFILE)
+        .from(PROFILE)
+        .with_cookies_from(&session)
+        .form([("password", "password")])
+        .await
+        .assert_redirect_back_with_errors(&["roles"])
+        .assert_authenticated_as(&admin);
+    assert!(User::find(admin.id).await?.is_some());
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_account_is_managed_only_by_its_owner(_app: Application) -> laravel::Result<()> {
+    let owner = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let root = root().await?;
+
+    assert!(owner.can(UserPolicy::update, &owner).await?);
+    assert!(owner.can(UserPolicy::delete, &owner).await?);
+    assert!(!other.can(UserPolicy::update, &owner).await?);
+    assert!(!other.can(UserPolicy::delete, &owner).await?);
+    assert!(root.can(UserPolicy::update, &root).await?);
+    assert!(
+        !root.can(UserPolicy::delete, &root).await?,
+        "a protected account cannot be deleted"
+    );
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_profile_page_props(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { name: "Ada Lovelace", email: "ada@example.com" }).await?;
+
+    let page = app.get(PROFILE).acting_as(&user).await.assert_inertia();
+    insta::assert_json_snapshot!(page.page().props, {
+        ".auth.user.id" => "[id]",
+    });
+    Ok(())
+}

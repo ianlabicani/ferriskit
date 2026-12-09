@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { KeyRound, LayoutGrid, LogOut, ShieldCheck, Users } from 'lucide-react';
+import { KeyRound, LayoutGrid, LogOut, Settings, ShieldCheck, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
     Sidebar,
@@ -18,6 +18,7 @@ import {
 import { Toaster } from '@/components/ui/sonner';
 import { show as dashboard } from '@/routes/dashboard';
 import { destroy as logout } from '@/routes/sessions';
+import { edit as profile } from '@/routes/settings/profile';
 import { index as permissions } from '@/routes/settings/permissions';
 import { index as roles } from '@/routes/settings/roles';
 import { index as users } from '@/routes/settings/users';
@@ -84,6 +85,14 @@ export function AppLayout({ title, children }: { title: string; children: ReactN
                 <SidebarFooter>
                     <SidebarGroupLabel>{auth.user?.email}</SidebarGroupLabel>
                     <SidebarMenu>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton asChild>
+                                <Link href={profile()}>
+                                    <Settings />
+                                    Settings
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
                         <SidebarMenuItem>
                             <SidebarMenuButton asChild>
                                 <Link href={logout()} as="button">

@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail}
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::settings::{permissions, roles, users};
+use crate::http::handlers::settings::{permissions, profile, roles, users};
 use crate::http::handlers::{dashboard, email_verifications, password_resets, registrations, sessions, welcome};
 
 pub fn routes(route: &mut Router) {
@@ -35,6 +35,13 @@ pub fn routes(route: &mut Router) {
         route
             .get("/verify-email/{id}/{hash}", email_verifications::verify)
             .middleware(Throttle::per_minute(6).bucket("verification-verify"));
+
+        // Reachable unverified, so a mistyped email can be fixed; closing the account is not.
+        route.get("/settings/profile", profile::edit);
+        route.patch("/settings/profile", profile::update);
+        route
+            .delete("/settings/profile", profile::destroy)
+            .middleware(RequireVerifiedEmail);
     });
 
     route

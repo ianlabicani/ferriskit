@@ -2,5 +2,7 @@
 //! `.ai/rules/features/accounts.md`.
 
 mod actions;
+mod policies;
 
-pub use actions::RegisterUserAction;
+pub use actions::{DeleteAccountAction, RegisterUserAction, UpdateProfileAction};
+pub use policies::UserPolicy;

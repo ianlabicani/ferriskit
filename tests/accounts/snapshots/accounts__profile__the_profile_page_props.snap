@@ -1,0 +1,30 @@
+---
+source: tests/accounts/profile.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Ada Lovelace",
+  "status": null,
+  "auth": {
+    "user": {
+      "id": "[id]",
+      "name": "Ada Lovelace",
+      "email": "ada@example.com",
+      "emailVerified": true
+    },
+    "can": {
+      "viewRoles": false,
+      "viewPermissions": false,
+      "viewUsers": false
+    }
+  },
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "email": "ada@example.com",
+  "emailVerified": true,
+  "can": {
+    "delete": true
+  }
+}
