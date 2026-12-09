@@ -38,9 +38,9 @@ async fn the_profile_page_shows_the_account(app: Application) -> laravel::Result
         .await
         .assert_inertia()
         .component("Settings/Profile")
-        .equals("name", user.name.as_str())
-        .equals("email", user.email.as_str())
-        .equals("emailVerified", true)
+        .equals("auth.user.name", user.name.as_str())
+        .equals("auth.user.email", user.email.as_str())
+        .equals("auth.user.emailVerified", true)
         .equals("can", json!({ "delete": true }));
     Ok(())
 }
@@ -54,7 +54,7 @@ async fn an_unverified_user_can_still_fix_their_email(app: Application) -> larav
         .acting_as(&user)
         .await
         .assert_inertia()
-        .equals("emailVerified", false);
+        .equals("auth.user.emailVerified", false);
     app.patch(PROFILE)
         .from(PROFILE)
         .acting_as(&user)
@@ -226,5 +226,19 @@ async fn an_unverified_user_can_close_their_account(app: Application) -> laravel
         .await
         .assert_redirect_to("/");
     assert!(User::find(user.id).await?.is_none());
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_profile_page_keeps_the_shared_app_name(app: Application) -> laravel::Result<()> {
+    let user = create!(User::factory() { name: "Ada Lovelace" }).await?;
+    let dashboard = app.get("/dashboard").acting_as(&user).await.assert_inertia();
+    let app_name = dashboard.page().props["name"].clone();
+
+    app.get(PROFILE)
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("name", app_name);
     Ok(())
 }

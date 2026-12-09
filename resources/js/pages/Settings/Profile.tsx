@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { InputError } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,9 @@ import type { ProfileEditProps } from '@/types/generated';
 import { AccountNav } from './partials/account-nav';
 import { DeleteAccountDialog } from './partials/delete-account-dialog';
 
-export default function Profile({ name, email, emailVerified, can }: ProfileEditProps) {
+export default function Profile({ can }: ProfileEditProps) {
+    const { name, email, emailVerified } = usePage().props.auth.user!;
+
     return (
         <AppLayout title="Profile">
             <AccountNav />

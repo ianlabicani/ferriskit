@@ -34,9 +34,6 @@ pub async fn edit(actor: Actor) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Settings/Profile",
         ProfileEditProps {
-            name: user.name.clone(),
-            email: user.email.clone(),
-            email_verified: user.email_verified_at.is_some(),
             can: ProfileAbilities {
                 delete: user.can(UserPolicy::delete, user).await?,
             },

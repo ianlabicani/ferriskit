@@ -4,7 +4,7 @@ expression: page.page().props
 ---
 {
   "errors": {},
-  "name": "Ada Lovelace",
+  "name": "Laravel",
   "status": null,
   "auth": {
     "user": {
@@ -22,8 +22,6 @@ expression: page.page().props
   "head": [
     "<title data-inertia=\"title\">Laravel</title>"
   ],
-  "email": "ada@example.com",
-  "emailVerified": true,
   "can": {
     "delete": true
   }

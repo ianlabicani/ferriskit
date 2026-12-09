@@ -10,7 +10,7 @@ export type VerifyEmailProps = { email: string, };
 
 export type ResetPasswordProps = { email: string, };
 
-export type ProfileEditProps = { name: string, email: string, emailVerified: boolean, can: ProfileAbilities, };
+export type ProfileEditProps = { can: ProfileAbilities, };
 
 export type ProfileAbilities = { delete: boolean, };
 

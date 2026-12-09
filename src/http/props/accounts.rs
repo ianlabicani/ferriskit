@@ -13,12 +13,10 @@ pub struct ResetPasswordProps {
     pub email: String,
 }
 
+/// The account itself is the shared `auth.user`; repeating its `name` here would overwrite the
+/// shared app `name`.
 #[derive(Serialize, TS)]
-#[serde(rename_all = "camelCase")]
 pub struct ProfileEditProps {
-    pub name: String,
-    pub email: String,
-    pub email_verified: bool,
     pub can: ProfileAbilities,
 }
 
