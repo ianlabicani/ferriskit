@@ -37,10 +37,6 @@ pub enum AccessControlError {
     #[status(422)]
     PermissionIsInUse,
 
-    #[error("A protected role keeps every protected permission.")]
-    #[status(422)]
-    ProtectedPermissionCannotBeRemoved,
-
     #[error("The last super admin cannot be removed.")]
     #[status(422)]
     LastSuperAdminCannotBeRemoved,
@@ -62,7 +58,6 @@ impl DomainError for AccessControlError {
             Self::ProtectedRoleCannotBeRenamed | Self::ProtectedPermissionCannotBeRenamed => "name",
             Self::ProtectedRoleCannotBeDeleted | Self::RoleIsInUse => "role",
             Self::ProtectedPermissionCannotBeDeleted | Self::PermissionIsInUse => "permission",
-            Self::ProtectedPermissionCannotBeRemoved => "permissions",
             Self::LastSuperAdminCannotBeRemoved | Self::RoleExceedsActorPermissions => "roles",
             Self::ProtectedAccountCannotBeDeleted => "user",
         }

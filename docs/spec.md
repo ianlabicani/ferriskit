@@ -223,14 +223,14 @@ Port PHP ShipKit's AccessControl (`.ai/rules/features/access-control.md` in the 
 | A protected role or permission cannot be deleted | `ProtectedRoleCannotBeDeleted`, `ProtectedPermissionCannotBeDeleted` |
 | A role assigned to users cannot be deleted | `RoleIsInUse` |
 | A permission granted to roles cannot be deleted (users get permissions only through roles) | `PermissionIsInUse` |
-| A protected role always keeps every protected permission | Re-added by `SyncRolePermissionsAction`, as in PHP (`ProtectedPermissionCannotBeRemoved` is defined but unused) |
+| A protected role always keeps every protected permission | Re-added by `SyncRolePermissionsAction`, as in PHP; the page shows them checked and disabled (no error variant, decided 2026-12-09) |
 | The last super admin cannot lose the role or be deleted, under concurrent writes too | `LastSuperAdminCannotBeRemoved` |
 | An actor adds or removes only roles whose every permission they hold (`assign permissions` holders exempt) | `RoleExceedsActorPermissions` |
 
 **Actions:** `CreateRoleAction`, `UpdateRoleAction`, `DeleteRoleAction`, `CreatePermissionAction`, `UpdatePermissionAction`, `DeletePermissionAction`, `SyncRolePermissionsAction`, `SyncUserRolesAction`, `BootstrapAccessControlAction`.
 **Queries:** `RoleListQuery`, `PermissionListQuery` (paginated, 25, with search), `AssignableRoleListQuery`, `AssignablePermissionListQuery`, `UserRoleListQuery`.
 Built in M2: `src/features/access_control/`, rule file `.ai/rules/features/access-control.md`.
-**Pages (M3):** `/roles`, `/permissions`, `/users` (assign roles), role permissions editing.
+**Pages (M3):** `/settings/roles`, `/settings/permissions`, `/settings/users` (assign roles), `/settings/roles/{role}/permissions`, behind a minimal login.
 **Tests:** feature tests per page and action, invariant tests, a property test for the last-super-admin rule, and the concurrency test (Postgres; MySQL deferred).
 
 ## 8. Out of scope now, and what to watch upstream
@@ -253,7 +253,7 @@ Each milestone ends with everything green under `check` and a short report: veri
 - **M0: foundations and spikes.** Spikes (a) privacy, (b) single vs feature crates, (c) hooks in transactions; `check` with compact output; one `syn` check shown failing on a fixture first; `AGENTS.md` section, `.ai/rules/index.md`, `enforcement.md`, one rule, one ported skill; nextest and sccache set up.
 - **M1: payloads and frontend plumbing.** TypeScript generator (propose), route helpers (decide), shadcn/ui and frontend checks.
 - **M2: AccessControl domain** (done; report in decisions.md). Models with hooks, relationship-invariant mechanism, bulk-write check, error enum and renderer, `Actor`, Actions and Queries, bootstrap, factories and seeders; every invariant test shown failing first; property and concurrency tests.
-- **M3: AccessControl delivery.** Handlers, policies, typed props and abilities, routes, pages, feature tests; `verify-app`.
+- **M3: AccessControl delivery.** Minimal login and logout (decided 2026-12-09), handlers, policies, typed props and abilities, routes, pages, feature tests; `verify-app`.
 - **M4: auth screens** on what Laravel Rust provides.
 - **M5: workflow.** `ship`, `review`, `check:weakened`, `doctor`, generators; remaining skills and rules; CI.
 

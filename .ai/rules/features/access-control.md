@@ -27,7 +27,7 @@ FerrisKit's canonical feature: copy its shape for a new one. Code in `src/featur
 | A protected role or permission cannot be renamed or deleted | `ProtectedRoleCannotBeRenamed`, `ProtectedPermissionCannotBeRenamed`, `ProtectedRoleCannotBeDeleted`, `ProtectedPermissionCannotBeDeleted` | hooks |
 | A role held by users, or a permission granted to roles, cannot be deleted | `RoleIsInUse`, `PermissionIsInUse` | `deleting` hooks |
 | A protected account cannot be deleted | `ProtectedAccountCannotBeDeleted` | User `deleting` hook |
-| A protected role keeps every protected permission | (re-added, not refused) | `SyncRolePermissionsAction` |
+| A protected role keeps every protected permission | (re-added, not refused; the page shows them checked and disabled) | `SyncRolePermissionsAction` |
 | The last super admin cannot lose the role or be deleted, under concurrent writes too | `LastSuperAdminCannotBeRemoved` | `ensure_super_admin_remains_without`, from `SyncUserRolesAction` and the User `deleting` hook; it locks the `super-admin` row |
 | An actor adds or removes only roles whose every permission they hold (`assign permissions` holders exempt) | `RoleExceedsActorPermissions` | `SyncUserRolesAction` |
 

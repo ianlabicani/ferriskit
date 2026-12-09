@@ -155,3 +155,13 @@ Followed the bundled `docs/upgrade.md`, v0.3.0 section.
 **Still missing in 0.3.0.** There is still no public API to reuse `InvalidInput`'s rendering from `errors.render`, and none to tell whether a transaction is open. The M2 report's unresolved items stand.
 
 **Deployment note.** The server now closes idle connections after 75 seconds. Keep `SERVER_IDLE_TIMEOUT` above any proxy's upstream idle timeout.
+
+## 2026-12-09: M3 decisions
+
+**Decided (user).**
+- **A minimal login and logout in M3.** Laravel Rust 0.3 has no auth pages (`docs/authentication.md`: login, registration, and logout routes are "up to your application"), and every AccessControl page needs a signed-in user. M4 adds registration, password reset, and email verification on top.
+- **Pages live under `/settings/...`**, where PHP ShipKit moved them.
+- **`insta`** as a dev-dependency (features `json`, `redactions`): one snapshot of each page's props, so a field that appears or disappears shows in review.
+- **`ProtectedPermissionCannotBeRemoved` is dropped.** As in PHP, `SyncRolePermissionsAction` silently re-adds a protected role's protected permissions, and the page shows them checked and disabled.
+
+**Found while planning.** Laravel Rust 0.3 exposes `Redirect::back().with_errors(InvalidInput)`, `.with_input(..)`, and `Request::wants_json()` (`laravel-rust-http/src/validation/responses.rs`), so one renderer per feature error turns a domain error into field errors. This resolves the M2 report's renderer item.

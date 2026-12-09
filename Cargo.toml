@@ -27,6 +27,7 @@ debug = "line-tables-only"
 debug = false
 
 [dev-dependencies]
+insta = { version = "1.49.0", features = ["json", "redactions"] }
 proptest = "1.12.0"
 syn = { version = "3.0.10", features = ["full", "visit"] }
 walkdir = "3.0.0"
