@@ -1,4 +1,5 @@
 mod check;
+mod generate_routes;
 mod generate_types;
 mod inspire;
 
