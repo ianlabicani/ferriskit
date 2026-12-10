@@ -265,3 +265,11 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 - **Shared-prop collisions are not checked.** A `syn` check could refuse a page props field named like a `SharedProps` field.
 - **The earlier unresolved items stand:** the handler and write checks match by name, the frontend's "disabled until dirty" and "gate on abilities" are review-only, and MySQL is deferred.
 
+## 2026-12-10: The Laravel React starter kit's app shell
+
+**Decided (user).** The signed-in pages take the starter kit's shell, as PHP ShipKit has it: an inset sidebar that collapses to icons, breadcrumbs in the top bar, a user menu with Settings and Log out, and a Settings area with its own nav. Users, Roles, and Permissions move from the main sidebar into the Settings nav, each shown only when its ability is true. The theme switcher is a light, dark, and system toggle in the sidebar footer, not an Appearance page.
+
+**Decided while building.** Layouts are persistent and applied by component name in `app.tsx`, as in the kit. The sidebar's open state is read in the browser from the `sidebar_state` cookie the sidebar already writes, so the server shares nothing new and needs no cookie exception. A short script in `resources/views/app.html` applies the dark class before paint.
+
+**Verified** in the browser as the admin and as a user whose role grants only `assign roles`: collapse survives a reload, the theme applies and persists, the user menu works, breadcrumbs (including "Roles › super-admin"), the Settings nav's gating and highlight, and the mobile sheet; no console errors.
+

@@ -1,14 +1,14 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
+import Heading from '@/components/heading';
 import { InputError } from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { AppLayout } from '@/layouts/app-layout';
 import { index } from '@/routes/settings/roles';
-import { update } from '@/routes/settings/roles/permissions';
+import { edit, update } from '@/routes/settings/roles/permissions';
 import type { RolePermissionsEditProps } from '@/types/generated';
 
 export default function RolePermissions({ role, permissionIds, permissions }: RolePermissionsEditProps) {
@@ -22,7 +22,13 @@ export default function RolePermissions({ role, permissionIds, permissions }: Ro
         );
 
     return (
-        <AppLayout title={`Permissions for ${role.name}`}>
+        <div className="flex flex-col gap-6">
+            <Head title={`Permissions for ${role.name}`} />
+            <Heading
+                variant="small"
+                title={`Permissions for ${role.name}`}
+                description="Choose what anyone holding this role may do."
+            />
             <Link href={index()} className="flex items-center gap-1 text-sm text-muted-foreground">
                 <ArrowLeft className="size-4" /> Back to roles
             </Link>
@@ -58,6 +64,13 @@ export default function RolePermissions({ role, permissionIds, permissions }: Ro
                     Save permissions
                 </Button>
             </form>
-        </AppLayout>
+        </div>
     );
 }
+
+RolePermissions.layout = ({ role }: RolePermissionsEditProps) => ({
+    breadcrumbs: [
+        { title: 'Roles', href: index() },
+        { title: role.name, href: edit({ role: role.id }) },
+    ],
+});

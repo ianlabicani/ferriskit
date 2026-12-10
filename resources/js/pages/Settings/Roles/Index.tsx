@@ -1,15 +1,22 @@
+import { Head } from '@inertiajs/react';
+import Heading from '@/components/heading';
 import { ListPagination } from '@/components/list-pagination';
 import { ListToolbar } from '@/components/list-toolbar';
 import { NameDialog } from '@/components/name-dialog';
 import { Button } from '@/components/ui/button';
-import { AppLayout } from '@/layouts/app-layout';
 import { index, store } from '@/routes/settings/roles';
 import type { RoleIndexProps } from '@/types/generated';
 import { RolesTable } from './partials/roles-table';
 
 export default function RolesIndex({ roles, pagination, filters, can }: RoleIndexProps) {
     return (
-        <AppLayout title="Roles">
+        <div className="flex flex-col gap-6">
+            <Head title="Roles" />
+            <Heading
+                variant="small"
+                title="Roles"
+                description="Group permissions into roles, then give roles to users."
+            />
             <ListToolbar route={index} search={filters.search} placeholder="Search roles">
                 {can.create && (
                     <NameDialog
@@ -22,6 +29,10 @@ export default function RolesIndex({ roles, pagination, filters, can }: RoleInde
             </ListToolbar>
             <RolesTable roles={roles} can={can} />
             <ListPagination pagination={pagination} />
-        </AppLayout>
+        </div>
     );
 }
+
+RolesIndex.layout = {
+    breadcrumbs: [{ title: 'Roles', href: index() }],
+};

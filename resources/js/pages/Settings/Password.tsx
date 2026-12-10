@@ -1,16 +1,20 @@
-import { Form } from '@inertiajs/react';
+import { Form, Head } from '@inertiajs/react';
+import Heading from '@/components/heading';
 import { InputError } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AppLayout } from '@/layouts/app-layout';
-import { AccountNav } from './partials/account-nav';
-import { update } from '@/routes/settings/password';
+import { edit, update } from '@/routes/settings/password';
 
 export default function Password() {
     return (
-        <AppLayout title="Password">
-            <AccountNav />
+        <div className="flex flex-col gap-6">
+            <Head title="Password" />
+            <Heading
+                variant="small"
+                title="Update password"
+                description="Use a long, random password to stay secure."
+            />
             <Form
                 action={update()}
                 options={{ preserveScroll: true }}
@@ -52,6 +56,10 @@ export default function Password() {
                     </>
                 )}
             </Form>
-        </AppLayout>
+        </div>
     );
 }
+
+Password.layout = {
+    breadcrumbs: [{ title: 'Password', href: edit() }],
+};

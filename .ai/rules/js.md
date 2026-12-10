@@ -44,6 +44,10 @@ Every edit form disables its submit button until `isDirty` (`<Form>`'s render pr
 
 A list page is `ListToolbar` (debounced search, extra filters as children), a table partial, and `ListPagination`. Create, rename, and delete use `NameDialog` and `DeleteDialog` from `components/`.
 
+## Let `app.tsx` pick the layout
+
+The app shell is the Laravel React starter kit's: `layouts/app-layout.tsx` (inset sidebar, breadcrumbs, user menu, theme toggle), and `layouts/settings-layout.tsx` inside it for every `Settings/*` page. The `layout` resolver in `resources/js/app.tsx` applies them by component name, so a page never wraps itself in a layout. It sets its title with `<Head title>` and its breadcrumbs with `Page.layout = { breadcrumbs: [...] }`, or a function of its props when a crumb names a record (`Settings/Roles/Permissions.tsx`). A new settings page goes under `Settings/` and gets a link in the Settings nav. The main sidebar's links are `mainNavItems` in `components/app-sidebar.tsx`.
+
 ## Name pages after their component path
 
 `pages/{Section}/{Resource}/{Page}.tsx` in PascalCase matches the name the handler renders (`"Settings/Roles/Index"`); a page's own pieces go in `partials/` beside it in kebab case. `assert_inertia().component(..)` fails when the file is missing.

@@ -22,6 +22,8 @@ Sign in at `/login`, and wait for the dashboard before opening another URL: a na
 - **Users** (`/settings/users`): filter by role, search, open a user's roles and save; removing the admin's own `super-admin` shows the error on `roles`.
 - **With fewer permissions**: the seeder also creates `test@example.com` (password `password`) with no roles. As the admin, give them a role that grants only `assign roles`, sign in as them, and see only Users under Settings, a 403 on `/settings/roles` and `/settings/permissions`, and a refusal when they try to give themself `super-admin`.
 
+For the shell: collapse the sidebar with the header's toggle and reload (it stays collapsed); switch light, dark, and system in the sidebar footer and reload (no light flash in dark); open the user menu (Settings, Log out); check the breadcrumbs and the Settings nav's highlight; at mobile width (`resize_window` preset `mobile`, then `desktop`) the sidebar opens as a sheet.
+
 For accounts (open a private window or log out first; the local mailer is `log`, so links appear in the `npm run dev` output, readable with `preview_logs` or the user's terminal):
 
 - **Register** at `/register` with a new address: you land on the verification notice. Copy the `/verify-email/{id}/{hash}` link from the log and open it: the dashboard, with "Your email is verified."

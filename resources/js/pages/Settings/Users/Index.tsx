@@ -1,8 +1,8 @@
-import { router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import Heading from '@/components/heading';
 import { ListPagination } from '@/components/list-pagination';
 import { ListToolbar } from '@/components/list-toolbar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AppLayout } from '@/layouts/app-layout';
 import { index } from '@/routes/settings/users';
 import type { UserRoleIndexProps } from '@/types/generated';
 import { UsersTable } from './partials/users-table';
@@ -18,7 +18,9 @@ export default function UsersIndex({ users, pagination, roles, filters }: UserRo
         );
 
     return (
-        <AppLayout title="Users">
+        <div className="flex flex-col gap-6">
+            <Head title="Users" />
+            <Heading variant="small" title="Users" description="Give roles to the people who use the app." />
             <ListToolbar
                 route={index}
                 search={filters.search}
@@ -41,6 +43,10 @@ export default function UsersIndex({ users, pagination, roles, filters }: UserRo
             </ListToolbar>
             <UsersTable users={users} roles={roles} />
             <ListPagination pagination={pagination} />
-        </AppLayout>
+        </div>
     );
 }
+
+UsersIndex.layout = {
+    breadcrumbs: [{ title: 'Users', href: index() }],
+};

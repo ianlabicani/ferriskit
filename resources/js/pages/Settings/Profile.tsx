@@ -1,21 +1,21 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
+import Heading from '@/components/heading';
 import { InputError } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AppLayout } from '@/layouts/app-layout';
 import { store as resendVerification } from '@/routes/email_verifications';
-import { update } from '@/routes/settings/profile';
+import { edit, update } from '@/routes/settings/profile';
 import type { ProfileEditProps } from '@/types/generated';
-import { AccountNav } from './partials/account-nav';
 import { DeleteAccountDialog } from './partials/delete-account-dialog';
 
 export default function Profile({ can }: ProfileEditProps) {
     const { name, email, emailVerified } = usePage().props.auth.user!;
 
     return (
-        <AppLayout title="Profile">
-            <AccountNav />
+        <div className="flex flex-col gap-6">
+            <Head title="Profile" />
+            <Heading variant="small" title="Profile information" description="Update your name and email address." />
             <Form action={update()} options={{ preserveScroll: true }} className="flex max-w-md flex-col gap-4">
                 {({ errors, processing, isDirty }) => (
                     <>
@@ -55,6 +55,10 @@ export default function Profile({ can }: ProfileEditProps) {
                 </Form>
             )}
             {can.delete && <DeleteAccountDialog />}
-        </AppLayout>
+        </div>
     );
 }
+
+Profile.layout = {
+    breadcrumbs: [{ title: 'Profile', href: edit() }],
+};
