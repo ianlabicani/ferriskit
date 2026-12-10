@@ -1,9 +1,10 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useAppearance } from '@/hooks/use-appearance';
 import type { Appearance } from '@/hooks/use-appearance';
+import { cn } from '@/lib/utils';
 
 const choices: { value: Appearance; label: string; icon: LucideIcon }[] = [
     { value: 'light', label: 'Light', icon: Sun },
@@ -37,19 +38,26 @@ export function AppearanceToggle() {
     }
 
     return (
-        <ToggleGroup
-            type="single"
-            variant="outline"
-            value={appearance}
-            onValueChange={(value) => value && updateAppearance(value as Appearance)}
-            className="w-full"
-            aria-label="Theme"
-        >
+        <div className="flex gap-0.5 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800" role="group" aria-label="Theme">
             {choices.map(({ value, label, icon: Icon }) => (
-                <ToggleGroupItem key={value} value={value} aria-label={label} title={label} className="flex-1">
-                    <Icon />
-                </ToggleGroupItem>
+                <Button
+                    key={value}
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-pressed={appearance === value}
+                    onClick={() => updateAppearance(value)}
+                    className={cn(
+                        'h-auto min-w-0 flex-1 gap-0 rounded-md px-1 py-1.5 font-normal transition-colors',
+                        appearance === value
+                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
+                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
+                    )}
+                >
+                    <Icon className="size-4" />
+                    <span className="ml-1 text-sm">{label}</span>
+                </Button>
             ))}
-        </ToggleGroup>
+        </div>
     );
 }
