@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { confirmDiscard } from '@/lib/unsaved-changes';
 
 /**
@@ -7,13 +7,18 @@ import { confirmDiscard } from '@/lib/unsaved-changes';
  * successful save, close the dialog with your own setter, which does not ask.
  */
 export function useUnsavedChanges(setOpen: (open: boolean) => void) {
-    const [hasChanges, setHasChanges] = useState(false);
+    // A ref, so closing right after the first keystroke already sees the change.
+    const hasChanges = useRef(false);
 
     const onOpenChange = (open: boolean): void => {
-        if (open || !hasChanges || confirmDiscard()) {
+        if (open || !hasChanges.current || confirmDiscard()) {
             setOpen(open);
         }
     };
 
-    return { onOpenChange, track: setHasChanges };
+    const track = (changed: boolean): void => {
+        hasChanges.current = changed;
+    };
+
+    return { onOpenChange, track };
 }

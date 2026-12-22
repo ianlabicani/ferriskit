@@ -71,6 +71,30 @@ void test('Escape asks before it discards what was typed in a dialog', async () 
     assert.equal(page.asked, 2);
 });
 
+void test('Escape right after the first change asks too', async () => {
+    const page = await roles();
+    await page.click('Create role');
+    await page.until((name) => document.activeElement === document.querySelector(name), NAME);
+
+    page.answer = false;
+    // Pressed in the first task after React shows the change, before anything is painted.
+    await page.run((name) => {
+        const field = document.querySelector(name);
+        return new Promise((resolve) => {
+            new MutationObserver((_, observer) => {
+                observer.disconnect();
+                field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+                resolve(true);
+            }).observe(field.form.querySelector('[type=submit]'), { attributeFilter: ['disabled'] });
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'e');
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    }, NAME);
+
+    await until(() => page.asked === 1);
+    assert.equal(await page.run((name) => document.querySelector(name).value, NAME), 'e');
+});
+
 void test('a link asks before it leaves a changed page, until the changes are saved', async () => {
     const page = await openPage();
     await page.login('test@example.com');

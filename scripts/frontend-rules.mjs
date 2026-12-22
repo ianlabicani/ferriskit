@@ -35,15 +35,16 @@ const LIST_CHECKS = new Set(['includes', 'indexOf', 'some', 'every', 'find', 'fi
 
 const TEXT_CONTROLS = new Set(['Input', 'PasswordInput', 'Textarea', 'InputOTP', 'FileDropzone']);
 
-/** Every hand-written file below resources/js, except the shadcn primitives, fixtures, and tests. */
-export function frontendFiles() {
+/** Every hand-written file below resources/js, except fixtures and tests. */
+export function frontendFiles({ primitives = false } = {}) {
     return readdirSync('resources/js', { recursive: true })
         .map((file) => join('resources/js', file))
         .filter(
             (file) =>
                 /\.tsx?$/.test(file) &&
                 !file.endsWith('.test.ts') &&
-                !/resources\/js\/(components\/ui|routes|__lint_fixtures__)\/|types\/generated\.ts$/.test(file),
+                !/resources\/js\/(routes|__lint_fixtures__)\/|types\/generated\.ts$/.test(file) &&
+                (primitives || !file.startsWith('resources/js/components/ui/')),
         )
         .sort();
 }
@@ -77,19 +78,34 @@ const calls = ({ nodes }, name) =>
     nodes.filter((node) => ts.isCallExpression(node) && node.expression.getText() === name);
 const mentions = ({ nodes }, name) => nodes.some((node) => ts.isIdentifier(node) && node.text === name);
 
+const texts = ({ nodes }) =>
+    nodes.filter(
+        (node) => ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node),
+    );
+
 function offTheme(parsed) {
     if (THEME_EXCEPTIONS.has(parsed.file)) return [];
 
-    return parsed.nodes
-        .filter(
-            (node) =>
-                ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddleOrTemplateTail(node),
-        )
-        .flatMap((node) =>
-            OFF_THEME.flatMap(([pattern, instead]) =>
-                [...node.text.matchAll(pattern)].map(([found]) => `${parsed.at(node)}: ${found}: ${instead}`),
-            ),
-        );
+    return texts(parsed).flatMap((node) =>
+        OFF_THEME.flatMap(([pattern, instead]) =>
+            [...node.text.matchAll(pattern)].map(([found]) => `${parsed.at(node)}: ${found}: ${instead}`),
+        ),
+    );
+}
+
+/** `--destructive-foreground` is readable only on solid `--destructive`, and is the only colour that is. */
+function destructivePairs(parsed) {
+    return texts(parsed).flatMap((node) => {
+        const filled = /(?<![\w:\]-])bg-destructive(?![\w/-])/.test(node.text);
+        const onFilled = node.text.includes('text-destructive-foreground');
+        if (filled === onFilled) return [];
+
+        return filled
+            ? [`${parsed.at(node)}: bg-destructive without text-destructive-foreground, the text colour made for it`]
+            : [
+                  `${parsed.at(node)}: text-destructive-foreground without bg-destructive behind it; use text-destructive`,
+              ];
+    });
 }
 
 function unlinkedFields(parsed) {
@@ -159,7 +175,15 @@ function losesChanges(parsed) {
         : [];
 }
 
-export const rules = { offTheme, unlinkedFields, bareFileInputs, submitsUnchanged, losesChanges, permissionNames };
+export const rules = {
+    offTheme,
+    destructivePairs,
+    unlinkedFields,
+    bareFileInputs,
+    submitsUnchanged,
+    losesChanges,
+    permissionNames,
+};
 
 /** The least contrast (WCAG 2.2: 4.5 for text, 3 for a focus ring) of each token on what it sits on.
  * @type {[token: string, surfaces: string[], minimum: number][]}
@@ -173,7 +197,7 @@ const CONTRAST = [
     ['accent-foreground', ['accent'], 4.5],
     ['muted-foreground', ['background', 'card', 'popover', 'muted'], 4.5],
     ['destructive', ['background', 'card', 'popover'], 4.5],
-    ['destructive-foreground', ['background', 'card', 'popover'], 4.5],
+    ['destructive-foreground', ['destructive'], 4.5],
     ['success', ['background', 'card', 'popover'], 4.5],
     ['sidebar-foreground', ['sidebar'], 4.5],
     ['sidebar-primary-foreground', ['sidebar-primary'], 4.5],
@@ -185,6 +209,16 @@ const CONTRAST = [
 function tokens(css, selector) {
     const block = css.match(new RegExp(`^${selector.replace('.', '\\.')}\\s*\\{([^}]*)\\}`, 'm'))?.[1] ?? '';
     return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value]));
+}
+
+/** Follows a token that names another, such as `var(--color-brand)`, to its colour. */
+function resolved(value, values) {
+    for (let depth = 0; depth < 5; depth++) {
+        const name = value?.trim().match(/^var\(--([\w-]+)\)$/)?.[1];
+        if (!name) break;
+        value = values[name];
+    }
+    return value;
 }
 
 /** Relative luminance as WCAG defines it, or null for a format this cannot read. */
@@ -219,13 +253,13 @@ export function luminance(colour = '') {
 }
 
 export function contrastViolations(css) {
-    const light = tokens(css, ':root');
+    const light = { ...tokens(css, '@theme'), ...tokens(css, ':root') };
     const themes = { light, dark: { ...light, ...tokens(css, '.dark') } };
 
     return Object.entries(themes).flatMap(([theme, values]) =>
         CONTRAST.flatMap(([token, surfaces, minimum]) =>
             surfaces.flatMap((surface) => {
-                const [front, back] = [luminance(values[token]), luminance(values[surface])];
+                const [front, back] = [token, surface].map((name) => luminance(resolved(values[name], values)));
                 if (front === null || back === null) {
                     return [`${theme}: --${front === null ? token : surface} is missing or not oklch() or #rrggbb`];
                 }

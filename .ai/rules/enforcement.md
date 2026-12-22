@@ -24,6 +24,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | UI gates on server abilities | `permissionNames` in `scripts/frontend-rules.mjs`, proven by `scripts/frontend-rules.test.mjs`; the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
 | Colours come from the theme; no gradient text; no `transition-all` | `offTheme` in `scripts/frontend-rules.mjs`, run on the app and proven on snippets by `scripts/frontend-rules.test.mjs` (`npm test`) |
 | Theme text is readable (4.5:1) and focus rings visible (3:1), light and dark | `contrastViolations`, proven the same way |
+| Errors on the page use `text-destructive`; text on `bg-destructive` uses `text-destructive-foreground` | `destructivePairs`, run on the primitives as well, proven the same way |
 | A named text control is tied to its error | `unlinkedFields`, proven the same way |
 | Files are picked with `FileDropzone` | `bareFileInputs`, proven the same way |
 | An edit form's save waits for a change; a changed form asks before it is lost | `submitsUnchanged`, `losesChanges`, proven the same way |

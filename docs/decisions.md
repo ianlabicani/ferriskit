@@ -394,3 +394,11 @@ Ported from what ShipKit gained the same day.
 - **`package.json` has a name.** Without one, npm writes the worktree's folder name into the lock file, and `ship` refuses the change.
 - **Agents ship without being asked** (the user's decision, 2026-12-22, as in ShipKit). Each change is built in a worktree and pushed once every check is green, and the user reviews what is live. They still ask before a change a revert could not undo.
 - **No setting for the production address**, which ShipKit has: nothing would read it but the agent.
+
+## Readable destructive colours, and Escape after one keystroke (2026-12-22)
+
+Ported from ShipKit's `30329c1`.
+
+- **`--destructive-foreground` now means only text on `--destructive`.** It was the same red in both roles, so a destructive button had to use white over a see-through red in dark mode. Errors on the page use `--destructive`. The contrast check expected the old meaning, so its pair changed with it.
+- **The check reads each class string**, where ShipKit's reads each line, so a wrapped list is judged whole.
+- **Not ported from the same batch:** invite links and adding members, drafts of long forms, the dialog and date helpers, and the recipes skill. Each is new behaviour or has no page here that uses it yet.

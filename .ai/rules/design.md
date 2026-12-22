@@ -32,9 +32,9 @@ Each of these is a default someone reaches for without a reason. Keep one only w
 
 ## Colour comes from the theme
 
-Use the tokens: `text-muted-foreground`, `bg-muted`, `text-success`, `text-destructive`, `border-destructive/20`. A named Tailwind colour (`text-green-600`) or one written in place (`bg-[#6366f1]`) misses dark mode and a rebrand. A new meaning gets a new token in `:root` and `.dark`, and in `@theme`. Colour never carries a meaning alone: pair it with words or an icon.
+Use the tokens: `text-muted-foreground`, `bg-muted`, `text-success`, `text-destructive`, `border-destructive/20`. `text-destructive` is for errors on the page, and `text-destructive-foreground` only for text on `bg-destructive`. A named Tailwind colour (`text-green-600`) or one written in place (`bg-[#6366f1]`) misses dark mode and a rebrand. A new meaning gets a new token in `:root` and `.dark`, and in `@theme`. Colour never carries a meaning alone: pair it with words or an icon.
 
-`npm test` fails on a colour outside the theme, on gradient text, and on `transition-all` (`scripts/frontend-rules.mjs`). It also reads the theme itself: text needs 4.5:1 against what it sits on and a focus ring 3:1, in both themes. When it fails, change the token's lightness, not the test. A file that needs a fixed colour, such as a QR code, goes in `THEME_EXCEPTIONS` there with the reason.
+`npm test` fails on a colour outside the theme, on gradient text, and on `transition-all` (`scripts/frontend-rules.mjs`). It also reads the theme itself: text needs 4.5:1 against what it sits on and a focus ring 3:1, in both themes. A token may name a brand colour, as in `--primary: var(--color-brand)`. When it fails, change the token's lightness, not the test. A file that needs a fixed colour, such as a QR code, goes in `THEME_EXCEPTIONS` there with the reason.
 
 ## Fields and errors
 

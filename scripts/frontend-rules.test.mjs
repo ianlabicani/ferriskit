@@ -76,3 +76,35 @@ await test('a permission looked up by name is refused, and an ability or a form 
         assert.deepEqual(check('permissionNames', source), [], source);
     }
 });
+
+await test('the primitives pair the destructive colours too', () => {
+    const files = frontendFiles({ primitives: true });
+    assert.ok(files.includes('resources/js/components/ui/button.tsx'));
+    assert.deepEqual(files.map((file) => parse(file)).flatMap(rules.destructivePairs), []);
+});
+
+await test('a destructive colour with the wrong partner is refused', () => {
+    for (const classes of [
+        'border text-destructive-foreground',
+        'text-destructive-foreground focus:bg-destructive/10',
+        'bg-destructive text-white',
+    ]) {
+        assert.equal(check('destructivePairs', `const x = '${classes}';`).length, 1, classes);
+    }
+    for (const classes of [
+        'text-destructive bg-destructive/5',
+        'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+    ]) {
+        assert.deepEqual(check('destructivePairs', `const x = '${classes}';`), [], classes);
+    }
+});
+
+await test('a token that names a brand colour is followed to it', () => {
+    const branded = (brand) =>
+        css
+            .replace(/^@theme[^{]*\{/m, (open) => `${open}\n    --color-brand: ${brand};`)
+            .replace(/--primary: [^;]+;/, '--primary: var(--color-brand);');
+
+    assert.deepEqual(contrastViolations(branded('#0b7a41')), []);
+    assert.equal(contrastViolations(branded('#2bd97c')).length, 1);
+});
