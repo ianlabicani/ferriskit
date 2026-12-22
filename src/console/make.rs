@@ -10,6 +10,11 @@ use laravel::console::{Console, command};
 
 use super::git::run;
 
+/// A tool named SendInvoice, which `mcp_tool` renames. The tests here compile it.
+const TOOL_STUB: &str = include_str!("stubs/mcp_tool.rs");
+const RESULT_STUB: &str = include_str!("stubs/mcp_result.rs");
+const TEST_STUB: &str = include_str!("stubs/mcp_test.rs");
+
 /// Scaffold a feature: its module, its test folder, its rule file, and its row in the rules index.
 #[command("make:feature")]
 pub async fn make_feature(
@@ -71,7 +76,7 @@ pub async fn make_mcp_tool(
     format_code(console).await?;
     console.success(format!("Created {tool} in src/http/mcp/{}.rs.", snake(&feature)));
     console.info(
-        "Its test in tests/mcp/tools.rs fails until you write it. It asks for confirmation until you give it \
+        "Write `authorize` first: until then every call panics, and its test in tests/mcp/tools.rs fails. It asks for confirmation until you give it \
          another EFFECT. The tests there that list every tool, and the count in tests/mcp/protocol.rs, fail until \
          you add it: first read in .ai/rules/mcp.md what no tool may change.",
     );
@@ -161,7 +166,7 @@ fn mcp_tool(base: &Path, feature: &str, name: &str) -> laravel::Result<String> {
     }
     let folder = base.join("src/http/mcp");
     for file in fs::read_dir(&folder)? {
-        if fs::read_to_string(file?.path())?.contains(&format!("\"{tool}\";")) {
+        if fs::read_to_string(file?.path())?.contains(&format!("const NAME: &'static str = \"{tool}\";")) {
             return Err(Error::msg(format!("The tool {tool} already exists.")));
         }
     }
@@ -185,95 +190,53 @@ fn mcp_tool(base: &Path, feature: &str, name: &str) -> laravel::Result<String> {
     let title = tool.replace('_', " ");
     let title = title[..1].to_uppercase() + &title[1..];
 
-    fs::write(
-        &source,
-        joined(
-            &import_tool_names(&existing, name),
-            &format!(
-                r#"#[derive(Deserialize, Validate)]
-pub struct {name}Input {{}}
+    let filled = |stub: &str| {
+        stub.replace("SendInvoice", name)
+            .replace("send_invoice", &tool)
+            .replace("Send invoice", &title)
+    };
 
-pub struct {name};
-
-impl Tool for {name} {{
-    type Caller = Member;
-    type Input = {name}Input;
-    type Output = {name}Result;
-
-    const NAME: &'static str = "{tool}";
-    const TITLE: &'static str = "{title}";
-    const DESCRIPTION: &'static str = "What it does, for the AI client. Asks for confirmation first.";
-    const EFFECT: Effect = Effect::Consequential;
-
-    fn input() -> Value {{
-        json!({{}})
-    }}
-
-    fn output() -> Value {{
-        json!({{ "id": {{ "type": "string", "format": "uuid" }} }})
-    }}
-
-    async fn authorize(_: &Member) -> laravel::Result<()> {{
-        todo!("ask the policy whether the caller may use {name}")
-    }}
-
-    async fn handle(_: &Member, _: {name}Input) -> laravel::Result<{name}Result> {{
-        todo!("call the Action or Query {name} is for")
-    }}
-}}
-"#
-            ),
-        ),
-    )?;
+    fs::write(&source, joined(&import_tool_names(&existing, name), &filled(TOOL_STUB)))?;
     fs::write(server, registered)?;
-    fs::write(
-        resources,
-        joined(
-            &answers,
-            &format!("#[derive(Serialize)]\npub struct {name}Result {{\n    pub id: Uuid,\n}}\n"),
-        ),
-    )?;
-    fs::write(
-        tests,
-        joined(
-            &tested,
-            &format!(
-                "#[laravel::test]\nasync fn {tool}(app: Application) -> laravel::Result<()> {{\n    let (_, token) = \
-                 member(&[]).await?;\n\n    confirmed(&app, &token, \"{tool}\", json!({{}})).await;\n    Ok(())\n}}\n"
-            ),
-        ),
-    )?;
+    fs::write(resources, joined(&answers, &filled(RESULT_STUB)))?;
+    fs::write(tests, joined(&tested, &filled(TEST_STUB)))?;
 
     Ok(tool)
 }
 
-/// Adds a tool after the last signed-in one.
+/// Adds a tool after the last one in `APP`.
 fn register(server: &str, registration: &str) -> laravel::Result<String> {
-    let mut lines: Vec<&str> = server.lines().collect();
-    let last = lines
-        .iter()
-        .rposition(|line| line.contains("Registered::signed_in::<"))
-        .ok_or_else(|| Error::msg("src/http/mcp/mod.rs lists no signed-in tool to add this one after."))?;
-    lines.insert(last + 1, registration);
+    let unlisted = || Error::msg("APP in src/http/mcp/mod.rs lists no tool to add this one after.");
+    let start = server.find("pub const APP:").ok_or_else(unlisted)?;
+    let end = server[start..].find("\n};").map_or(server.len(), |end| start + end);
+    let last = server[start..end]
+        .rfind("Registered::signed_in::<")
+        .ok_or_else(unlisted)?
+        + start;
+    let line_end = server[last..].find('\n').map_or(server.len(), |end| last + end);
 
-    Ok(lines.join("\n") + "\n")
+    Ok(format!(
+        "{}\n{registration}{}",
+        &server[..line_end],
+        &server[line_end..]
+    ))
 }
 
 /// Imports what a scaffolded tool needs and the file does not have yet.
 fn import_tool_names(source: &str, name: &str) -> String {
-    let (before, first) = source.split_at(source.find("use ").unwrap_or(source.len()));
+    let (before, first) = source.split_at(source.find("\nuse ").map_or(source.len(), |found| found + 1));
     let end = first.rfind("\nuse ").map_or(0, |last| last + 1);
     let end = first[end..].find(";\n").map_or(first.len(), |close| end + close + 2);
     let (imports, after) = first.split_at(end);
     let missing = |lines: &[(&str, &str)]| -> String {
         lines
             .iter()
-            .filter(|(_, name)| {
+            .filter(|(_, needed)| {
                 !imports
                     .split(|character: char| !character.is_alphanumeric() && character != '_')
-                    .any(|word| word == *name)
+                    .any(|word| word == *needed)
             })
-            .map(|(module, name)| format!("use {module}::{name};\n"))
+            .map(|(module, needed)| format!("use {module}::{needed};\n"))
             .collect()
     };
     let crates = missing(&[
@@ -510,6 +473,30 @@ fn index_row(index: &str, module: &str, rule_file: &str) -> String {
 mod tests {
     use super::*;
 
+    /// The scaffolded tool, compiled as it is written.
+    mod scaffolded {
+        use laravel::str::Uuid;
+        use laravel::validation::Validate;
+        use serde::{Deserialize, Serialize};
+        use serde_json::{Value, json};
+
+        use crate::http::mcp::{Effect, Member, Registered, Tool};
+
+        include!("stubs/mcp_tool.rs");
+        include!("stubs/mcp_result.rs");
+
+        #[test]
+        fn describes_each_field_it_answers_with() {
+            let answer = serde_json::to_value(SendInvoiceResult { id: Uuid::nil() }).unwrap();
+            let definition = (Registered::signed_in::<SendInvoice>().definition)();
+
+            for field in answer.as_object().unwrap().keys() {
+                assert!(definition["outputSchema"]["properties"][field].is_object(), "{field}");
+            }
+            assert_eq!(definition["annotations"]["destructiveHint"], true);
+        }
+    }
+
     /// A folder with the two files every scaffold edits, removed when dropped.
     struct App(std::path::PathBuf);
 
@@ -603,12 +590,12 @@ mod tests {
         for (path, contents) in [
             (
                 "src/http/mcp/mod.rs",
-                "//! Servers.\n\nmod accounts;\nmod tool;\n\ntools: &[\n    \
-                 Registered::signed_in::<accounts::ShowMyProfile>(),\n],\ntools: &[Registered::public::<app_info::ShowAppInfo>()],\n",
+                "//! Servers.\n\nmod accounts;\nmod tool;\n\npub const APP: S = S {\ntools: &[\n    \
+                 Registered::signed_in::<accounts::ShowMyProfile>(),\n],\n};\n// Registered::signed_in::<T>()\n",
             ),
             (
                 "src/http/mcp/accounts.rs",
-                "use serde_json::{Value, json};\n\nuse super::{Effect, Member, Tool};\n\nconst NAME: &'static str = \
+                "//! Whose use it is.\n\nuse serde_json::{Value, json};\n\nuse super::{\n    Effect, Member, Tool,\n};\n\nconst NAME: &'static str = \
                  \"show_my_profile\";\n",
             ),
             ("src/http/resources/mcp.rs", "use serde::Serialize;\n"),
@@ -648,8 +635,14 @@ mod tests {
             "the careful effect is the default"
         );
         let accounts = app.read("src/http/mcp/accounts.rs");
-        assert_eq!(accounts.matches("Member, Tool};").count(), 1, "{accounts}");
-        assert!(accounts.contains("use serde::Deserialize;\n"), "{accounts}");
+        assert!(
+            accounts.starts_with(
+                "//! Whose use it is.\n\nuse laravel::validation::Validate;\nuse serde::Deserialize;\nuse \
+                 serde_json::{Value, json};\n\nuse super::{\n    Effect, Member, Tool,\n};\nuse \
+                 crate::http::resources::mcp::CloseAccountResult;\n\nconst"
+            ),
+            "{accounts}"
+        );
         assert!(
             app.read("src/http/resources/mcp.rs")
                 .contains("pub struct SendInvoiceResult {")

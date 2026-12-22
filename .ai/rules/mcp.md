@@ -12,7 +12,7 @@ An MCP tool lets an AI client act as the signed-in user. It is delivery code, li
 
 ## Implement `Tool`, then register it
 
-Start a signed-in tool with `laravel make:mcp-tool Billing SendInvoice`: it adds the tool, its registration, its result, and a test that fails until you write it. Then add it to the tests that list every tool.
+Start a signed-in tool with `laravel make:mcp-tool Billing SendInvoice`: it adds the tool, its registration, its result, and a test that fails until you write it. Then add it to the tests that list every tool. A name has only letters, because the client sees it in snake case. What it writes is in `src/console/stubs/`, which the tests compile.
 
 A tool is a struct implementing `Tool` in the file of its feature under `src/http/mcp/`, listed in `APP` or `PUBLIC` in `src/http/mcp/mod.rs`. The server runs `authorize` before anything else, then the input's rules, then the confirmation, then `handle`, so a tool cannot skip a step. **Checked** by the compiler: `authorize` has no default.
 
