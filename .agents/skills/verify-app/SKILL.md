@@ -35,6 +35,7 @@ For accounts (log out first; emails are in `/dev/mailbox`):
 - **Register** at `/register` with a new address: you land on the verification notice. Open the link in its email: the dashboard, with "Your email is verified."
 - **Forgot password** from the login page: the status message shows. Open the link in its email, set a new password: you are signed in. Log out and back in with it.
 - **Profile** (Settings in the sidebar footer): rename (toast, still verified); change the email (it becomes unverified and `/dashboard` sends you to the notice); verify again from its email.
+- **API tokens** (Settings): create one and use it on `/api/v1/user`; revoke another and the new one's banner stays; revoke the new one, and its banner goes and the API answers 401.
 - **Password** (the nav on Profile): a wrong current password shows its error; a right one shows a toast.
 - **Delete account**: a wrong password shows its error; the right one signs you out at `/`. As the admin, the Delete account button is absent (the protected account).
 
@@ -48,3 +49,5 @@ For accounts (log out first; emails are in `/dev/mailbox`):
 ## Report
 
 Say which steps you walked, which you could not, and every console error with its page.
+
+Two things about the browser pane itself: it refuses the clipboard, so Copy shows its error toast there, and a closing dialog can stay in the page, already `data-state="closed"`, until the pane draws its next frame.

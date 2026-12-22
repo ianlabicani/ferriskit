@@ -64,6 +64,7 @@ impl From<&ApiToken> for ApiTokenRow {
 /// Flashed once as `newApiToken` after a token is created, for its owner to copy.
 #[derive(Serialize, TS)]
 pub struct NewApiToken {
+    pub id: Uuid,
     pub name: String,
     pub secret: String,
 }

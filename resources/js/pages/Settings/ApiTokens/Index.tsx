@@ -23,7 +23,7 @@ export default function ApiTokensIndex({ tokens, pagination }: ApiTokenIndexProp
                 trigger={<Button className="self-start">Create token</Button>}
             />
             {newToken && <NewToken token={newToken} onDone={dismiss} />}
-            <ApiTokensTable tokens={tokens} />
+            <ApiTokensTable tokens={tokens} onRevoked={(id) => id === newToken?.id && dismiss()} />
             <ListPagination pagination={pagination} />
         </div>
     );

@@ -38,6 +38,7 @@ pub async fn store(actor: Actor, Valid(input): Valid<StoreApiToken>) -> laravel:
     inertia::flash(
         "newApiToken",
         NewApiToken {
+            id: token.id,
             name: token.name.clone(),
             secret: token.plain_text()?,
         },

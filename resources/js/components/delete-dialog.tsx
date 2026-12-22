@@ -26,6 +26,7 @@ export function DeleteDialog({
     field,
     label,
     confirm = 'Delete',
+    onDeleted,
 }: {
     action: RouteDefinition;
     title: string;
@@ -34,8 +35,14 @@ export function DeleteDialog({
     label: string;
     /** The confirming button's word, when deleting reads as something else. */
     confirm?: string;
+    onDeleted?: () => void;
 }) {
     const [open, setOpen] = useState(false);
+
+    function closeDeleted(): void {
+        setOpen(false);
+        onDeleted?.();
+    }
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
@@ -45,7 +52,7 @@ export function DeleteDialog({
                 </Button>
             </DialogTrigger>
             <DialogContent>
-                <Form action={action} onSuccess={() => setOpen(false)} className="flex flex-col gap-4">
+                <Form action={action} onSuccess={closeDeleted} className="flex flex-col gap-4">
                     {({ errors, processing }) => (
                         <>
                             <DialogHeader>

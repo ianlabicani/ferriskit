@@ -22,7 +22,7 @@ export type ApiTokenIndexProps = { tokens: Array<ApiTokenRow>, pagination: Pagin
 
 export type ApiTokenRow = { id: string, name: string, createdAt: string, lastUsedAt: string | null, expiresAt: string, };
 
-export type NewApiToken = { name: string, secret: string, };
+export type NewApiToken = { id: string, name: string, secret: string, };
 
 export type MailboxIndexProps = { messages: Array<MailboxMessageRow>, pagination: PaginationProps, };
 

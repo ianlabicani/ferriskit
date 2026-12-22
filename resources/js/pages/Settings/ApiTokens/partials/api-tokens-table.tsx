@@ -4,7 +4,7 @@ import { relativeTime } from '@/lib/relative-time';
 import { destroy } from '@/routes/settings/api_tokens';
 import type { ApiTokenRow } from '@/types/generated';
 
-export function ApiTokensTable({ tokens }: { tokens: ApiTokenRow[] }) {
+export function ApiTokensTable({ tokens, onRevoked }: { tokens: ApiTokenRow[]; onRevoked: (id: string) => void }) {
     return (
         <Table>
             <TableHeader>
@@ -29,6 +29,7 @@ export function ApiTokensTable({ tokens }: { tokens: ApiTokenRow[] }) {
                                 field="token"
                                 label={`Revoke ${token.name}`}
                                 confirm="Revoke"
+                                onDeleted={() => onRevoked(token.id)}
                             />
                         </TableCell>
                     </TableRow>
