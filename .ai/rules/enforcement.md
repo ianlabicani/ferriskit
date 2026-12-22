@@ -28,6 +28,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Files are picked with `FileDropzone` | `bareFileInputs`, proven the same way |
 | An edit form's save waits for a change; a changed form asks before it is lost | `submitsUnchanged`, `losesChanges`, proven the same way |
 | Models are written only in a feature's `actions.rs` (factories exempt); a Query never writes; no bulk writes on a model anywhere; no `Actor::trusted` in `src/http/` | `models_are_written_only_through_actions` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/writes/` |
+| A feature's types sit in their own files, every model has a factory, and no feature knows HTTP | `features_are_laid_out_by_kind_and_know_no_http` in `tests/architecture/main.rs`, proven in `tests/architecture/layout.rs`; `ALLOWED_HTTP` lists the one extractor |
 | Every model is keyed by a UUID | `models_are_keyed_by_uuid` in `tests/architecture/main.rs`, proven in `tests/architecture/models.rs` |
 | Each AccessControl invariant | Its test in `tests/access_control/` (`invariants.rs`, `actions.rs`, `bootstrap.rs`), each shown failing before its rule existed |
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |

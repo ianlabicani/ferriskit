@@ -4,6 +4,7 @@
 mod delivery;
 mod delivery_fixtures;
 mod flags;
+mod layout;
 mod models;
 mod props;
 mod use_cases;
@@ -92,21 +93,12 @@ fn models_are_keyed_by_uuid() {
 
 #[test]
 fn flags_start_off_and_are_tested() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let sources = |folder: &str| -> Vec<(String, String)> {
-        walkdir::WalkDir::new(root.join(folder))
-            .into_iter()
-            .filter_map(Result::ok)
-            .filter(|entry| entry.path().extension().is_some_and(|extension| extension == "rs"))
-            .filter(|entry| !entry.path().starts_with(root.join("tests/architecture")))
-            .map(|entry| {
-                let file = entry.path().strip_prefix(root).unwrap().display().to_string();
-                (file, fs::read_to_string(entry.path()).unwrap())
-            })
-            .collect()
-    };
-    let tests: String = sources("tests").into_iter().map(|(_, source)| source).collect();
-    let violations: Vec<Violation> = sources("src")
+    let tests: String = rust_files("tests")
+        .into_iter()
+        .filter(|(file, _)| !file.starts_with("tests/architecture/"))
+        .map(|(_, source)| source)
+        .collect();
+    let violations: Vec<Violation> = rust_files("src")
         .iter()
         .flat_map(|(file, source)| flags::check(file, source, &tests))
         .collect();
@@ -284,6 +276,15 @@ fn rust_files(dir: &str) -> Vec<(String, String)> {
             (file, fs::read_to_string(entry.path()).unwrap())
         })
         .collect()
+}
+
+#[test]
+fn features_are_laid_out_by_kind_and_know_no_http() {
+    let violations: Vec<Violation> = rust_files("src")
+        .iter()
+        .flat_map(|(file, source)| layout::check(file, source))
+        .collect();
+    report(&violations);
 }
 
 #[test]

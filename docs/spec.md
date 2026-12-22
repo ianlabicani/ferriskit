@@ -79,7 +79,7 @@ One crate (the app) organized by feature modules. Whether to split features into
 ```text
 src/
 ├── app.rs                     Laravel Rust app configuration
-├── console/                   commands (check, ship, review, doctor, flag, later make:*)
+├── console/                   commands (check, ship, review, doctor, flag, make:*)
 ├── features/
 │   └── access_control/        one module per feature
 │       ├── mod.rs             the feature's public surface
@@ -159,20 +159,20 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 | `check:weakened <range>` | Refuse a range that deletes, thins, or skips a check listed in `.ai/rules/enforcement.md` without a `Weakens-check: <name> <reason>` trailer. **M5** |
 | `doctor [--fix] [--force]` | A review runner is installed; the trunk is GitHub's default branch and a ruleset protects it; the `review` label exists; warn about stale `review` issues, an unreviewed trunk, a missing deploy hook, and old flags. Changes GitHub only after asking. **M5** |
 | `flag <name> on\|off [--user=]` | Switch a flag for everyone, those not checked yet included, or for one user. **M5** |
-| `make:feature {Name}`, `make:action`, `make:query` | Scaffold the canonical shape, compiling and tested |
+| `make:feature {Name}`, `make:action`, `make:query` | Scaffold the canonical shape: it compiles, and each new use case comes with a test that fails until it is written. **M5** |
 
 **Architecture checks** (mapping from PHP's `ArchitectureTest.php`, `UseCaseConventionsTest.php`, `enforcement.md`):
 
 | PHP check | In FerrisKit |
 | --- | --- |
-| Each class in its standard folder | Module layout check |
-| Domain never depends on HTTP | Module dependency check |
+| Each class in its standard folder | `syn` check (**M5**) |
+| Domain never depends on HTTP | `syn` check (**M5**) |
 | Writes and side effects only through Actions | `syn` check (4.3) |
 | Query objects only read | `syn` check on `queries.rs` |
 | One public `handle()` | `syn` check (**M0**); the actor is the `&Actor` type (compiler) |
-| No ambient request state in the domain | Check that domain modules never take a `Request` |
+| No ambient request state in the domain | The same check |
 | Index pages paginate | `syn` check: an `index` handler sends `PaginationProps` (**M3**) |
-| Every model has a factory | Check, with an allowlist |
+| Every model has a factory | `syn` check (**M5**) |
 | Each broken rule its own exception class | Compiler: one enum variant per rule; check every variant has a `field` |
 | Props send dates as ISO strings | Check |
 | Never list secrets in props or resources | Compiler for hashes and `Encrypted<T>`; `syn` check on secret-named props fields (**M3**) |

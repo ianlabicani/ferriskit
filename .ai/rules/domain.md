@@ -11,7 +11,7 @@ The canonical example is AccessControl (`.ai/rules/features/access-control.md`).
 
 ## Lay a feature out by kind
 
-A feature is a module `src/features/{feature}/`: `models.rs` (models, their factories and hooks), `actions.rs`, `queries.rs`, `errors.rs`, and `mod.rs` re-exporting its public surface. Nothing in a feature depends on `src/http/`.
+A feature is a module `src/features/{feature}/`: `models.rs` (models, their factories and hooks), `actions.rs`, `queries.rs`, `errors.rs`, and `mod.rs` re-exporting its public surface. Nothing in a feature depends on `src/http/`, a request, or a session. **Checked** by `features_are_laid_out_by_kind_and_know_no_http`. Start one with `laravel make:feature Billing`, then `laravel make:action Billing SendInvoice` and `laravel make:query Billing InvoiceList`: each adds the type, its export, its line in the feature's rule file, and a test that fails until you write it.
 
 ## Report each broken rule as its own error variant
 

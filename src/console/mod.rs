@@ -5,6 +5,7 @@ mod generate_routes;
 mod generate_types;
 mod git;
 mod inspire;
+mod make;
 mod review;
 mod review_audit;
 mod reviewers;

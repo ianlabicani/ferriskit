@@ -1,0 +1,418 @@
+//! `make:feature`, `make:action`, and `make:query`: the shape in `src/features/access_control/`,
+//! empty. What they write compiles, and a new use case's test fails until it is written.
+
+use std::fs;
+use std::path::Path;
+
+use laravel::Error;
+use laravel::console::{Console, command};
+
+use super::git::run;
+
+/// Scaffold a feature: its module, its test folder, its rule file, and its row in the rules index.
+#[command("make:feature")]
+pub async fn make_feature(
+    /// The feature's name, such as Billing.
+    name: String,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    match feature(&laravel::config().app.base_path, &name) {
+        Ok(module) => {
+            let rules = kebab(&module);
+            console.success(format!("Created src/features/{module}."));
+            console.info(format!(
+                "Write its vocabulary and rules in .ai/rules/features/{rules}.md. Add writes with `laravel \
+                 make:action {name} <Name>` and reads with `laravel make:query {name} <Name>`."
+            ));
+            Ok(0)
+        }
+        Err(error) => fail(console, &error),
+    }
+}
+
+/// Scaffold an Action, the one place a write lives, with a test that fails until it is written.
+#[command("make:action")]
+pub async fn make_action(
+    /// The feature it belongs to, such as Billing.
+    feature: String,
+    /// What it does, such as SendInvoice.
+    name: String,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    make(&feature, &name, Kind::Action, console).await
+}
+
+/// Scaffold a Query, the one place a read lives, with a test that fails until it is written.
+#[command("make:query")]
+pub async fn make_query(
+    /// The feature it belongs to, such as Billing.
+    feature: String,
+    /// What it reads, such as InvoiceList.
+    name: String,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    make(&feature, &name, Kind::Query, console).await
+}
+
+async fn make(feature: &str, name: &str, kind: Kind, console: &mut Console) -> laravel::Result<u8> {
+    let base = &laravel::config().app.base_path;
+    let made = match use_case(base, feature, name, kind) {
+        Ok(made) => made,
+        Err(error) => return fail(console, &error),
+    };
+    if run(&["cargo", "fmt"]).await?.failed() {
+        console.warn("The new code could not be formatted; run `cargo fmt`.");
+    }
+    console.success(format!("Created {made} in {}.", kind.file(feature)));
+    console.info(format!(
+        "Its test in tests/{}/{} fails until you write it. Say what it does in the feature's rule file.",
+        snake(feature),
+        kind.module_file()
+    ));
+
+    Ok(0)
+}
+
+fn fail(console: &mut Console, error: &Error) -> laravel::Result<u8> {
+    console.error(error.to_string());
+    Ok(1)
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Action,
+    Query,
+}
+
+impl Kind {
+    fn suffix(self) -> &'static str {
+        match self {
+            Self::Action => "Action",
+            Self::Query => "Query",
+        }
+    }
+
+    fn module(self) -> &'static str {
+        match self {
+            Self::Action => "actions",
+            Self::Query => "queries",
+        }
+    }
+
+    fn module_file(self) -> String {
+        format!("{}.rs", self.module())
+    }
+
+    fn file(self, feature: &str) -> String {
+        format!("src/features/{}/{}", snake(feature), self.module_file())
+    }
+
+    fn summary(self) -> &'static str {
+        match self {
+            Self::Action => "What it writes, and the rules it keeps.",
+            Self::Query => "What it reads, and in which order.",
+        }
+    }
+}
+
+/// Creates the feature under `base` and returns its module's name.
+fn feature(base: &Path, name: &str) -> laravel::Result<String> {
+    ensure_studly(name)?;
+    let module = snake(name);
+    let title = module.replace('_', " ");
+    let rule_file = format!(".ai/rules/features/{}.md", kebab(&module));
+    let folder = base.join("src/features").join(&module);
+    if folder.exists() || base.join(&rule_file).exists() || base.join("tests").join(&module).exists() {
+        return Err(Error::msg(format!("The {name} feature already exists.")));
+    }
+
+    let features = base.join("src/features/mod.rs");
+    let declared = declare(&fs::read_to_string(&features)?, &format!("pub mod {module};"));
+    let index = base.join(".ai/rules/index.md");
+    let indexed = index_row(&fs::read_to_string(&index)?, &module, &rule_file);
+
+    fs::create_dir_all(&folder)?;
+    fs::write(
+        folder.join("mod.rs"),
+        format!("//! What {name} is, in one sentence. See `{rule_file}`.\n"),
+    )?;
+    fs::create_dir_all(base.join("tests").join(&module))?;
+    fs::write(
+        base.join("tests").join(&module).join("main.rs"),
+        format!("//! {name}: its use cases, and a file for each of its pages.\n"),
+    )?;
+    let heading = title[..1].to_uppercase() + &title[1..];
+    fs::write(
+        base.join(&rule_file),
+        format!(
+            "---\npaths:\n    - 'src/features/{module}/**'\n    - 'tests/{module}/**'\n---\n\n# {heading}\n\nWhat it \
+             is, in one sentence. Code in `src/features/{module}/`, tests in `tests/{module}/`.\n\n## \
+             Vocabulary\n\n- **Term**: what it means here, and nowhere else.\n\n## Rules\n\n| Rule | Where |\n| --- | \
+             --- |\n\n## Actions and Queries\n"
+        ),
+    )?;
+    fs::write(features, declared)?;
+    fs::write(index, indexed)?;
+
+    Ok(module)
+}
+
+/// Adds an Action or a Query to a feature under `base`, and returns its full name.
+fn use_case(base: &Path, feature: &str, name: &str, kind: Kind) -> laravel::Result<String> {
+    ensure_studly(feature)?;
+    ensure_studly(name)?;
+    let module = snake(feature);
+    let name = format!("{}{}", name.strip_suffix(kind.suffix()).unwrap_or(name), kind.suffix());
+    let folder = base.join("src/features").join(&module);
+    let Ok(public) = fs::read_to_string(folder.join("mod.rs")) else {
+        return Err(Error::msg(format!(
+            "There is no {feature} feature; create it with `laravel make:feature {feature}`."
+        )));
+    };
+    let source = folder.join(kind.module_file());
+    let existing = fs::read_to_string(&source).unwrap_or_default();
+    if existing.contains(&format!("struct {name};")) {
+        return Err(Error::msg(format!("{name} already exists.")));
+    }
+
+    fs::write(
+        &source,
+        joined(
+            &existing,
+            &format!(
+                "/// {}\npub struct {name};\n\nimpl {name} {{\n    pub async fn handle(&self) -> laravel::Result<()> \
+                 {{\n        todo!(\"write {name}, and pass it what it needs\")\n    }}\n}}\n",
+                kind.summary()
+            ),
+        ),
+    )?;
+    let public = declare(&public, &format!("mod {};", kind.module()));
+    fs::write(folder.join("mod.rs"), export(&public, kind.module(), &name))?;
+
+    let tests = base.join("tests").join(&module);
+    let main = fs::read_to_string(tests.join("main.rs"))?;
+    fs::write(
+        tests.join("main.rs"),
+        declare(&main, &format!("mod {};", kind.module())),
+    )?;
+    let test_file = tests.join(kind.module_file());
+    let existing = fs::read_to_string(&test_file).unwrap_or_default();
+    let import = format!("use app::features::{module}::{name};\n");
+    let prelude = "use laravel::testing::prelude::*;\n";
+    let imports = if existing.contains(prelude) {
+        existing.replacen(prelude, &format!("{import}{prelude}"), 1)
+    } else {
+        joined(&format!("{import}{prelude}"), &existing)
+    };
+    let test = snake(name.strip_suffix(kind.suffix()).unwrap_or(&name));
+    fs::write(
+        test_file,
+        joined(
+            &imports,
+            &format!(
+                "#[laravel::test]\nasync fn {test}(_app: Application) -> laravel::Result<()> {{\n    \
+                 {name}.handle().await\n}}\n"
+            ),
+        ),
+    )?;
+
+    let rule_file = base.join(format!(".ai/rules/features/{}.md", kebab(&module)));
+    let rules = fs::read_to_string(&rule_file)?;
+    let separator = if rules.trim_end().ends_with("## Actions and Queries") {
+        "\n\n"
+    } else {
+        "\n"
+    };
+    fs::write(
+        rule_file,
+        format!("{}{separator}- `{name}`: what it does.\n", rules.trim_end()),
+    )?;
+
+    Ok(name)
+}
+
+fn ensure_studly(name: &str) -> laravel::Result<()> {
+    let starts_upper = name.starts_with(|first: char| first.is_ascii_uppercase());
+    if starts_upper && name.chars().all(|character| character.is_ascii_alphanumeric()) {
+        return Ok(());
+    }
+
+    Err(Error::msg(format!(
+        "Names are written like Billing or SendInvoice; got \"{name}\"."
+    )))
+}
+
+fn snake(name: &str) -> String {
+    let mut snake = String::new();
+    for (index, character) in name.chars().enumerate() {
+        if character.is_ascii_uppercase() && index > 0 {
+            snake.push('_');
+        }
+        snake.push(character.to_ascii_lowercase());
+    }
+
+    snake
+}
+
+fn kebab(module: &str) -> String {
+    module.replace('_', "-")
+}
+
+/// Two parts of a file with one blank line between them.
+fn joined(first: &str, second: &str) -> String {
+    if first.trim().is_empty() || second.trim().is_empty() {
+        return format!("{first}{second}");
+    }
+
+    format!("{}\n\n{second}", first.trim_end())
+}
+
+/// Adds a `mod` line beside the others, in order, unless it is there.
+fn declare(source: &str, declaration: &str) -> String {
+    let mut lines: Vec<&str> = source.lines().collect();
+    if lines.contains(&declaration) {
+        return source.to_string();
+    }
+    let is_module = |line: &str| line.ends_with(';') && (line.starts_with("mod ") || line.starts_with("pub mod "));
+    let after = lines.iter().rposition(|line| is_module(line) && *line < declaration);
+    let first = lines.iter().position(|line| is_module(line));
+    match (after, first) {
+        (Some(after), _) => lines.insert(after + 1, declaration),
+        (None, Some(first)) => lines.insert(first, declaration),
+        (None, None) => {
+            let docs = lines.iter().take_while(|line| line.starts_with("//!")).count();
+            lines.insert(docs, declaration);
+            lines.insert(docs, "");
+        }
+    }
+
+    lines.join("\n") + "\n"
+}
+
+/// Adds a name to `pub use {module}::{..};`, or adds that line. rustfmt lays it out afterwards.
+fn export(source: &str, module: &str, name: &str) -> String {
+    let start = format!("pub use {module}::");
+    let Some((before, rest)) = source.split_once(&start) else {
+        let line = format!("{start}{name};\n");
+        return match source.lines().last() {
+            Some(last) if last.ends_with(';') && !last.starts_with("mod ") => format!("{}\n{line}", source.trim_end()),
+            _ => joined(source, &line),
+        };
+    };
+    let (names, after) = rest.split_once(';').unwrap_or((rest, ""));
+    let mut names: Vec<&str> = names
+        .split(['{', '}', ',', '\n'])
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .collect();
+    names.push(name);
+    names.sort_unstable();
+
+    format!("{before}{start}{{{}}};{after}", names.join(", "))
+}
+
+/// Adds the feature's row after the last feature row.
+fn index_row(index: &str, module: &str, rule_file: &str) -> String {
+    let row = format!("| `src/features/{module}/**`, `tests/{module}/**` | `{rule_file}` |");
+    let mut lines: Vec<&str> = index.trim_end().lines().collect();
+    let last = lines
+        .iter()
+        .rposition(|line| line.contains(".ai/rules/features/"))
+        .map_or(lines.len(), |last| last + 1);
+    lines.insert(last, &row);
+
+    lines.join("\n") + "\n"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A folder with the two files every scaffold edits, removed when dropped.
+    struct App(std::path::PathBuf);
+
+    impl App {
+        fn new(name: &str) -> Self {
+            let base = std::env::temp_dir().join(format!("ferriskit-make-{name}-{}", std::process::id()));
+            fs::create_dir_all(base.join("src/features")).unwrap();
+            fs::create_dir_all(base.join(".ai/rules/features")).unwrap();
+            fs::write(
+                base.join("src/features/mod.rs"),
+                "//! Features.\n\npub mod accounts;\npub mod mailbox;\n",
+            )
+            .unwrap();
+            fs::write(
+                base.join(".ai/rules/index.md"),
+                "| Applies to | Rule file |\n| --- | --- |\n| `src/features/accounts/**` | \
+                 `.ai/rules/features/accounts.md` |\n",
+            )
+            .unwrap();
+            Self(base)
+        }
+
+        fn read(&self, path: &str) -> String {
+            fs::read_to_string(self.0.join(path)).unwrap()
+        }
+    }
+
+    impl Drop for App {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_feature_is_declared_and_indexed() {
+        let app = App::new("feature");
+
+        assert_eq!(feature(&app.0, "GiftCards").unwrap(), "gift_cards");
+
+        assert_eq!(
+            app.read("src/features/mod.rs"),
+            "//! Features.\n\npub mod accounts;\npub mod gift_cards;\npub mod mailbox;\n"
+        );
+        assert!(app.read(".ai/rules/index.md").ends_with(
+            "| `src/features/gift_cards/**`, `tests/gift_cards/**` | `.ai/rules/features/gift-cards.md` |\n"
+        ));
+        assert!(app.read(".ai/rules/features/gift-cards.md").contains("# Gift cards"));
+        assert!(feature(&app.0, "GiftCards").is_err(), "a feature is never overwritten");
+        assert!(feature(&app.0, "gift-cards").is_err(), "names are StudlyCase");
+    }
+
+    #[test]
+    fn use_cases_are_exported_tested_and_listed() {
+        let app = App::new("use-case");
+        assert!(
+            use_case(&app.0, "Billing", "SendInvoice", Kind::Action).is_err(),
+            "the feature comes first"
+        );
+        feature(&app.0, "Billing").unwrap();
+
+        use_case(&app.0, "Billing", "SendInvoice", Kind::Action).unwrap();
+        use_case(&app.0, "Billing", "CancelInvoiceAction", Kind::Action).unwrap();
+        use_case(&app.0, "Billing", "InvoiceList", Kind::Query).unwrap();
+
+        let module = app.read("src/features/billing/mod.rs");
+        assert!(module.contains("mod actions;\nmod queries;\n"), "{module}");
+        assert!(
+            module.contains("pub use actions::{CancelInvoiceAction, SendInvoiceAction};"),
+            "{module}"
+        );
+        assert!(module.contains("pub use queries::InvoiceListQuery;"), "{module}");
+        let tests = app.read("tests/billing/actions.rs");
+        assert_eq!(tests.matches("use laravel::testing::prelude::*;").count(), 1);
+        assert!(tests.contains("async fn cancel_invoice("), "{tests}");
+        assert!(
+            app.read("tests/billing/main.rs")
+                .contains("mod actions;\nmod queries;\n")
+        );
+        assert!(app.read(".ai/rules/features/billing.md").ends_with(
+            "## Actions and Queries\n\n- `SendInvoiceAction`: what it does.\n- `CancelInvoiceAction`: what it \
+             does.\n- `InvoiceListQuery`: what it does.\n"
+        ));
+        assert!(
+            use_case(&app.0, "Billing", "SendInvoice", Kind::Action).is_err(),
+            "never overwritten"
+        );
+    }
+}

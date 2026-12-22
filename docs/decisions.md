@@ -297,6 +297,7 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 - **The review is always two sessions**, one per axis, on Claude Code as on Codex, instead of one Claude session that starts sub-agents. Both runners then take the same prompt and give the same answer, and the sessions need no tool beyond reading files.
 - **`check:weakened` protects what `enforcement.md` names**, files, folders, and test functions, where ShipKit's looks for test class names.
 - **A flag needs a second value.** Laravel Rust, like Pennant, changes only the values it already stored, so a user checked later would miss a flag switched on for everyone. `released` holds those names, and each flag asks it.
+- **`make:action` and `make:query` are new.** ShipKit scaffolds only the feature. A scaffolded use case panics with `todo!` and its test fails, so an unwritten one cannot ship.
 - **Left out:** ShipKit's `approval_bypass_actors`, and its commands that install agent files, which FerrisKit commits.
 
 **A test without `refresh_database` now has no database.** While writing the flag tests, `environment()` turned out to connect to the database in `.env`. The inserts failed on an old column type, so nothing was written, but on a current database they would have succeeded. `environment()` now names a database that does not exist until the test calls `on_database`.
