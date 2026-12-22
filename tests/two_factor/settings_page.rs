@@ -1,11 +1,13 @@
 use app::features::access_control::Actor;
+use app::features::accounts::ApiToken;
+use app::features::connected_apps::AppGrant;
 use app::features::two_factor::{Authenticator, StartTwoFactorAction, TwoFactorError};
 use app::models::User;
 use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{authenticator_of, code_now, confirmed, protected_user, wrong_code};
+use crate::support::{authenticator_of, code_now, confirmed, log_in, protected_user, wrong_code};
 
 const PAGE: &str = "/settings/two-factor";
 
@@ -64,7 +66,7 @@ async fn the_right_code_turns_it_on_and_shows_the_recovery_codes_once(app: Appli
         .from(PAGE)
         .acting_as(&user)
         .with_cookies_from(&session)
-        .form([("code", code_now(&waiting))])
+        .form([("code", code_now(&waiting)), ("password", "password".to_string())])
         .await;
     turned_on.assert_redirect_back_without_errors();
 
@@ -102,7 +104,7 @@ async fn a_wrong_code_leaves_it_off(app: Application) -> laravel::Result<()> {
         .from(PAGE)
         .acting_as(&user)
         .with_cookies_from(&session)
-        .form([("code", wrong_code(&waiting))])
+        .form([("code", wrong_code(&waiting)), ("password", "password".to_string())])
         .await
         .assert_redirect_back_with_errors(&["code"]);
 
@@ -213,4 +215,58 @@ async fn the_database_holds_neither_the_secret_nor_the_recovery_codes(app: Appli
         Ok(())
     })
     .await
+}
+
+/// Whoever got in with the password alone must not stay in.
+#[laravel::test]
+async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Result<()> {
+    let waiting = Authenticator::factory().waiting().create().await?;
+    let user = User::find_or_fail(waiting.user_id).await?;
+    create!(ApiToken::factory() { user_id: user.id }).await?;
+    create!(AppGrant::factory() { user_id: user.id }).await?;
+    let others = (ApiToken::factory().create().await?, AppGrant::factory().create().await?);
+    let elsewhere = log_in(&app, &user).await;
+    let here = log_in(&app, &user).await;
+    let here = app
+        .post("/confirm-password")
+        .with_cookies_from(&here)
+        .form([("password", "password")])
+        .await;
+
+    let turned_on = app
+        .put(PAGE)
+        .from(PAGE)
+        .with_cookies_from(&here)
+        .form([("code", code_now(&waiting)), ("password", "password".to_string())])
+        .await;
+    turned_on.assert_redirect_back_without_errors();
+
+    app.get("/dashboard")
+        .with_cookies_from(&elsewhere)
+        .await
+        .assert_redirect_to("/login");
+    app.get("/dashboard").with_cookies_from(&turned_on).await.assert_ok();
+    let tokens = ApiToken::query().get().await?;
+    assert_eq!(tokens.iter().map(|token| token.id).collect::<Vec<_>>(), [others.0.id]);
+    let grants = AppGrant::query().get().await?;
+    assert_eq!(grants.iter().map(|grant| grant.id).collect::<Vec<_>>(), [others.1.id]);
+    Ok(())
+}
+
+#[laravel::test]
+async fn turning_it_on_needs_the_password(app: Application) -> laravel::Result<()> {
+    let waiting = Authenticator::factory().waiting().create().await?;
+    let user = User::find_or_fail(waiting.user_id).await?;
+    let session = confirmed(&app, &user).await;
+
+    app.put(PAGE)
+        .from(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .form([("code", code_now(&waiting)), ("password", "wrong".to_string())])
+        .await
+        .assert_redirect_back_with_errors(&["password"]);
+
+    assert!(!authenticator_of(&user).await?.unwrap().is_on());
+    Ok(())
 }

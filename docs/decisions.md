@@ -351,6 +351,13 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **The password is confirmed on a page of its own** (`/confirm-password`), for three hours, as in Laravel. The Password page keeps asking inside its form.
 - **A new email asks for the current password in the profile form** (2026-12-22, from the security review), only once the email differs. The confirmation page would lose what was typed, and a rename is not worth a password.
 
+**From the security review (2026-12-22).**
+
+- **Turning two-factor on asks for the password in its form,** though the page was already confirmed. Signing out other browsers needs the password's text: the framework's only way is `Auth::update_password`, which stores a new hash of the same password (`authentication.md`, "Logging out other devices"). Deleting session rows would tie it to one session driver and miss "remember me" cookies.
+- **Fifty codes a day, on top of five a minute.** Someone with the password can use them up, but the owner still has recovery codes and passkeys, and a new password ends it.
+- **API tokens and app approvals sit behind the password page.** Someone who signs in while connecting an app types the password twice; counting a login as a confirmation would leave a fresh session open to whoever sits down next.
+- **App registrations nobody approved go after a week.** Approved ones stay after a disconnect, because assistants remember their id and would be refused.
+
 ## Passkeys (2026-12-22)
 
 **Decided (user).** Add `webauthn-rs`. It is pure Rust and needs no OpenSSL or other system library, but adds 90 packages to `Cargo.lock`. Its licence is MPL-2.0, which asks that changes to its own files be published and nothing of the app's. Its feature `danger-allow-state-serialisation` is on because the state is kept in the server's cache; the danger it names is keeping it in the browser.

@@ -13,6 +13,7 @@ void test('a user turns two-factor on, signs in with a code and a recovery code,
     // The picture is one the browser can draw.
     await page.until(() => document.querySelector('img[alt^="QR"]')?.naturalWidth > 0);
 
+    await page.fill('#password', 'password');
     await page.fill('#code', '000000');
     await page.click('Turn on two-factor');
     await page.see('That code is wrong');

@@ -1,7 +1,7 @@
 use laravel::auth::events::PasswordReset;
 use laravel::event::{Event, listener};
 
-use crate::events::ExampleEvent;
+use crate::events::{ExampleEvent, TwoFactorTurnedOn};
 use crate::features::accounts::RevokeAllApiTokensAction;
 use crate::features::connected_apps::DisconnectAllAppsAction;
 use crate::features::passkeys::DeleteAllPasskeysAction;
@@ -28,4 +28,16 @@ pub async fn disconnect_apps(event: Event<PasswordReset<User>>) -> laravel::Resu
 #[listener]
 pub async fn delete_passkeys(event: Event<PasswordReset<User>>) -> laravel::Result<()> {
     DeleteAllPasskeysAction.handle(&event.user).await
+}
+
+/// A token made before two-factor was on was earned with the password alone.
+#[listener]
+pub async fn revoke_api_tokens_for_two_factor(event: Event<TwoFactorTurnedOn>) -> laravel::Result<()> {
+    RevokeAllApiTokensAction.handle(&event.user).await
+}
+
+/// So was a connected app.
+#[listener]
+pub async fn disconnect_apps_for_two_factor(event: Event<TwoFactorTurnedOn>) -> laravel::Result<()> {
+    DisconnectAllAppsAction.handle(&event.user).await
 }

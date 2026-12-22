@@ -37,9 +37,23 @@ pub fn answer(client: &AppClient) -> [(&'static str, String); 4] {
     ]
 }
 
+/// Types the password again, as the approval page asks.
+pub async fn confirmed(app: &Application, user: &User) -> TestResponse {
+    app.post("/confirm-password")
+        .acting_as(user)
+        .form([("password", "password")])
+        .await
+}
+
 /// Approves `client` as `user`, and returns the code the app is sent.
 pub async fn approve(app: &Application, user: &User, client: &AppClient) -> String {
-    let response = app.post("/oauth/authorize").acting_as(user).form(answer(client)).await;
+    let session = confirmed(app, user).await;
+    let response = app
+        .post("/oauth/authorize")
+        .acting_as(user)
+        .with_cookies_from(&session)
+        .form(answer(client))
+        .await;
     let location = response.header("location").expect("a redirect").to_string();
     let query = location
         .strip_prefix("https://partner.test/callback?")

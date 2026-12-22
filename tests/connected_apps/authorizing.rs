@@ -5,7 +5,7 @@ use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{answer, asking};
+use crate::support::{answer, asking, confirmed};
 
 #[laravel::test]
 async fn a_guest_signs_in_first_and_comes_back(app: Application) -> laravel::Result<()> {
@@ -29,7 +29,13 @@ async fn the_page_names_the_app_and_where_the_user_goes_next(app: Application) -
     let client = create!(AppClient::factory() { name: "Claude" }).await?;
     let user = User::factory().create().await?;
 
-    let page = app.get(asking(&client, &[])).acting_as(&user).await.assert_inertia();
+    let session = confirmed(&app, &user).await;
+    let page = app
+        .get(asking(&client, &[]))
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .await
+        .assert_inertia();
 
     page.component("OAuth/Authorize");
     insta::assert_json_snapshot!(page.page().props, {
@@ -63,6 +69,7 @@ async fn a_request_that_cannot_be_trusted_stops_here(app: Application) -> larave
     let client = AppClient::factory().create().await?;
     let user = User::factory().create().await?;
 
+    let session = confirmed(&app, &user).await;
     for change in [
         ("client_id", "019b0000-0000-7000-8000-000000000000"),
         ("client_id", "nobody"),
@@ -73,12 +80,17 @@ async fn a_request_that_cannot_be_trusted_stops_here(app: Application) -> larave
         ("code_challenge_method", "plain"),
         ("resource", "https://other.test/mcp"),
     ] {
-        let response = app.get(asking(&client, &[change])).acting_as(&user).await;
+        let response = app
+            .get(asking(&client, &[change]))
+            .acting_as(&user)
+            .with_cookies_from(&session)
+            .await;
         response.assert_bad_request().assert_header_missing("location");
     }
     for resource in ["http://localhost:8000/mcp", "http://localhost:8000/mcp/"] {
         app.get(asking(&client, &[("resource", resource)]))
             .acting_as(&user)
+            .with_cookies_from(&session)
             .await
             .assert_ok();
     }
@@ -92,12 +104,17 @@ async fn an_answer_cannot_name_another_address(app: Application) -> laravel::Res
     let mut forged = answer(&client);
     forged[1].1 = "https://evil.test/callback".to_string();
 
+    let session = confirmed(&app, &user).await;
     for method in ["post", "delete"] {
         let request = match method {
             "post" => app.post("/oauth/authorize"),
             _ => app.delete("/oauth/authorize"),
         };
-        let response = request.acting_as(&user).form(forged.clone()).await;
+        let response = request
+            .acting_as(&user)
+            .with_cookies_from(&session)
+            .form(forged.clone())
+            .await;
         response.assert_bad_request().assert_header_missing("location");
     }
     assert_eq!(AppGrant::query().count().await?, 0);
@@ -129,12 +146,39 @@ async fn approving_from_the_page_leaves_it(app: Application) -> laravel::Result<
     let client = AppClient::factory().create().await?;
     let user = User::factory().create().await?;
 
+    let session = confirmed(&app, &user).await;
     app.post("/oauth/authorize")
         .acting_as(&user)
+        .with_cookies_from(&session)
         .header("X-Inertia", "true")
         .form(answer(&client))
         .await
         .assert_status(409)
         .assert_header_contains("X-Inertia-Location", "https://partner.test/callback?code=");
+    Ok(())
+}
+
+/// Otherwise a browser left open is enough to connect an app that keeps access.
+#[laravel::test]
+async fn an_approval_needs_the_password_and_comes_back_to_the_request(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+
+    app.post("/oauth/authorize")
+        .acting_as(&user)
+        .form(answer(&client))
+        .await
+        .assert_redirect_to("/confirm-password");
+    assert_eq!(AppGrant::query().count().await?, 0);
+
+    let asked = app.get(asking(&client, &[])).acting_as(&user).await;
+    asked.assert_redirect_to("/confirm-password");
+    let back = app
+        .post("/confirm-password")
+        .acting_as(&user)
+        .with_cookies_from(&asked)
+        .form([("password", "password")])
+        .await;
+    assert!(back.header("location").unwrap().contains("/oauth/authorize?"));
     Ok(())
 }

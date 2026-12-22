@@ -104,8 +104,11 @@ fn app_routes(route: &mut Router) {
         .group(|route| {
             route.get("/dashboard", dashboard::show);
 
-            route.get("/oauth/authorize", oauth::authorizations::create);
-            route.post("/oauth/authorize", oauth::authorizations::store);
+            // An approval outlives the browser it was given in, so it needs the password too.
+            route.middleware(require_password_confirmation).group(|route| {
+                route.get("/oauth/authorize", oauth::authorizations::create);
+                route.post("/oauth/authorize", oauth::authorizations::store);
+            });
             route.delete("/oauth/authorize", oauth::authorizations::destroy);
 
             route.prefix("/settings").group(|route| {
@@ -130,15 +133,15 @@ fn app_routes(route: &mut Router) {
                         });
                     route.delete("/passkeys/{passkey}", passkeys::destroy);
                     route.post("/recovery-codes", recovery_codes::store);
+                    route.get("/api-tokens", api_tokens::index);
+                    route
+                        .post("/api-tokens", api_tokens::store)
+                        .middleware(Throttle::per_minute(6).bucket("api-token-create"));
                 });
 
                 route.get("/ai-assistants", ai_assistants::edit);
                 route.delete("/connected-apps/{client}", connected_apps::destroy);
 
-                route.get("/api-tokens", api_tokens::index);
-                route
-                    .post("/api-tokens", api_tokens::store)
-                    .middleware(Throttle::per_minute(6).bucket("api-token-create"));
                 route.delete("/api-tokens/{token}", api_tokens::destroy);
 
                 route.get("/roles", roles::index);

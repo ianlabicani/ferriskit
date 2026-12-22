@@ -1,9 +1,17 @@
 use app::features::accounts::ApiToken;
 use app::models::User;
 use laravel::model::create;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 
 const PAGE: &str = "/settings/api-tokens";
+
+async fn confirmed(app: &Application, user: &User) -> TestResponse {
+    app.post("/confirm-password")
+        .acting_as(user)
+        .form([("password", "password")])
+        .await
+}
 
 #[laravel::test]
 async fn guests_are_sent_to_login(app: Application) {
@@ -16,7 +24,13 @@ async fn the_page_lists_the_users_own_tokens(app: Application) -> laravel::Resul
     create!(ApiToken::factory() { user_id: user.id, name: "Phone" }).await?;
     ApiToken::factory().create().await?;
 
-    let page = app.get(PAGE).acting_as(&user).await.assert_inertia();
+    let session = confirmed(&app, &user).await;
+    let page = app
+        .get(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .await
+        .assert_inertia();
 
     page.component("Settings/ApiTokens/Index");
     insta::assert_json_snapshot!(page.page().props, {
@@ -36,8 +50,10 @@ async fn the_page_lists_the_users_own_tokens(app: Application) -> laravel::Resul
 async fn a_name_is_required(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
+    let session = confirmed(&app, &user).await;
     app.post(PAGE)
         .acting_as(&user)
+        .with_cookies_from(&session)
         .form([("name", "")])
         .await
         .assert_invalid(&["name"]);
@@ -48,8 +64,10 @@ async fn a_name_is_required(app: Application) -> laravel::Result<()> {
 async fn a_new_token_works_for_its_lifetime(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 
+    let session = confirmed(&app, &user).await;
     app.post(PAGE)
         .acting_as(&user)
+        .with_cookies_from(&session)
         .from(PAGE)
         .form([("name", "Deploy script")])
         .await
@@ -78,5 +96,23 @@ async fn a_user_revokes_their_own_token_and_no_one_elses(app: Application) -> la
         .assert_not_found();
 
     assert_eq!(ApiToken::query().count().await?, 1);
+    Ok(())
+}
+
+/// Otherwise a browser left open is enough to take away lasting access.
+#[laravel::test]
+async fn a_token_needs_the_password_again(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+
+    app.get(PAGE)
+        .acting_as(&user)
+        .await
+        .assert_redirect_to("/confirm-password");
+    app.post(PAGE)
+        .acting_as(&user)
+        .form([("name", "Deploy script")])
+        .await
+        .assert_redirect_to("/confirm-password");
+    assert_eq!(ApiToken::query().count().await?, 0);
     Ok(())
 }

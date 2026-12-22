@@ -24,13 +24,17 @@ pub enum TwoFactorError {
     #[error("That recovery code is wrong or was already used.")]
     #[status(422)]
     RecoveryCodeIsWrong,
+
+    #[error("Too many codes were tried today. Use a recovery code, or try again later.")]
+    #[status(422)]
+    TooManyCodes,
 }
 
 impl DomainError for TwoFactorError {
     fn field(&self) -> &'static str {
         match self {
             Self::AlreadyOn | Self::NotOn => "two_factor",
-            Self::NotStarted | Self::CodeIsWrong => "code",
+            Self::NotStarted | Self::CodeIsWrong | Self::TooManyCodes => "code",
             Self::RecoveryCodeIsWrong => "recovery_code",
         }
     }

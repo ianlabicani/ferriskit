@@ -1,11 +1,12 @@
-use laravel::db;
 use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
 use laravel::str::{self, Uuid};
+use laravel::{db, event};
 
 use super::errors::TwoFactorError;
 use super::models::Authenticator;
 use super::totp::Totp;
+use crate::events::TwoFactorTurnedOn;
 use crate::features::access_control::Actor;
 use crate::models::User;
 
@@ -14,6 +15,10 @@ const RECOVERY_CODES: usize = 8;
 /// Six digits are few enough to guess, so an account's codes may be tried five times a minute, from
 /// everywhere together.
 const TRIES: Limit = Limit::per_minute(5);
+
+/// Five a minute is still thousands a day, enough to guess a code within weeks. Recovery codes are too
+/// long to guess, so they are not counted here and stay a way in for the owner.
+const CODES: Limit = Limit::per_day(50);
 
 /// Gives the actor a new secret to add to their authenticator app, in place of one they never
 /// confirmed.
@@ -40,7 +45,8 @@ impl StartTwoFactorAction {
     }
 }
 
-/// Turns two-factor on once the actor proves their app shows the right codes. Returns the recovery
+/// Turns two-factor on once the actor proves their app shows the right codes, which ends their API
+/// tokens and connected apps (`src/listeners/mod.rs`). Returns the recovery
 /// codes, for the handler to show once.
 pub struct ConfirmTwoFactorAction;
 
@@ -63,6 +69,8 @@ impl ConfirmTwoFactorAction {
         })
         .await?;
         tracing::info!(user.id = %actor.user().id, "Two-factor turned on");
+        let user = actor.user().clone();
+        event::dispatch(TwoFactorTurnedOn { user }).await?;
         Ok(codes)
     }
 }
@@ -133,6 +141,12 @@ impl PassTwoFactorChallengeAction {
         // undo the count.
         let tries = format!("two-factor:{user}");
         rate_limit::attempt(&tries, TRIES).await??;
+        if let TwoFactorAnswer::Code(_) = answer {
+            // Never cleared: the owner signing in must not give a guesser fifty more.
+            let codes = format!("two-factor-codes:{user}");
+            let allowed = rate_limit::attempt(&codes, CODES).await?;
+            allowed.map_err(|_| TwoFactorError::TooManyCodes)?;
+        }
 
         let owner = db::transaction(async |_| {
             let owner = User::find_or_fail(user).await?;

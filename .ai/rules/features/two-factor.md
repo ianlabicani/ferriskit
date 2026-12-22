@@ -32,6 +32,8 @@ The second step of signing in, for users who turn it on. Code in `src/features/t
 | A code works once, and so does every older one | `Authenticator::last_step` |
 | A recovery code works once (`RecoveryCodeIsWrong`), even sent twice at the same moment | `PassTwoFactorChallengeAction`, which locks the authenticator (`tests/two_factor_concurrency.rs`) |
 | An account's codes may be tried five times a minute, from the site and the API together, however often the password is proven | `PassTwoFactorChallengeAction` counts, so no caller can forget to |
+| An account's codes may be tried fifty times a day, right ones included; after that only a recovery code or a passkey gets in (`TooManyCodes`) | `PassTwoFactorChallengeAction` |
+| Turning it on ends what the password alone had let in: other browsers, API tokens, and connected apps. Passkeys stay, being two factors themselves | `two_factor::update` sets the same password again, which signs the others out; the listeners of `TwoFactorTurnedOn` |
 | An API challenge is completed once | `CompleteApiLoginAction` |
 | Setting up again never replaces an authenticator that is on (`AlreadyOn`) | `StartTwoFactorAction` |
 | Every page that changes how the account signs in asks for the password again, for three hours | `require_password_confirmation` on the route |

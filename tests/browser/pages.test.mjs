@@ -59,6 +59,7 @@ const PAGES = {
     'OAuth/Authorize': async (page) => {
         const client = await register('http://127.0.0.1:9/callback');
         await admin('')(page);
+        await openConfirmed(page, '/settings/api-tokens');
         return authorizeUrl(client);
     },
     'Settings/AiAssistants': admin('/settings/ai-assistants'),
@@ -69,7 +70,11 @@ const PAGES = {
         return '/settings/passkeys';
     },
     'Settings/Password': admin('/settings/password'),
-    'Settings/ApiTokens/Index': admin('/settings/api-tokens'),
+    'Settings/ApiTokens/Index': async (page) => {
+        await admin('')(page);
+        await openConfirmed(page, '/settings/api-tokens');
+        return '/settings/api-tokens';
+    },
     'Settings/Permissions/Index': admin('/settings/permissions'),
     'Settings/Roles/Index': admin('/settings/roles'),
     'Settings/Roles/Permissions': async (page) => {

@@ -38,10 +38,12 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | The profile page is reachable unverified, so a mistyped email can be fixed or the account closed | `src/routes/web.rs` |
 | Framework-owned writes stay in the framework: the password reset, email verification, and a password change | `Passwords::reset`, `EmailVerification::verify`, `Auth::update_password`, called from handlers |
 | The database holds nothing that signs in: a bearer token is the row's id, encrypted and signed with `APP_KEY` | `ApiToken::plain_text`, `ApiTokenByBearerQuery` |
+| Making a token on the site needs the password again, because it outlives the browser; revoking one does not | `require_password_confirmation` in `src/routes/web.rs` |
 | A bearer token is shown once, when it is created | `IssuedTokenResource`, and the `newApiToken` flash |
 | An expired or revoked token signs nobody in | `ApiTokenByBearerQuery` |
 | A user sees and revokes only their own tokens; another's looks missing | `ApiTokenListQuery`, `RevokeApiTokenAction` |
 | A password reset revokes every token, because whoever knew the old password may have made one | `revoke_api_tokens` in `src/listeners/mod.rs`. Changing a known password keeps them |
+| Turning on two-factor revokes every token too, because the password alone had earned them | `revoke_api_tokens_for_two_factor` in `src/listeners/mod.rs` |
 | A right password earns an account with two-factor on a challenge, not a token (`.ai/rules/features/two-factor.md`) | `LoginApiUserAction`, `CompleteApiLoginAction` |
 | An API login takes as long for an unknown email as for a wrong password | `LoginApiUserAction` |
 

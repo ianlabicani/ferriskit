@@ -41,6 +41,7 @@ export async function startSetup(page) {
 export async function turnOn(page) {
     const secret = await startSetup(page);
     await page.fill('#code', codeIn(secret));
+    await page.fill('#password', 'password');
     await page.click('Turn on two-factor');
     await page.see('Save these recovery codes now');
     return secret;

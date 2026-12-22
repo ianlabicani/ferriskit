@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openPage } from './support.mjs';
+import { openConfirmed } from './two-factor.mjs';
 
 const DIALOG = '[role=dialog]';
 const NAME = `${DIALOG} #name`;
@@ -125,7 +126,7 @@ void test('an API token is shown once, works, and stops when revoked', async () 
     const page = await openPage();
     await page.login();
     await page.at('/dashboard');
-    await page.goto('/settings/api-tokens');
+    await openConfirmed(page, '/settings/api-tokens');
 
     await page.click('Create token');
     await page.fill(NAME, 'Script');

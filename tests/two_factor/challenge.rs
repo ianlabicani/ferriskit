@@ -1,6 +1,6 @@
 //! Signing in to the site when two-factor is on.
 
-use app::features::two_factor::Authenticator;
+use app::features::two_factor::{Authenticator, PassTwoFactorChallengeAction, TwoFactorAnswer, TwoFactorError};
 use app::models::User;
 use laravel::auth::ResetPasswordEmail;
 use laravel::mail;
@@ -166,6 +166,36 @@ async fn an_account_gets_five_tries_a_minute_however_often_the_password_is_prove
         .await
         .assert_status(429)
         .assert_guest();
+    Ok(())
+}
+
+/// Five a minute alone is seven thousand a day, which would guess a code within weeks.
+#[laravel::test]
+async fn an_account_gets_fifty_codes_a_day_and_its_owner_a_way_in(app: Application) -> laravel::Result<()> {
+    let (user, authenticator) = protected_user().await?;
+    for _ in 0..50 {
+        app.travel(12.seconds());
+        let wrong = TwoFactorAnswer::Code(wrong_code(&authenticator));
+        let refused = PassTwoFactorChallengeAction.handle(user.id, &wrong).await;
+        assert_eq!(
+            refused.unwrap_err().downcast_ref::<TwoFactorError>(),
+            Some(&TwoFactorError::CodeIsWrong)
+        );
+    }
+    app.travel(1.minutes());
+
+    let asked = log_in(&app, &user).await;
+    let refused = answer(&app, &asked, "code", &code_now(&authenticator)).await;
+    refused.assert_redirect_back_with_errors(&["code"]).assert_guest();
+    answer(&app, &refused, "recovery_code", "first-code")
+        .await
+        .assert_authenticated_as(&user);
+
+    app.travel(24.hours());
+    let asked = log_in(&app, &user).await;
+    answer(&app, &asked, "code", &code_now(&authenticator))
+        .await
+        .assert_authenticated_as(&user);
     Ok(())
 }
 

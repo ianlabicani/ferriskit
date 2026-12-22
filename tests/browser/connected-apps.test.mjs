@@ -29,6 +29,9 @@ async function ask(client) {
     await page.fill('#email', 'test@example.com');
     await page.fill('#password', 'password');
     await page.click('Log in');
+    await page.at('/confirm-password');
+    await page.fill('#password', 'password');
+    await page.click('Confirm');
     await page.see('Connect Test assistant?');
     await page.see('a program on this computer');
     return page;

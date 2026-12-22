@@ -2,6 +2,8 @@ import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { CODE_LENGTH, CodeField } from '@/components/code-field';
 import { CopyButton } from '@/components/copy-button';
+import { FormField } from '@/components/form-field';
+import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { destroy, update } from '@/routes/settings/two_factor';
 import type { TwoFactorSetup } from '@/types/generated';
@@ -35,6 +37,15 @@ export function TwoFactorSetupForm({ setup }: { setup: TwoFactorSetup }) {
                 {({ errors, processing }) => (
                     <>
                         <CodeField value={code} onChange={setCode} error={errors.code} />
+                        <FormField
+                            name="password"
+                            label="Current password"
+                            hint="Turning it on signs you out everywhere else, removes your API tokens, and disconnects your apps."
+                            error={errors.password}
+                            className="max-w-md"
+                        >
+                            {(control) => <PasswordInput {...control} autoComplete="current-password" required />}
+                        </FormField>
                         <div className="flex flex-wrap gap-2">
                             <Button type="submit" disabled={processing || code.length < CODE_LENGTH}>
                                 Turn on two-factor
