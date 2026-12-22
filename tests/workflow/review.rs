@@ -1,3 +1,6 @@
+use std::fs::File;
+use std::time::{Duration, SystemTime};
+
 use laravel::process;
 use laravel::testing::prelude::*;
 
@@ -143,4 +146,31 @@ async fn the_audit_passes_a_reviewed_commit_and_waits_for_a_fresh_one(app: Appli
     app.command("review:audit").await.assert_successful();
 
     processes.assert_times_matching("gh api --paginate *", 1);
+}
+
+#[laravel::test]
+async fn it_clears_what_a_killed_review_left_and_no_running_ones(app: Application) {
+    let folder = |name: &str| {
+        let folder = laravel::config()
+            .app
+            .base_path
+            .join(format!("storage/framework/review/{name}-{}", laravel::str::uuid()));
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    };
+    let (running, killed) = (folder("running"), folder("killed"));
+    let two_days_ago = SystemTime::now() - Duration::from_secs(2 * 24 * 60 * 60);
+    File::open(&killed).unwrap().set_modified(two_days_ago).unwrap();
+    let _processes = with_commits(with_github(
+        fake()
+            .with("gh issue view 41 *", process::result().exit_code(1))
+            .with("codex exec *", codex("", "Nothing."))
+            .with("git merge-base --is-ancestor *", ""),
+    ));
+
+    app.command("review a..b").await.assert_successful();
+
+    let (kept, cleared) = (running.exists(), !killed.exists());
+    std::fs::remove_dir_all(&running).unwrap();
+    assert!(kept && cleared, "kept: {kept}, cleared: {cleared}");
 }

@@ -18,6 +18,8 @@ The walk has its own database, `ferriskit_verify`, and port 8001, so it never to
 
 Email goes to `/dev/mailbox`, where its links can be clicked. Stop the server when done.
 
+In a worktree, so that sessions can walk at the same time, skip those steps: its `.env` already names a database of its own, seeded with the same accounts. Run `npm run build`, start `APP_URL=http://localhost:<port> cargo run -- serve --port <port>` in the background on a free port, open that address, and stop it when done.
+
 ## Walk it
 
 Sign in at `/login`, and wait for the dashboard before opening another URL: a navigation that races the login lands back on `/login`. For each page the change touches, do what a user would, and after each step read the console (`read_console_messages`, errors only). For AccessControl:

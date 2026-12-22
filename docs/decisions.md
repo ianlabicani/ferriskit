@@ -361,3 +361,13 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **No npm package.** Browsers read and write WebAuthn's JSON themselves. One that cannot is told so on the settings page and sees no button on the login page.
 - **The user names the passkey.** ShipKit guesses "Chrome on Mac" from the browser and shows the kind of device.
 - **Not reviewed by anyone else yet**, and tried only with Chrome's virtual device, not with a phone, a security key, or Safari.
+
+## Worktrees and the ship lock (2026-12-22)
+
+Ported from what ShipKit gained the same day.
+
+- **The lock is a file in the git directory all worktrees share**, locked with the standard library's `File::try_lock`. The operating system frees it when a ship is killed. A pull request pushes its own branch, so it does not wait.
+- **A worktree's database sits beside the main one**, as `<database>_worktree_<name>`, on the server the main `.env` names. ShipKit uses SQLite files; FerrisKit is Postgres only. The commands that fill it are given its URL outright, whatever the shell or the main `.env` says, because one of them empties it. A worktree whose `.env` names the main database is refused.
+- **`.env` is written last**, so its presence means the setup finished, and running again never empties a database in use.
+- **`package.json` has a name.** Without one, npm writes the worktree's folder name into the lock file, and `ship` refuses the change.
+- **Not copied: shipping without being asked.** ShipKit's agents now ship as soon as the checks pass, each in a worktree of its own, and the user reviews in production. That is a standing permission to push, so it is the user's to give. Here agents still push only when asked, and a worktree is for sessions that run beside each other.

@@ -31,7 +31,7 @@ Before a behaviour change, show its test failing (remove the route or the rule, 
 
 ## Test in a browser what only a browser does
 
-`npm run test:browser` builds the assets and drives an installed Chrome (`CHROME_PATH` to name another) through `tests/browser/`, with the app on port 8002 and the database `ferriskit_browser`, which it empties. A new page must be listed in `pages.test.mjs`. Keep focus, dialogs, drag and drop, and layout here; test everything else in Rust. `laravel check` leaves it out, because it takes a minute and needs Chrome; CI runs it.
+`npm run test:browser` builds the assets and drives an installed Chrome (`CHROME_PATH` to name another) through `tests/browser/`, with the app on port 8002 and the database `ferriskit_browser`, which it empties; a worktree gets a port and a database of its own. A new page must be listed in `pages.test.mjs`. Keep focus, dialogs, drag and drop, and layout here; test everything else in Rust. `laravel check` leaves it out, because it takes a minute and needs Chrome; CI runs it.
 
 `accessibility.mjs` also fails a page for a control, image, or heading without a name; text below WCAG AA's contrast; not exactly one `h1` and one `main`; a skipped heading level; a repeated id; a label or description that points nowhere; and a control hidden from screen readers. `accessibility.test.mjs` plants each fault and expects it reported. A pass is not proof: reading order, unclear names, confusing focus, and contrast over images or on hover need a person.
 

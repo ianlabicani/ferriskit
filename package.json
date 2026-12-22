@@ -1,4 +1,5 @@
 {
+    "name": "ferriskit",
     "private": true,
     "type": "module",
     "scripts": {

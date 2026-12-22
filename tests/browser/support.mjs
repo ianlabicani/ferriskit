@@ -3,13 +3,19 @@
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { hash } from 'node:crypto';
+import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const PORT = Number(process.env.BROWSER_PORT ?? 8002);
+// In a worktree `.git` is a file. Each has a port and a database of its own, so they can run at once.
+const WORKTREE = statSync('.git').isFile() ? parseInt(hash('sha1', process.cwd()).slice(0, 6), 16) % 1000 : null;
+const PORT = Number(process.env.BROWSER_PORT ?? (WORKTREE === null ? 8002 : 8200 + WORKTREE));
+export const DATABASE =
+    process.env.BROWSER_DATABASE_URL ??
+    `postgres://postgres@127.0.0.1/ferriskit_browser${WORKTREE === null ? '' : `_${WORKTREE}`}`;
 export const URL_BASE = `http://localhost:${PORT}`;
 const TIMEOUT = 10_000;
 const CHROMES = [
@@ -23,7 +29,7 @@ const APP_ENV = {
     APP_ENV: 'local',
     APP_URL: URL_BASE,
     // Every table in it is dropped at the start of each run.
-    DATABASE_URL: process.env.BROWSER_DATABASE_URL ?? 'postgres://postgres@127.0.0.1/ferriskit_browser',
+    DATABASE_URL: DATABASE,
     MAIL_MAILER: 'mailbox',
     QUEUE_CONNECTION: 'sync',
     SUPER_ADMIN_EMAIL: 'admin@example.com',
@@ -82,7 +88,7 @@ before(
         assert.ok(binary, 'no Chrome found; set CHROME_PATH');
         assert.ok(!(await fetch(URL_BASE).catch(() => null)), `something already answers on port ${PORT}; stop it`);
 
-        laravel('migrate:fresh', '--seed');
+        laravel('migrate:fresh', '--seed', '--force');
         server = spawn('cargo', ['run', '-q', '--', 'serve', '--port', String(PORT)], {
             env: APP_ENV,
             stdio: 'ignore',

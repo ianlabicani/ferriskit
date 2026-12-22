@@ -5,6 +5,7 @@ use laravel::console::{Console, command};
 use super::check::every_check_passes;
 use super::git::{git, git_agrees, ready_github, run, seconds_since, short};
 use super::review::{Target, run_review};
+use super::ship_lock::ShipLock;
 use super::{reviewers, weakened};
 use crate::config::workflow::{Review, Workflow};
 
@@ -73,8 +74,18 @@ impl Shipment<'_> {
                 self.review
             )));
         }
-        let branch = self.ready_branch().await?;
+        let mut branch = self.ready_branch().await?;
         self.ensure_github_and_reviewer().await?;
+
+        // Until the push. A pull request pushes a branch of its own, so it has nobody to wait for.
+        let turn = if self.pull_request {
+            None
+        } else {
+            Some(ShipLock::acquire(console).await?)
+        };
+        if turn.as_ref().is_some_and(|turn| turn.waited) {
+            branch = self.ready_branch().await?;
+        }
 
         self.rebase().await?;
         if self.unshipped().await? == 0 {
@@ -89,6 +100,7 @@ impl Shipment<'_> {
         }
 
         let base = self.push_to_trunk(console).await?;
+        drop(turn);
         let end = git(&["rev-parse", "HEAD"], "reading the pushed commit").await?;
         console.success(format!(
             "Pushed {}..{} to {}. CI runs on it now.",
@@ -101,6 +113,7 @@ impl Shipment<'_> {
         }
 
         self.review_push(&base, &end, console).await;
+        console.info("Now show the user what this delivered: \"Show the output\" in .ai/rules/branches.md.");
         Ok(())
     }
 

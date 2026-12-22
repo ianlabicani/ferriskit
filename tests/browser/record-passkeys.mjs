@@ -9,10 +9,8 @@ import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { giveDevice } from './passkey-device.mjs';
-import { openPage } from './support.mjs';
+import { DATABASE, openPage } from './support.mjs';
 import { openConfirmed } from './two-factor.mjs';
-
-const DATABASE = process.env.BROWSER_DATABASE_URL ?? 'postgres://postgres@127.0.0.1/ferriskit_browser';
 
 function stateOf(ceremony) {
     const sql = `select value from cache where key like '%passkey:%:${ceremony}'`;

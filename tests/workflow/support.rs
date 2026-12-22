@@ -14,9 +14,17 @@ pub fn with_github(processes: ProcessFake) -> ProcessFake {
         .with("claude --version", "claude 1")
 }
 
+/// A git directory of the test's own, because `ship` really locks a file in it.
+pub fn git_directory() -> String {
+    let path = format!("{}/ship-{}", env!("CARGO_TARGET_TMPDIR"), laravel::str::uuid());
+    std::fs::create_dir_all(&path).unwrap();
+    path
+}
+
 /// A range with one commit, whose ends resolve to [`BASE`] and [`END`].
 pub fn with_commits(processes: ProcessFake) -> ProcessFake {
     processes
+        .with("git rev-parse * --git-common-dir", git_directory())
         .with("git rev-parse --abbrev-ref HEAD", "main\n")
         .with("git rev-parse HEAD", END)
         .with("git rev-parse origin/main", BASE)

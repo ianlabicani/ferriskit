@@ -11,7 +11,9 @@ mod review;
 mod review_audit;
 mod reviewers;
 mod ship;
+mod ship_lock;
 mod weakened;
+mod worktree;
 
 use laravel::schedule::{self, Schedule};
 

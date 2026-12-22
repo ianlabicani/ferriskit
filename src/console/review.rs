@@ -280,6 +280,7 @@ impl Material {
         let commits = git(&["log", "--format=%h %s%n%n%b", &range], "reading the commits").await?;
         let files = git(&["diff", "--name-only", base, end], "listing the changed files").await?;
 
+        clear_abandoned_material();
         // Its own folder, so two reviews can run at once.
         let path = format!("{MATERIAL}/{}-{}", short(end), std::process::id());
         let material = Self {
@@ -309,6 +310,18 @@ impl Material {
 impl Drop for Material {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.directory);
+    }
+}
+
+/// Deletes what killed reviews left. One running now has a folder younger than a day.
+fn clear_abandoned_material() {
+    let folders = std::fs::read_dir(laravel::config().app.base_path.join(MATERIAL));
+    for folder in folders.into_iter().flatten().flatten() {
+        let modified = folder.metadata().and_then(|metadata| metadata.modified());
+        let age = modified.ok().and_then(|modified| modified.elapsed().ok());
+        if age.is_some_and(|age| age.as_secs() > 24 * 60 * 60) {
+            let _ = std::fs::remove_dir_all(folder.path());
+        }
     }
 }
 

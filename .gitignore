@@ -4,6 +4,7 @@
 .env.backup
 .env.production
 /.cargo/config.local.toml
+/.claude/worktrees/
 /.codex
 /.cursor/
 /.idea

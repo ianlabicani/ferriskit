@@ -52,6 +52,9 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Every response carries the browser security headers; production adds HSTS and a strong password rule | `tests/production.rs` |
 | No lazy-loaded relationship (an N+1 query) | The framework: relationships load only through `with` (`docs/model-relationships.md`) |
 | A check is not deleted, thinned, or skipped without a reason | `check:weakened`, proven in `tests/workflow/weakened.rs` |
+| A hand-back leads with what the user can check | `laravel ship` ends by asking for it (`tests/workflow/ship.rs`); that it is written, and true, is left to review |
+| Worktrees of one clone ship one at a time | The lock in `src/console/ship_lock.rs`, proven in `tests/workflow/ship.rs` |
+| A worktree is set up apart from the main checkout, and removed only when no work is lost | `laravel worktree`, proven in `tests/worktree.rs`; that a session uses one is left to review |
 | Nothing red, uncommitted, or conflicting is pushed; every push is reviewed | `laravel ship`, proven in `tests/workflow/ship.rs` and `tests/workflow/review.rs` |
 | A flag starts off, is named for its function, and is tested | `flags_start_off_and_are_tested` in `tests/architecture/main.rs`, proven in `tests/architecture/flags.rs`; the switching itself in `tests/flags.rs` |
 | A test without `refresh_database` never reaches the database in `.env` | `a_test_without_its_own_database_reaches_none` in `tests/production.rs` |
