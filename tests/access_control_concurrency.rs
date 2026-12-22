@@ -11,8 +11,8 @@ use app::features::access_control::{
     SystemPermission,
 };
 use app::models::User;
+use app::testing::on_database;
 use laravel::Application;
-use laravel::config::database::Source;
 use laravel::db;
 use laravel::str::Uuid;
 use laravel::task;
@@ -36,27 +36,9 @@ impl Removal {
     }
 }
 
-/// The testing app on `database` instead of the configured one.
-fn app_on(database: Option<&'static str>) -> Application {
-    app::testing::environment()
-        .with_config(move |config, _| {
-            let Some(database) = database else { return };
-            let default = config.database.default.clone();
-            let connection = config
-                .database
-                .connections
-                .get_mut(&default)
-                .expect("a default connection");
-            if let Source::Url(url) = &mut connection.source {
-                let (base, query) = url.split_once('?').map_or((url.as_str(), None), |(b, q)| (b, Some(q)));
-                let server = base.rsplit_once('/').map_or(base, |(server, _)| server);
-                *url = format!(
-                    "{server}/{database}{}",
-                    query.map(|q| format!("?{q}")).unwrap_or_default()
-                );
-            }
-        })
-        .create()
+/// The testing app on `database`.
+fn app_on(database: &'static str) -> Application {
+    on_database(app::testing::environment(), database).create()
 }
 
 async fn super_admin_holders() -> laravel::Result<Vec<Uuid>> {
@@ -68,7 +50,7 @@ async fn super_admin_holders() -> laravel::Result<Vec<Uuid>> {
 
 #[tokio::test]
 async fn the_last_super_admin_survives_concurrent_removals() -> laravel::Result<()> {
-    app_on(None)
+    app_on("postgres")
         .scope(async || {
             db::query!("DROP DATABASE IF EXISTS ferriskit_concurrency WITH (FORCE)")
                 .statement()
@@ -78,7 +60,7 @@ async fn the_last_super_admin_survives_concurrent_removals() -> laravel::Result<
         })
         .await?;
 
-    let app = app_on(Some(DATABASE));
+    let app = app_on(DATABASE);
     app.command("migrate").await.assert_successful();
     app.scope(async || {
         let root = BootstrapAccessControlAction

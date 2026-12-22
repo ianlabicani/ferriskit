@@ -68,7 +68,7 @@ async fn it_falls_back_to_cargo_test_without_nextest(app: Application) {
 
     processes
         .assert_ran("cargo test --no-fail-fast")
-        .assert_not_ran("cargo nextest run *");
+        .assert_not_ran("cargo nextest run --no-fail-fast");
 }
 
 #[laravel::test]

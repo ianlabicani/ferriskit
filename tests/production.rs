@@ -1,3 +1,4 @@
+use laravel::config::database::Source;
 use laravel::testing::prelude::*;
 
 const POLICY: &str = "base-uri 'self'; frame-ancestors 'none'; object-src 'none'";
@@ -58,4 +59,14 @@ async fn elsewhere_a_simple_password_is_enough(app: Application) {
     reset_with_a_common_password(&app)
         .await
         .assert_redirect_back_with_errors(&["email"]);
+}
+
+#[laravel::test(app = production)]
+async fn a_test_without_its_own_database_reaches_none(_app: Application) {
+    let config = laravel::config();
+    let Source::Url(url) = &config.database.connections[&config.database.default].source else {
+        panic!("the test database is configured by URL");
+    };
+
+    assert!(url.contains("/choose-a-database-with-on_database"));
 }
