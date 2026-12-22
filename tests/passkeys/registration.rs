@@ -117,3 +117,28 @@ async fn nothing_is_added_before_the_password_is_confirmed(app: Application) -> 
     assert_eq!(Passkey::query().count().await?, 0);
     Ok(())
 }
+
+#[laravel::test]
+async fn a_passkey_is_refused_when_the_password_changed_meanwhile(_app: Application) -> laravel::Result<()> {
+    let checked = owner().await?;
+    begin_registration("new", &checked).await?;
+    let mut user = checked.clone();
+    laravel::model::update!(user {
+        password: laravel::hash::make("brand-new-secret").await?
+    })
+    .await?;
+    let [(_, name), (_, ceremony), (_, credential)] = registration_form("new");
+
+    let refused = app::features::passkeys::RegisterPasskeyAction
+        .handle(
+            &app::features::access_control::Actor::trusted(checked),
+            &ceremony,
+            &name,
+            &credential,
+        )
+        .await;
+
+    assert!(refused.is_err());
+    assert_eq!(Passkey::query().count().await?, 0);
+    Ok(())
+}

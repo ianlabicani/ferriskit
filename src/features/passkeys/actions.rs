@@ -1,3 +1,4 @@
+use laravel::OrAbort;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -51,6 +52,7 @@ impl RegisterPasskeyAction {
 
         let credential_id = hex(made.cred_id());
         let passkey = db::transaction(async |_| {
+            user.lock_unless_password_changed().await?.or_abort(401)?;
             let taken = Passkey::query().filter(Passkey::credential_id.eq(&credential_id));
             if taken.exists().await? {
                 return Err(PasskeyError::AlreadyRegistered.into());
