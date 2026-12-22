@@ -1,7 +1,8 @@
 use app::models::User;
 use laravel::auth::ResetPasswordEmail;
-use laravel::mail;
+use laravel::auth::events::EmailVerified;
 use laravel::testing::prelude::*;
+use laravel::{event, mail};
 
 const FORGOT: &str = "/forgot-password";
 const STATUS: &str = "If that email has an account, we have sent it a reset link.";
@@ -13,6 +14,17 @@ async fn token_for(app: &Application, user: &User) -> String {
         .await
         .assert_redirect();
     mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone()
+}
+
+async fn reset(app: &Application, user: &User, token: &str) -> laravel::testing::TestResponse {
+    app.post("/reset-password")
+        .form([
+            ("token", token),
+            ("email", user.email.as_str()),
+            ("password", "brand-new-secret"),
+            ("password_confirmation", "brand-new-secret"),
+        ])
+        .await
 }
 
 async fn has_password(user: &User, password: &str) -> laravel::Result<bool> {
@@ -68,13 +80,7 @@ async fn a_valid_token_resets_the_password_and_signs_in(app: Application) -> lar
     let user = User::factory().create().await?;
     let token = token_for(&app, &user).await;
 
-    app.post("/reset-password")
-        .form([
-            ("token", token.as_str()),
-            ("email", user.email.as_str()),
-            ("password", "brand-new-secret"),
-            ("password_confirmation", "brand-new-secret"),
-        ])
+    reset(&app, &user, &token)
         .await
         .assert_redirect_to("/dashboard")
         .assert_authenticated_as(&user);
@@ -115,4 +121,31 @@ async fn reset_links_are_throttled(app: Application) {
         .form([("email", "ada@example.com")])
         .await
         .assert_status(429);
+}
+
+#[laravel::test]
+async fn a_reset_verifies_the_address_its_link_was_sent_to(app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let user = User::factory().unverified().create().await?;
+    let token = token_for(&app, &user).await;
+
+    reset(&app, &user, &token).await.assert_redirect_to("/dashboard");
+
+    assert!(User::find_or_fail(user.id).await?.email_verified_at.is_some());
+    events.assert_dispatched_times::<EmailVerified<User>>(1);
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_reset_keeps_the_original_verification_time(app: Application) -> laravel::Result<()> {
+    let events = event::fake();
+    let user = User::factory().create().await?;
+    let verified_at = User::find_or_fail(user.id).await?.email_verified_at;
+    let token = token_for(&app, &user).await;
+
+    reset(&app, &user, &token).await.assert_redirect_to("/dashboard");
+
+    assert_eq!(User::find_or_fail(user.id).await?.email_verified_at, verified_at);
+    events.assert_not_dispatched::<EmailVerified<User>>();
+    Ok(())
 }

@@ -1,7 +1,8 @@
-use laravel::db;
+use laravel::auth::events::EmailVerified;
 use laravel::hash::Password;
 use laravel::model::{create, update};
 use laravel::time::Timestamp;
+use laravel::{db, event};
 
 use crate::features::access_control::Actor;
 use crate::models::User;
@@ -30,6 +31,23 @@ impl UpdateProfileAction {
                 email_verified_at: None::<Timestamp>
             })
             .await?;
+        }
+        Ok(user)
+    }
+}
+
+/// Verifies the address a password reset link was sent to: only its owner could open the link. An
+/// address already verified keeps its original time.
+pub struct VerifyResetEmailAction;
+
+impl VerifyResetEmailAction {
+    pub async fn handle(&self, mut user: User) -> laravel::Result<User> {
+        if user.email_verified_at.is_none() {
+            update!(user {
+                email_verified_at: laravel::now()
+            })
+            .await?;
+            event::dispatch(EmailVerified { user: user.clone() }).await?;
         }
         Ok(user)
     }

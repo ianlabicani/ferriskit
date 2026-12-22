@@ -6,6 +6,7 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
+use crate::features::accounts::VerifyResetEmailAction;
 use crate::http::handlers::dashboard;
 use crate::http::props::ResetPasswordProps;
 use crate::models::User;
@@ -56,6 +57,8 @@ pub async fn update(
     Valid(form): Valid<ResetPassword>,
 ) -> laravel::Result<Redirect> {
     let user = passwords.reset(&form.email, &form.token, &form.password).await?;
+
+    let user = VerifyResetEmailAction.handle(user).await?;
 
     auth.login(&user).await?;
 

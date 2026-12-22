@@ -21,11 +21,18 @@ const SECRET_NAMES: [&str; 4] = ["password", "token", "secret", "remember"];
 
 /// Handlers that call a use case with no policy, each with the reason. Only guest-facing handlers
 /// belong here: a signed-in handler always has a policy to ask. Keep it short.
-const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[(
-    "src/http/handlers/registrations.rs",
-    "store",
-    "anyone may register; the route is guest-only and throttled",
-)];
+const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[
+    (
+        "src/http/handlers/registrations.rs",
+        "store",
+        "anyone may register; the route is guest-only and throttled",
+    ),
+    (
+        "src/http/handlers/password_resets.rs",
+        "update",
+        "the emailed single-use token, which the broker checks first, is the authorization",
+    ),
+];
 
 /// Checks the handler functions of one file under `src/http/handlers/`.
 pub fn handlers(file: &str, source: &str) -> Vec<Violation> {

@@ -1,5 +1,5 @@
-//! Signing up. A guest handler: anyone may register, so it calls its Action with no policy, the one
-//! entry in the handler check's allowlist (`.ai/rules/handlers.md`).
+//! Signing up. A guest handler: anyone may register, so it calls its Action with no policy, one
+//! of the entries in the handler check's allowlist (`.ai/rules/handlers.md`).
 
 use laravel::auth::{Auth, EmailVerification};
 use laravel::hash::Password;
