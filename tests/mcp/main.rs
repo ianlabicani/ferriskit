@@ -7,5 +7,6 @@ mod logging;
 mod prompts;
 mod protocol;
 mod resources;
+mod scaffold;
 mod support;
 mod tools;

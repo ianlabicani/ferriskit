@@ -258,7 +258,7 @@ Signing in with a device, in place of the password and the code, and confirming 
 | Piece | Upstream status on 2026-12-22 |
 | --- | --- |
 | Passkeys | #409 closed unmerged. **Built here instead** (`.ai/rules/features/passkeys.md`) |
-| MCP server | Open PR #1142. **Built here instead** (`.ai/rules/mcp.md`) |
+| MCP server | Open PR #1142. **Built here instead**: tools, a resource for each role, and the `review_access` prompt (`.ai/rules/mcp.md`) |
 | Two-factor authentication | #269 closed unmerged. **Built here instead** (`.ai/rules/features/two-factor.md`) |
 | Personal access tokens | #268 closed unmerged. **Built here instead**, on 0.4.0's `RequestGuard` (`.ai/rules/api.md`) |
 | OAuth2 server | Nothing upstream. **Built here instead**, for the MCP tools only (`.ai/rules/features/connected-apps.md`) |

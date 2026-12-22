@@ -10,7 +10,7 @@ use laravel::console::{Console, command};
 
 use super::git::run;
 
-/// A tool named SendInvoice, which `mcp_tool` renames. The tests here compile it and its result.
+/// A tool named SendInvoice, which `mcp_tool` renames. The tests here compile it and its result, and `tests/mcp/scaffold.rs` its test.
 const TOOL_STUB: &str = include_str!("stubs/mcp_tool.rs");
 const RESULT_STUB: &str = include_str!("stubs/mcp_result.rs");
 const TEST_STUB: &str = include_str!("stubs/mcp_test.rs");
@@ -208,7 +208,7 @@ fn mcp_tool(base: &Path, feature: &str, name: &str) -> laravel::Result<String> {
 fn register(server: &str, registration: &str) -> laravel::Result<String> {
     let unlisted = || Error::msg("APP in src/http/mcp/mod.rs lists no tool to add this one after.");
     let start = server.find("pub const APP:").ok_or_else(unlisted)?;
-    let end = server[start..].find("\n};").map_or(server.len(), |end| start + end);
+    let end = server[start..].find("\n};").ok_or_else(unlisted)? + start;
     let last = server[start..end]
         .rfind("Registered::signed_in::<")
         .ok_or_else(unlisted)?
@@ -584,6 +584,18 @@ mod tests {
             "never overwritten"
         );
     }
+    #[test]
+    fn a_tool_with_no_place_in_app_is_refused() {
+        let tool = "    Registered::signed_in::<billing::SendInvoice>(),";
+        for server in [
+            "const TOOLS: T = [\n    Registered::signed_in::<T>(),\n};\n",
+            "pub const APP: S = S {\n    tools: &[],\n};\n// Registered::signed_in::<T>()\n",
+            "pub const APP: S = S { tools: &[Registered::signed_in::<T>()] };\n",
+        ] {
+            assert!(register(server, tool).is_err(), "{server}");
+        }
+    }
+
     #[test]
     fn a_tool_is_registered_answered_and_tested() {
         let app = App::new("mcp-tool");

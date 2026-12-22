@@ -1,5 +1,9 @@
 use app::features::access_control::SystemPermission::{AssignPermissions, AssignRoles};
+use app::features::access_control::{Permission, Role};
+use app::features::accounts::ApiToken;
 use app::http::mcp::APP;
+use app::models::User;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -31,15 +35,15 @@ async fn the_access_review_names_only_what_the_server_has(app: Application) -> l
 #[laravel::test]
 async fn a_prompt_is_refused_to_who_cannot_follow_it(app: Application) -> laravel::Result<()> {
     for permission in [AssignPermissions, AssignRoles] {
-        let user = app::models::User::factory().create().await?;
-        let role = app::features::access_control::Role::factory().create().await?;
-        let granted = laravel::model::create!(app::features::access_control::Permission {
+        let user = User::factory().create().await?;
+        let role = Role::factory().create().await?;
+        let granted = create!(Permission {
             name: permission.name()
         })
         .await?;
         role.permissions().sync([granted.id]).await?;
         user.roles().sync([role.id]).await?;
-        let token = laravel::model::create!(app::features::accounts::ApiToken::factory() { user_id: user.id }).await?;
+        let token = create!(ApiToken::factory() { user_id: user.id }).await?;
 
         let token = token.plain_text()?;
         let listed = send(&app, &token, "prompts/list", json!({})).await;
