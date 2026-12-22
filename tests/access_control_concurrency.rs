@@ -145,3 +145,70 @@ async fn the_last_super_admin_survives_concurrent_removals() -> laravel::Result<
     })
     .await
 }
+
+/// Someone losing a role must not hand it on, to a second account of theirs, in the same moment.
+#[tokio::test]
+async fn an_actor_being_demoted_grants_nothing() -> laravel::Result<()> {
+    app_on("postgres")
+        .scope(async || {
+            db::query!("DROP DATABASE IF EXISTS ferriskit_demotion_concurrency WITH (FORCE)")
+                .statement()
+                .await?;
+            db::query!("CREATE DATABASE ferriskit_demotion_concurrency")
+                .statement()
+                .await?;
+            Ok::<(), laravel::Error>(())
+        })
+        .await?;
+
+    let app = app_on("ferriskit_demotion_concurrency");
+    app.command("migrate").await.assert_successful();
+    app.scope(async || {
+        let root = BootstrapAccessControlAction
+            .handle("Root", "root@example.com", "password")
+            .await?;
+        let editor = Role::factory().create().await?;
+        editor
+            .permissions()
+            .attach([&Permission::factory().create().await?])
+            .await?;
+        let demoted = User::factory().create().await?;
+        demoted.roles().attach([&editor]).await?;
+        let second = User::factory().create().await?;
+
+        let (removed, release) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
+        let demoting = task::spawn({
+            let (demoted, removed, release) = (demoted.clone(), removed.clone(), release.clone());
+            async move {
+                db::transaction(async |_| {
+                    SyncUserRolesAction.handle(&Actor::trusted(root), &demoted, &[]).await?;
+                    removed.notify_one();
+                    release.notified().await;
+                    Ok::<_, laravel::Error>(())
+                })
+                .await
+            }
+        });
+        removed.notified().await;
+        let granting = task::spawn({
+            let second = second.clone();
+            async move {
+                SyncUserRolesAction
+                    .handle(&Actor::trusted(demoted), &second, &[editor.id])
+                    .await
+            }
+        });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        release.notify_one();
+        demoting.await??;
+
+        let refused = granting.await?.expect_err("the demoted actor should be refused");
+        assert_eq!(
+            refused.downcast_ref::<AccessControlError>(),
+            Some(&AccessControlError::RoleExceedsActorPermissions)
+        );
+        assert!(second.roles().get().await?.is_empty());
+        Ok::<(), laravel::Error>(())
+    })
+    .await
+}

@@ -34,6 +34,15 @@ pub struct Permission {
     pub roles: BelongsToMany<Role>,
 }
 
+impl Permission {
+    async fn is_granted(&self) -> laravel::Result<bool> {
+        Role::query()
+            .has_where(Role::permissions, Permission::id.eq(self.id))
+            .exists()
+            .await
+    }
+}
+
 impl Hooks for Role {
     async fn creating(role: &mut Draft<Self>) -> laravel::Result<()> {
         Ok(ensure_protection_is_bootstrapped(role.get(Role::is_protected))?)
@@ -74,6 +83,10 @@ impl Hooks for Permission {
         if self.is_protected && changes.has(Permission::name) {
             return Err(AccessControlError::ProtectedPermissionCannotBeRenamed.into());
         }
+        // Checks go by name, so a new name would be granted to every role that holds the old one.
+        if changes.has(Permission::name) && self.is_granted().await? {
+            return Err(AccessControlError::GrantedPermissionCannotBeRenamed.into());
+        }
         Ok(())
     }
 
@@ -81,15 +94,22 @@ impl Hooks for Permission {
         if self.is_protected {
             return Err(AccessControlError::ProtectedPermissionCannotBeDeleted.into());
         }
-        if Role::query()
-            .has_where(Role::permissions, Permission::id.eq(self.id))
-            .exists()
-            .await?
-        {
+        if self.is_granted().await? {
             return Err(AccessControlError::PermissionIsInUse.into());
         }
         Ok(())
     }
+}
+
+/// Makes changes to who may do what wait for each other, by locking the super-admin role's row until the
+/// transaction ends, so that each one sees what the one before it committed. Read nothing it decides on
+/// before calling it. `None` before the bootstrap has run.
+pub(super) async fn lock_grants() -> laravel::Result<Option<Role>> {
+    Role::query()
+        .filter(Role::name.eq(SUPER_ADMIN))
+        .lock_for_update()
+        .first()
+        .await
 }
 
 /// Refuses a write that would leave no super admin: `user` losing the role or being deleted while
@@ -97,12 +117,7 @@ impl Hooks for Permission {
 /// each counts what the previous one committed. Call it inside the write's transaction; outside
 /// one the lock is released at once.
 pub async fn ensure_super_admin_remains_without(user: Uuid) -> laravel::Result<()> {
-    let Some(role) = Role::query()
-        .filter(Role::name.eq(SUPER_ADMIN))
-        .lock_for_update()
-        .first()
-        .await?
-    else {
+    let Some(role) = lock_grants().await? else {
         return Ok(());
     };
     let holders = || User::query().has_where(User::roles, Role::id.eq(role.id));

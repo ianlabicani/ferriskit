@@ -129,3 +129,17 @@ async fn unprotected_records_not_in_use_can_be_renamed_and_deleted(app: Applicat
     app.assert_database_count("roles", 0).await;
     Ok(())
 }
+
+/// Checks go by name, so a rename would grant the new name to every role that holds the old one.
+#[laravel::test]
+async fn a_granted_permission_cannot_be_renamed(_app: Application) -> laravel::Result<()> {
+    let mut permission = Permission::factory().create().await?;
+    let role = Role::factory().create().await?;
+    role.permissions().attach([&permission]).await?;
+
+    assert_eq!(
+        broken(update!(permission { name: "export reports" }).await),
+        AccessControlError::GrantedPermissionCannotBeRenamed
+    );
+    Ok(())
+}

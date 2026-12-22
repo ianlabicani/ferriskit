@@ -26,6 +26,8 @@ FerrisKit's canonical feature: copy its shape for a new one. Code in `src/featur
 | Only the bootstrap creates a protected record; an unprotected system record stops it | `ProtectionMarkerCannotBeChanged`, `SystemRecordIsNotProtected` | `creating` hooks check the bootstrap's task-local scope; the bootstrap |
 | A protected role or permission cannot be renamed or deleted | `ProtectedRoleCannotBeRenamed`, `ProtectedPermissionCannotBeRenamed`, `ProtectedRoleCannotBeDeleted`, `ProtectedPermissionCannotBeDeleted` | hooks |
 | A role held by users, or a permission granted to roles, cannot be deleted | `RoleIsInUse`, `PermissionIsInUse` | `deleting` hooks |
+| A permission granted to roles cannot be renamed: checks go by name, so every one of those roles would gain the new one | `GrantedPermissionCannotBeRenamed` | `updating` hook |
+| Changes to who may do what wait for each other, so an actor losing a role cannot hand it on in the same moment | `RoleExceedsActorPermissions` | `lock_grants`, first in `SyncUserRolesAction`, `SyncRolePermissionsAction`, and `UpdatePermissionAction` |
 | A protected account cannot be deleted | `ProtectedAccountCannotBeDeleted` | User `deleting` hook |
 | A protected role keeps every protected permission | (re-added, not refused; the page shows them checked and disabled) | `SyncRolePermissionsAction` |
 | The last super admin cannot lose the role or be deleted, under concurrent writes too | `LastSuperAdminCannotBeRemoved` | `ensure_super_admin_remains_without`, from `SyncUserRolesAction` and the User `deleting` hook; it locks the `super-admin` row |

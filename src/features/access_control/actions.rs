@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 
 use super::actor::Actor;
 use super::errors::AccessControlError;
-use super::models::{Permission, Role, bootstrapping, ensure_super_admin_remains_without};
+use super::models::{Permission, Role, bootstrapping, ensure_super_admin_remains_without, lock_grants};
 use super::system::{SUPER_ADMIN, SystemPermission};
 use crate::models::User;
 
@@ -118,7 +118,11 @@ pub struct UpdatePermissionAction;
 
 impl UpdatePermissionAction {
     pub async fn handle(&self, mut permission: Permission, name: &str) -> laravel::Result<Permission> {
-        update!(permission { name }).await?;
+        db::transaction(async |_| {
+            lock_grants().await?;
+            update!(permission { name }).await
+        })
+        .await?;
         tracing::info!(permission.id = %permission.id, permission.name = name, "Permission renamed");
         Ok(permission)
     }
@@ -141,6 +145,7 @@ pub struct SyncRolePermissionsAction;
 impl SyncRolePermissionsAction {
     pub async fn handle(&self, role: &Role, permissions: &[Uuid]) -> laravel::Result<()> {
         db::transaction(async |_| {
+            lock_grants().await?;
             let mut granted = permissions.to_vec();
             if role.is_protected {
                 // A protected role keeps every protected permission, whatever the caller sends.
@@ -165,6 +170,8 @@ pub struct SyncUserRolesAction;
 impl SyncUserRolesAction {
     pub async fn handle(&self, actor: &Actor, user: &User, roles: &[Uuid]) -> laravel::Result<()> {
         db::transaction(async |_| {
+            // Before anything is read, so an actor losing a role right now cannot still hand it on.
+            lock_grants().await?;
             let current: BTreeSet<Uuid> = user.roles().get().await?.iter().map(|role| role.id).collect();
             let requested: BTreeSet<Uuid> = roles.iter().copied().collect();
             let changed: Vec<Uuid> = current.symmetric_difference(&requested).copied().collect();
