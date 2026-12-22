@@ -134,3 +134,21 @@ async fn a_password_reset_meanwhile_is_not_overwritten(app: Application) -> lara
     assert!(has_password(&user, "the-owners-choice").await?);
     Ok(())
 }
+
+/// Each change ends the owner's unused reset link, so an intruder must not make them without end.
+#[laravel::test]
+async fn the_password_changes_ten_times_an_hour_at_most(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let again = async || {
+        app.travel(laravel::time::ToSpan::seconds(11));
+        let user = User::find_or_fail(user.id).await?;
+        let form = change("password", "password", "password");
+        Ok::<_, laravel::Error>(app.put(PASSWORD).from(PASSWORD).acting_as(&user).form(form).await)
+    };
+    for _ in 0..10 {
+        again().await?.assert_redirect_to(PASSWORD);
+    }
+
+    again().await?.assert_status(429);
+    Ok(())
+}

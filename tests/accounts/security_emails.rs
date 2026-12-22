@@ -180,3 +180,20 @@ async fn the_email_offers_a_reset_except_to_an_address_that_lost_the_account(app
     })
     .await
 }
+
+/// A reset asks for the code, which only whoever turned two-factor on may have.
+#[laravel::test]
+async fn news_a_reset_cannot_undo_asks_for_a_reply(_app: Application) -> laravel::Result<()> {
+    for (change, resets) in [
+        (SecurityChange::TwoFactorOn, false),
+        (SecurityChange::EmailChanged, false),
+        (SecurityChange::PasswordChanged, true),
+    ] {
+        let email = laravel::mail::render(SecurityAlert { change: change.clone() })?;
+        let html = email.html().unwrap_or_default().to_string();
+
+        assert_eq!(html.contains("/forgot-password"), resets, "{change:?}");
+        assert_eq!(html.contains("reply to this email"), !resets, "{change:?}");
+    }
+    Ok(())
+}

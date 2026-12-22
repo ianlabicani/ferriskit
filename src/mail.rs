@@ -70,9 +70,10 @@ pub struct SecurityAlert {
 impl Mailable for SecurityAlert {
     fn build(&self) -> laravel::Result<Message> {
         let subject = self.change.subject();
-        // The old address can no longer ask for a reset, so its owner is told to write to us.
+        // Two that a reset cannot undo, so the owner is told to write to us: the old address can no longer ask
+        // for one, and one now also asks for a code that only the intruder has.
         let reset_url = match self.change {
-            SecurityChange::EmailChanged => None,
+            SecurityChange::EmailChanged | SecurityChange::TwoFactorOn => None,
             _ => Some(route!(password_resets::create)?),
         };
         Ok(Message::new().subject(subject).view(view(

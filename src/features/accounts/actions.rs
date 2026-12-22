@@ -175,6 +175,22 @@ impl CreateApiTokenAction {
     }
 }
 
+/// Issues a token the actor asked for on the site, and tells them. A login over the API is not told of,
+/// because an email for each would soon go unread.
+pub struct MakeApiTokenAction;
+
+impl MakeApiTokenAction {
+    pub async fn handle(&self, actor: &Actor, name: &str) -> laravel::Result<ApiToken> {
+        db::transaction(async |_| {
+            let token = CreateApiTokenAction.handle(actor.user(), name).await?;
+            let name = token.name.clone();
+            tell(actor.user(), SecurityChange::ApiTokenCreated { name }).await?;
+            Ok::<_, laravel::Error>(token)
+        })
+        .await
+    }
+}
+
 /// What the right password earns.
 pub enum ApiLogin {
     Issued(ApiToken),

@@ -35,6 +35,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | An app's code and refresh token work once, for that app alone, and a used one disconnects it | `tests/connected_apps/exchanging.rs`, `tests/connected_apps_concurrency.rs` |
 | A user is sent on only to an address the app registered | `tests/connected_apps/authorizing.rs`, the unit tests of `RedirectUri` |
 | An MCP resource or prompt authorizes first, and its refusal does not say whether a record exists | The `Resource` and `Prompt` traits (compile errors); `tests/mcp/resources.rs`, `tests/mcp/prompts.rs` |
+| No MCP tool changes who may do what | `no_mcp_tool_calls_an_action_that_grants` in `tests/architecture/main.rs`; `no_tool_changes_who_may_do_what` in `tests/mcp/tools.rs` |
 | An MCP result matches its output schema | `ok` in `tests/mcp/support.rs` |
 | A change is logged with the channel it came through | `tests/mcp/logging.rs` |
 | Each page answers only on its own domain when the domains are split | `tests/domains.rs` |

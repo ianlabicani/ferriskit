@@ -68,11 +68,11 @@ async fn roles_and_permissions_are_created_renamed_and_deleted(app: Application)
 
 #[laravel::test]
 async fn a_protected_role_keeps_every_protected_permission(_app: Application) -> laravel::Result<()> {
-    root().await?;
+    let actor = Actor::trusted(root().await?);
     let role = super_admin().await?;
     let extra = Permission::factory().create().await?;
 
-    SyncRolePermissionsAction.handle(&role, &[extra.id]).await?;
+    SyncRolePermissionsAction.handle(&actor, &role, &[extra.id]).await?;
 
     let mut names: Vec<String> = role.permissions().get().await?.into_iter().map(|p| p.name).collect();
     names.sort();
@@ -85,6 +85,7 @@ async fn a_protected_role_keeps_every_protected_permission(_app: Application) ->
 
 #[laravel::test]
 async fn an_unprotected_role_gets_exactly_the_permissions_given(_app: Application) -> laravel::Result<()> {
+    let actor = Actor::trusted(root().await?);
     let role = Role::factory().create().await?;
     let [kept, dropped] = [
         Permission::factory().create().await?,
@@ -92,7 +93,7 @@ async fn an_unprotected_role_gets_exactly_the_permissions_given(_app: Applicatio
     ];
     role.permissions().attach([&kept, &dropped]).await?;
 
-    SyncRolePermissionsAction.handle(&role, &[kept.id]).await?;
+    SyncRolePermissionsAction.handle(&actor, &role, &[kept.id]).await?;
 
     assert_eq!(
         role.permissions().get().await?.iter().map(|p| p.id).collect::<Vec<_>>(),
@@ -134,7 +135,11 @@ async fn an_actor_adds_and_removes_only_roles_within_their_permissions(_app: App
 #[laravel::test]
 async fn assign_permissions_holders_may_add_any_role(_app: Application) -> laravel::Result<()> {
     root().await?;
-    let actor = actor_with(&[&system(SystemPermission::AssignPermissions).await?]).await?;
+    let actor = actor_with(&[
+        &system(SystemPermission::AssignPermissions).await?,
+        &system(SystemPermission::AssignRoles).await?,
+    ])
+    .await?;
     let beyond = Role::factory().create().await?;
     beyond
         .permissions()
@@ -187,12 +192,13 @@ async fn the_last_super_admin_cannot_be_deleted(_app: Application) -> laravel::R
 #[laravel::test]
 async fn an_actor_without_permissions_adds_only_roles_without_permissions(_app: Application) -> laravel::Result<()> {
     root().await?;
-    let actor = Actor::trusted(User::factory().create().await?);
+    // None but the one that lets them hand out roles at all.
+    let actor = actor_with(&[&system(SystemPermission::AssignRoles).await?]).await?;
     let empty = Role::factory().create().await?;
     let granting = Role::factory().create().await?;
     granting
         .permissions()
-        .attach([&system(SystemPermission::AssignRoles).await?])
+        .attach([&system(SystemPermission::ManageRoles).await?])
         .await?;
     let user = User::factory().create().await?;
 
@@ -205,5 +211,22 @@ async fn an_actor_without_permissions_adds_only_roles_without_permissions(_app: 
         ),
         AccessControlError::RoleExceedsActorPermissions
     );
+    Ok(())
+}
+
+#[laravel::test]
+async fn only_an_actor_who_may_assign_changes_what_others_may_do(_app: Application) -> laravel::Result<()> {
+    root().await?;
+    let actor = Actor::trusted(User::factory().create().await?);
+    let role = Role::factory().create().await?;
+    let user = User::factory().create().await?;
+
+    for refused in [
+        SyncUserRolesAction.handle(&actor, &user, &[role.id]).await,
+        SyncRolePermissionsAction.handle(&actor, &role, &[]).await,
+    ] {
+        assert_eq!(refused.unwrap_err().to_string(), "This action is unauthorized.");
+    }
+    assert!(role_ids(&user).await?.is_empty());
     Ok(())
 }

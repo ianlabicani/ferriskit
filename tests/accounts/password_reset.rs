@@ -196,3 +196,29 @@ async fn changing_the_password_ends_an_unused_link(app: Application) -> laravel:
     assert!(has_password(&user, "the-owners-choice").await?);
     Ok(())
 }
+
+/// The email about a security change links here, and its reader is often signed in.
+#[laravel::test]
+async fn a_signed_in_user_can_reset_their_password(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let token = token_for(&app, &user).await;
+
+    app.get(FORGOT).acting_as(&user).await.assert_ok();
+    app.get(format!("/reset-password/{token}"))
+        .acting_as(&user)
+        .await
+        .assert_ok();
+    app.post("/reset-password")
+        .acting_as(&user)
+        .form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "brand-new-secret"),
+            ("password_confirmation", "brand-new-secret"),
+        ])
+        .await
+        .assert_redirect_to("/dashboard");
+
+    assert!(has_password(&user, "brand-new-secret").await?);
+    Ok(())
+}

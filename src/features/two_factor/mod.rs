@@ -9,7 +9,7 @@ mod totp;
 
 pub use actions::{
     ConfirmTwoFactorAction, PassTwoFactorChallengeAction, ProvenPassword, RegenerateRecoveryCodesAction,
-    StartTwoFactorAction, TurnOffTwoFactorAction, TwoFactorAnswer,
+    RestoreCodeTriesAction, StartTwoFactorAction, TurnOffTwoFactorAction, TwoFactorAnswer,
 };
 pub use errors::TwoFactorError;
 pub use models::{Authenticator, AuthenticatorFactory};

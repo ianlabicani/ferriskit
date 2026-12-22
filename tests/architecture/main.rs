@@ -279,6 +279,28 @@ fn rust_files(dir: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// An assistant can be talked into things by what it reads, so a person changes who may do what.
+#[test]
+fn no_mcp_tool_calls_an_action_that_grants() {
+    let violations: Vec<Violation> = rust_files("src/http/mcp")
+        .into_iter()
+        .flat_map(|(file, source)| {
+            ["SyncUserRolesAction", "SyncRolePermissionsAction"]
+                .into_iter()
+                .filter(|action| source.contains(action))
+                .map(|action| Violation {
+                    file: file.clone(),
+                    item: action.to_string(),
+                    rule: "no MCP tool changes who may do what",
+                    fix: "leave it to the settings pages; see .ai/rules/mcp.md".to_string(),
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+
+    report(&violations);
+}
+
 #[test]
 fn features_are_laid_out_by_kind_and_know_no_http() {
     let violations: Vec<Violation> = rust_files("src")

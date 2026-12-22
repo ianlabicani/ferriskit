@@ -9,8 +9,18 @@ pub struct Proxies {
 }
 
 impl Proxies {
+    /// # Panics
+    ///
+    /// When the list trusts every address, which would let a visitor name a new one for each guess.
     pub fn trusted(&self) -> Vec<&str> {
         let listed = self.trusted.as_deref().unwrap_or_default().split(',');
-        listed.map(str::trim).filter(|proxy| !proxy.is_empty()).collect()
+        let proxies: Vec<&str> = listed.map(str::trim).filter(|proxy| !proxy.is_empty()).collect();
+        for proxy in &proxies {
+            assert!(
+                *proxy != "*" && !proxy.ends_with("/0"),
+                "TRUSTED_PROXIES trusts everyone with `{proxy}`; name only your proxies' own addresses"
+            );
+        }
+        proxies
     }
 }

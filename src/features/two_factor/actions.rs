@@ -188,14 +188,17 @@ pub struct PassTwoFactorChallengeAction;
 impl PassTwoFactorChallengeAction {
     pub async fn handle(&self, proven: &ProvenPassword, answer: &TwoFactorAnswer) -> laravel::Result<Option<User>> {
         let user = proven.user;
-        let tries = format!("two-factor:{user}");
+        // Before counting, or whoever knew the old password could still use up the owner's tries.
+        if !User::find(user).await?.is_some_and(|user| proven.is_still(&user)) {
+            return Ok(None);
+        }
+        let tries = tries_key(user);
         // Counted here, so no way in can forget to, and before the transaction, so a refusal doesn't
         // undo the count.
         if let TwoFactorAnswer::Code(_) = answer {
             rate_limit::attempt(&tries, TRIES).await??;
             // Never cleared: the owner signing in must not give a guesser fifty more.
-            let codes = format!("two-factor-codes:{user}");
-            let allowed = rate_limit::attempt(&codes, CODES).await?;
+            let allowed = rate_limit::attempt(&codes_key(user), CODES).await?;
             allowed.map_err(|_| TwoFactorError::TooManyCodes)?;
         }
 
@@ -233,6 +236,25 @@ impl PassTwoFactorChallengeAction {
         }
         Ok(owner)
     }
+}
+
+/// Gives the owner back the tries that someone who knew their old password may have used up.
+pub struct RestoreCodeTriesAction;
+
+impl RestoreCodeTriesAction {
+    pub async fn handle(&self, owner: &User) -> laravel::Result<()> {
+        rate_limit::clear(&tries_key(owner.id)).await?;
+        rate_limit::clear(&codes_key(owner.id)).await?;
+        Ok(())
+    }
+}
+
+fn tries_key(user: Uuid) -> String {
+    format!("two-factor:{user}")
+}
+
+fn codes_key(user: Uuid) -> String {
+    format!("two-factor-codes:{user}")
 }
 
 /// The user's authenticator, locked so that one code sent twice at once is accepted once.

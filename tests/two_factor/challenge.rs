@@ -298,3 +298,56 @@ async fn wrong_codes_do_not_use_up_the_owners_recovery_codes(app: Application) -
         .assert_authenticated_as(&user);
     Ok(())
 }
+
+async fn reset_password(app: &Application, user: &User) -> TestResponse {
+    let mail = mail::fake();
+    app.post("/forgot-password")
+        .form([("email", user.email.as_str())])
+        .await;
+    let token = mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone();
+    app.post("/reset-password")
+        .form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "brand-new-secret"),
+            ("password_confirmation", "brand-new-secret"),
+        ])
+        .await
+}
+
+/// Whoever knew the old password may have used up the day's codes.
+#[laravel::test]
+async fn a_password_reset_gives_the_owner_their_codes_back(app: Application) -> laravel::Result<()> {
+    let (user, authenticator) = protected_user().await?;
+    for _ in 0..50 {
+        app.travel(12.seconds());
+        let wrong = TwoFactorAnswer::Code(wrong_code(&authenticator));
+        let refused = PassTwoFactorChallengeAction
+            .handle(&ProvenPassword::of(&user)?, &wrong)
+            .await;
+        assert!(refused.is_err());
+    }
+
+    let asked = reset_password(&app, &user).await;
+
+    answer(&app, &asked, "code", &code_now(&authenticator))
+        .await
+        .assert_authenticated_as(&user);
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_ended_challenge_does_not_use_up_the_owners_tries(app: Application) -> laravel::Result<()> {
+    let (user, authenticator) = protected_user().await?;
+    let stale = ProvenPassword::of(&user)?;
+    let asked = reset_password(&app, &user).await;
+    for _ in 0..6 {
+        let wrong = TwoFactorAnswer::Code(wrong_code(&authenticator));
+        assert!(PassTwoFactorChallengeAction.handle(&stale, &wrong).await?.is_none());
+    }
+
+    answer(&app, &asked, "code", &code_now(&authenticator))
+        .await
+        .assert_authenticated_as(&user);
+    Ok(())
+}

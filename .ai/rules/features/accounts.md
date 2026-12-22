@@ -49,7 +49,9 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | Stored sessions are encrypted, because they briefly hold a new token or recovery codes | `src/app.rs` sets it, whatever `.env` says |
 | A user sees and revokes only their own tokens; another's looks missing | `ApiTokenListQuery`, `RevokeApiTokenAction` |
 | A password reset, and turning on two-factor, revoke every token, because the password alone had earned them. All of it happens in one transaction or none does | the `at_dispatch` listeners of `PasswordNoLongerEnough` in `src/listeners/mod.rs`. Changing a known password keeps them |
-| The owner is emailed about every change to how the account is signed in to or who acts for it, at a verified address only. A changed email is told to the old one | `tell` (`src/mail.rs`), called in the transaction that makes the change. A new way in, or a change to one, adds a `SecurityChange`. An API login is not told |
+| The owner is emailed about every change to how the account is signed in to or who acts for it, at a verified address only. A changed email is told to the old one | `tell` (`src/mail.rs`), called in the transaction that makes the change. A new way in, or a change to one, adds a `SecurityChange`. An API login is not told. What a reset cannot undo asks for a reply instead |
+| The reset pages are open to signed-in users, whom that email sends there | `src/routes/web.rs` |
+| The password changes ten times an hour at most, because each change ends the owner's unused reset link | `Throttle` in `src/routes/web.rs` |
 | A right password earns an account with two-factor on a challenge, not a token (`.ai/rules/features/two-factor.md`) | `LoginApiUserAction`, `CompleteApiLoginAction` |
 | An API login takes as long for an unknown email as for a wrong password | `LoginApiUserAction` |
 
@@ -57,7 +59,7 @@ Rotating `APP_KEY` ends every API token, unless the old key stays in `APP_PREVIO
 
 ## Actions
 
-`RegisterUserAction`, `UpdateProfileAction`, `ResetPasswordAction`, `ChangePasswordAction`, `VerifyEmailAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `DeleteExpiredApiTokensAction`, `RecordApiTokenUseAction`.
+`RegisterUserAction`, `UpdateProfileAction`, `ResetPasswordAction`, `ChangePasswordAction`, `VerifyEmailAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `MakeApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `DeleteExpiredApiTokensAction`, `RecordApiTokenUseAction`.
 
 ## Queries
 

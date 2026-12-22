@@ -38,7 +38,9 @@ pub async fn edit(actor: Actor, role: Role) -> laravel::Result<Page> {
 pub async fn update(actor: Actor, role: Role, Valid(input): Valid<UpdateRolePermissions>) -> laravel::Result<Redirect> {
     actor.user().authorize(RolePolicy::assign_permissions, ()).await?;
 
-    SyncRolePermissionsAction.handle(&role, &input.permissions).await?;
+    SyncRolePermissionsAction
+        .handle(&actor, &role, &input.permissions)
+        .await?;
 
     inertia::flash("toast", Toast::success("Role permissions saved."))?;
     Ok(Redirect::back())

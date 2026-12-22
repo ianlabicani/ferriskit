@@ -100,10 +100,15 @@ async fn run(case: &[Operation]) -> laravel::Result<()> {
     let assigner = Role::factory().create().await?;
     assigner
         .permissions()
-        .attach([&Permission::query()
-            .filter(Permission::name.eq(SystemPermission::AssignPermissions.name()))
-            .first_or_fail()
-            .await?])
+        .attach(
+            &Permission::query()
+                .filter(Permission::name.is_in([
+                    SystemPermission::AssignPermissions.name(),
+                    SystemPermission::AssignRoles.name(),
+                ]))
+                .get()
+                .await?,
+        )
         .await?;
     let operator = User::factory().create().await?;
     operator.roles().attach([&assigner]).await?;

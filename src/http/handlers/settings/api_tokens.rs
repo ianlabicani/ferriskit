@@ -6,9 +6,8 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use crate::features::access_control::Actor;
-use crate::features::accounts::{ApiTokenListQuery, CreateApiTokenAction, RevokeApiTokenAction, UserPolicy};
+use crate::features::accounts::{ApiTokenListQuery, MakeApiTokenAction, RevokeApiTokenAction, UserPolicy};
 use crate::http::props::{ApiTokenIndexProps, ApiTokenRow, NewApiToken, PaginationProps, Toast};
-use crate::mail::{SecurityChange, tell};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -34,10 +33,7 @@ pub async fn index(actor: Actor) -> laravel::Result<Page> {
 pub async fn store(actor: Actor, Valid(input): Valid<StoreApiToken>) -> laravel::Result<Redirect> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
-    let token = CreateApiTokenAction.handle(actor.user(), &input.name).await?;
-    // A login over the API makes one too, but an email for each would soon go unread.
-    let name = token.name.clone();
-    tell(actor.user(), SecurityChange::ApiTokenCreated { name }).await?;
+    let token = MakeApiTokenAction.handle(&actor, &input.name).await?;
 
     inertia::flash(
         "newApiToken",

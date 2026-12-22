@@ -357,17 +357,17 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 **From the security review (2026-12-22).**
 
 - **Turning two-factor on asks for the password in its form,** though the page was already confirmed. Signing out other browsers needs the password's text: the framework's only way is `Auth::update_password`, which stores a new hash of the same password (`authentication.md`, "Logging out other devices"). Deleting session rows would tie it to one session driver and miss "remember me" cookies.
-- **Fifty codes a day, on top of five a minute.** Someone with the password can use them up, but the owner still has recovery codes and passkeys, and a new password ends it.
+- **Fifty codes a day, on top of five a minute.** Someone with the password can use them up, but the owner still has recovery codes and passkeys, and a password reset gives them back.
 - **API tokens and app approvals sit behind the password page.** Someone who signs in while connecting an app types the password twice; counting a login as a confirmation would leave a fresh session open to whoever sits down next.
 - **Turning two-factor on removes passkeys too** (the user's decision), against the first choice to keep them. Someone with only the password could have added one, and it asks for no code. Owners add theirs again.
 - **A token cannot make another over the API** (the user's decision). `POST /api/v1/tokens` let a stolen token renew itself for good. A client logs in; a script's token is made on the site.
 - **Resetting a password and ending what the old one let in are one transaction.** They were listeners of the framework's `PasswordReset`, whose errors are only logged, so a reset could look finished while tokens lived on. If it fails now, the password is unchanged and the user sees an error.
-- **Owners are emailed about security changes** (the user's decision), one email with one line for each kind. An API login is left out, because an email for every login would soon go unread. The old address of a changed email is asked to reply, so `MAIL_FROM_ADDRESS` must be one somebody reads.
+- **Owners are emailed about security changes** (the user's decision), one email with one line for each kind. An API login is left out, because an email for every login would soon go unread. The old address of a changed email is asked to reply, so `MAIL_FROM_ADDRESS` must be one somebody reads. So is an owner told that two-factor was turned on, because a reset would then ask for the intruder's code.
 - **The framework's password and verification writes are called by Actions,** which lock the user and look again first. A request begun before a reset could otherwise put the old password back, and an old link could verify a new address. A request that lost that race gets a 401 or 403, not an explanation, because only an intruder or an unlucky double submit sees it.
 - **Ending a reset link names the framework's cache key,** because `Passwords` has no call for it. A test fails if an upgrade changes the key.
 - **One lock for every change to who may do what:** the super-admin role's row, which removing a super admin already took. Such changes are rare, and one lock cannot deadlock as several could.
 - **Sessions are encrypted in code, not by a setting,** so no server can be left without it.
-- **Trusted proxies are named in `TRUSTED_PROXIES`.** Trusting any would let a visitor invent an address for every guess. Laravel Cloud's own is trusted by the framework.
+- **Trusted proxies are named in `TRUSTED_PROXIES`.** Trusting any would let a visitor invent an address for every guess, so `*` and `/0` stop the app from starting. Laravel Cloud's own is trusted by the framework.
 - **App registrations nobody approved go after a week.** Approved ones stay after a disconnect, because assistants remember their id and would be refused.
 
 ## Passkeys (2026-12-22)

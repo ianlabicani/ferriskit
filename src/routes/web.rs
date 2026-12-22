@@ -1,6 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail};
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
+use laravel::rate_limit::Limit;
 
 use super::on;
 use crate::config::domains::Domains;
@@ -59,14 +60,15 @@ fn app_routes(route: &mut Router) {
         route
             .post("/register", registrations::store)
             .middleware(Throttle::per_minute(5).bucket("register"));
-
-        route.get("/forgot-password", password_resets::create);
-        route
-            .post("/forgot-password", password_resets::store)
-            .middleware(Throttle::per_minute(5).bucket("password-reset"));
-        route.get("/reset-password/{token}", password_resets::edit);
-        route.post("/reset-password", password_resets::update);
     });
+
+    // Open to signed-in users too, whom the email about a security change sends here.
+    route.get("/forgot-password", password_resets::create);
+    route
+        .post("/forgot-password", password_resets::store)
+        .middleware(Throttle::per_minute(5).bucket("password-reset"));
+    route.get("/reset-password/{token}", password_resets::edit);
+    route.post("/reset-password", password_resets::update);
 
     route.middleware(Authenticate).group(|route| {
         route.delete("/logout", sessions::destroy);
@@ -121,7 +123,12 @@ fn app_routes(route: &mut Router) {
                 route.get("/password", password::edit);
                 route
                     .put("/password", password::update)
-                    .middleware(Throttle::per_minute(6).bucket("password-update"));
+                    // By the hour too, because each change ends the owner's unused reset link.
+                    .middleware(
+                        Throttle::per_minute(6)
+                            .and(Limit::per_hour(10))
+                            .bucket("password-update"),
+                    );
 
                 route.middleware(require_password_confirmation).group(|route| {
                     route.get("/two-factor", two_factor::edit);

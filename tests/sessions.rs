@@ -179,3 +179,16 @@ async fn visitors_behind_a_trusted_proxy_are_limited_apart(app: Application) {
 async fn a_visitor_cannot_name_their_own_address(app: Application) {
     sixth_login_from_another_visitor(&app).await.assert_status(429);
 }
+
+/// Trusting everyone would let a visitor name a new address for every guess.
+#[test]
+fn trusting_every_address_stops_the_app_from_starting() {
+    for everyone in ["*", "0.0.0.0/0", "10.0.0.1, ::/0"] {
+        let started = std::panic::catch_unwind(|| {
+            app::testing::configure()
+                .with_envs([("TRUSTED_PROXIES", everyone)])
+                .create()
+        });
+        assert!(started.is_err(), "{everyone}");
+    }
+}

@@ -35,7 +35,7 @@ The second step of signing in, for users who turn it on. Code in `src/features/t
 | A challenge ends when the password changes, so whoever knew the old one cannot finish with it | `ProvenPassword`, checked under a lock by `PassTwoFactorChallengeAction` |
 | An account's codes may be tried five times a minute, from the site and the API together, however often the password is proven | `PassTwoFactorChallengeAction` counts, so no caller can forget to |
 | Recovery codes, too long to guess, are limited only by address, so nobody can use up the owner's tries | the `login` and `api-login` throttles on the routes |
-| An account's codes may be tried fifty times a day, right ones included; after that only a recovery code or a passkey gets in (`TooManyCodes`) | `PassTwoFactorChallengeAction` |
+| An account's codes may be tried fifty times a day, right ones included; after that only a recovery code or a passkey gets in (`TooManyCodes`). A password reset gives them back | `PassTwoFactorChallengeAction`; `RestoreCodeTriesAction`, from the listeners of `PasswordNoLongerEnough` |
 | Turning it on ends what the password alone had let in: other browsers, API tokens, connected apps, and passkeys, which the password alone could add. All of it or nothing | `ConfirmTwoFactorAction`: the listeners of `PasswordNoLongerEnough`, then the same password set again, which signs the others out |
 | An API challenge is completed once | `CompleteApiLoginAction` |
 | Setting up again never replaces an authenticator that is on (`AlreadyOn`) | `StartTwoFactorAction` |
@@ -47,7 +47,7 @@ A user who loses both the phone and the recovery codes is locked out: someone wi
 
 ## Actions
 
-`StartTwoFactorAction`, `ConfirmTwoFactorAction`, `RegenerateRecoveryCodesAction`, `TurnOffTwoFactorAction`, `PassTwoFactorChallengeAction`.
+`StartTwoFactorAction`, `ConfirmTwoFactorAction`, `RegenerateRecoveryCodesAction`, `TurnOffTwoFactorAction`, `PassTwoFactorChallengeAction`, `RestoreCodeTriesAction`.
 
 ## Queries
 

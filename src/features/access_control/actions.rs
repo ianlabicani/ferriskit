@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use laravel::auth::Authorizable;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -7,6 +8,7 @@ use laravel::str::Uuid;
 use super::actor::Actor;
 use super::errors::AccessControlError;
 use super::models::{Permission, Role, bootstrapping, ensure_super_admin_remains_without, lock_grants};
+use super::policies::RolePolicy;
 use super::system::{SUPER_ADMIN, SystemPermission};
 use crate::models::User;
 
@@ -98,7 +100,11 @@ pub struct DeleteRoleAction;
 impl DeleteRoleAction {
     pub async fn handle(&self, role: Role) -> laravel::Result<()> {
         let (id, name) = (role.id, role.name.clone());
-        db::transaction(async |_| role.delete().await).await?;
+        db::transaction(async |_| {
+            lock_grants().await?;
+            role.delete().await
+        })
+        .await?;
         tracing::info!(role.id = %id, role.name = name, "Role deleted");
         Ok(())
     }
@@ -133,19 +139,25 @@ pub struct DeletePermissionAction;
 impl DeletePermissionAction {
     pub async fn handle(&self, permission: Permission) -> laravel::Result<()> {
         let (id, name) = (permission.id, permission.name.clone());
-        db::transaction(async |_| permission.delete().await).await?;
+        db::transaction(async |_| {
+            lock_grants().await?;
+            permission.delete().await
+        })
+        .await?;
         tracing::info!(permission.id = %id, permission.name = name, "Permission deleted");
         Ok(())
     }
 }
 
-/// Grants `role` exactly `permissions`.
+/// Grants `role` exactly `permissions`. A 403 when the actor may not assign permissions, asked again here
+/// because they may have lost that since the handler asked.
 pub struct SyncRolePermissionsAction;
 
 impl SyncRolePermissionsAction {
-    pub async fn handle(&self, role: &Role, permissions: &[Uuid]) -> laravel::Result<()> {
+    pub async fn handle(&self, actor: &Actor, role: &Role, permissions: &[Uuid]) -> laravel::Result<()> {
         db::transaction(async |_| {
             lock_grants().await?;
+            actor.user().authorize(RolePolicy::assign_permissions, ()).await?;
             let mut granted = permissions.to_vec();
             if role.is_protected {
                 // A protected role keeps every protected permission, whatever the caller sends.
@@ -172,6 +184,7 @@ impl SyncUserRolesAction {
         db::transaction(async |_| {
             // Before anything is read, so an actor losing a role right now cannot still hand it on.
             lock_grants().await?;
+            actor.user().authorize(RolePolicy::assign_to_users, ()).await?;
             let current: BTreeSet<Uuid> = user.roles().get().await?.iter().map(|role| role.id).collect();
             let requested: BTreeSet<Uuid> = roles.iter().copied().collect();
             let changed: Vec<Uuid> = current.symmetric_difference(&requested).copied().collect();
