@@ -2,6 +2,7 @@ use laravel::inertia::{self, IntoProps, Props};
 use laravel::prelude::*;
 
 use crate::features::access_control::{PermissionPolicy, RolePolicy};
+use crate::flags::flags_for;
 use crate::http::props::{AuthProps, AuthUser, NavigationAbilities, SharedProps};
 use crate::models::User;
 
@@ -24,6 +25,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                     view_users: request.can(RolePolicy::assign_to_users, ()).await?,
                 },
             },
+            flags: flags_for(&user).await?,
         };
 
         Ok(props.into_props()?)

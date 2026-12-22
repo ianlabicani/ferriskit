@@ -11,6 +11,11 @@ const MAX_FAILURES: usize = 20;
 /// Run every check CI runs and print one JSON line per tool.
 #[command("check")]
 pub async fn check(console: &mut Console) -> laravel::Result<u8> {
+    Ok(u8::from(!every_check_passes(console).await))
+}
+
+/// Runs every check, printing a JSON line for each, and says whether all of them passed.
+pub async fn every_check_passes(console: &mut Console) -> bool {
     let env_keys = env_file_keys();
     let test_command: &[&str] = if nextest_installed().await {
         &["cargo", "nextest", "run", "--no-fail-fast"]
@@ -64,7 +69,7 @@ pub async fn check(console: &mut Console) -> laravel::Result<u8> {
     let result = if failed.is_empty() { "passed" } else { "failed" };
     console.line(json!({ "tool": "check", "result": result, "failed": failed }).to_string());
 
-    Ok(u8::from(!failed.is_empty()))
+    failed.is_empty()
 }
 
 type Summarize = fn(&ProcessResult) -> Vec<String>;
@@ -90,7 +95,8 @@ async fn nextest_installed() -> bool {
     }
 }
 
-fn env_file_keys() -> Vec<String> {
+/// The variables the app loaded from `.env`, which child processes must not inherit.
+pub fn env_file_keys() -> Vec<String> {
     std::fs::read_to_string(laravel::config().app.base_path.join(".env"))
         .map(|contents| parse_env_keys(&contents))
         .unwrap_or_default()

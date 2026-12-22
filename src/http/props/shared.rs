@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use laravel::str::Uuid;
 use serde::Serialize;
 use ts_rs::TS;
@@ -10,6 +12,8 @@ pub struct SharedProps {
     pub name: String,
     pub status: Option<String>,
     pub auth: AuthProps,
+    /// Whether each flag is on for the visitor, by name. A map, because flags come and go.
+    pub flags: BTreeMap<String, bool>,
 }
 
 #[derive(Serialize, TS)]

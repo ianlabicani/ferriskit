@@ -17,6 +17,14 @@ For each handler: guest (redirect to login), forbidden (403 for a user without t
 
 Each page has one `insta::assert_json_snapshot!(page.page().props, { ".…id" => "[id]" })` test that redacts ids. A diff in a snapshot is a change in what the browser receives: read it before accepting it. Pending `.snap.new` files are git-ignored.
 
+## Leave `.env`'s database alone
+
+An app built with `app::testing::configure()` runs in a rolled-back copy of the database. `environment()` is for the rare test that needs real commits, and has no database until the test passes its own name to `app::testing::on_database`.
+
+## Assert on processes by pattern
+
+`process::fake()`'s `assert_ran` and `assert_not_ran` compare whole command lines, so a `*` in them matches nothing and `assert_not_ran` always passes. Use the `MatchingAssertions` in `tests/workflow/support.rs` for patterns.
+
 ## Show it failing first
 
 Before a behaviour change, show its test failing (remove the route or the rule, run, restore). An architecture check is proven on fixtures in `tests/architecture/fixtures/` and broken once on purpose in the real source.

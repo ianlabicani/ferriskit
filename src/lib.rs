@@ -4,6 +4,7 @@ mod console;
 pub mod errors;
 pub mod events;
 pub mod features;
+pub mod flags;
 pub mod http;
 pub mod listeners;
 pub mod models;

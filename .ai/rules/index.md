@@ -4,6 +4,8 @@ Before planning or editing, find the rows whose globs match the file's path and 
 
 | Applies to | Rule file |
 | --- | --- |
+| `**` | `.ai/rules/branches.md` |
+| `src/flags.rs`, `tests/flags.rs` | `.ai/rules/flags.md` |
 | `src/features/*/actions.rs`, `src/features/*/queries.rs` | `.ai/rules/actions.md` |
 | `tests/**`, `.ai/**` | `.ai/rules/enforcement.md` |
 | `src/http/props/**`, `src/http/handlers/**`, `src/http/middleware/handle_inertia_requests.rs` | `.ai/rules/props.md` |

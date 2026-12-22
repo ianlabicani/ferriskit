@@ -79,7 +79,7 @@ One crate (the app) organized by feature modules. Whether to split features into
 ```text
 src/
 ├── app.rs                     Laravel Rust app configuration
-├── console/                   commands (check, later ship, review, doctor, make:*)
+├── console/                   commands (check, ship, review, doctor, flag, later make:*)
 ├── features/
 │   └── access_control/        one module per feature
 │       ├── mod.rs             the feature's public surface
@@ -153,10 +153,12 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 | `check` | The one command for every check: `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo nextest run` (or `cargo test`; the architecture checks run here), frontend types, lint, and unit tests (`npm test`); generated files are checked by `tests/generated.rs`. Compact output (section 5). **M0**, frontend tests **M1** |
 | `types:generate` | Write `resources/js/types/generated.ts` from the props structs. **M1** |
 | `routes:generate` | Write `resources/js/routes/{module}.ts` from the app's route table, removing stale generated files. **M1** |
-| `ship` | Rebase onto the trunk; run `check`; push only when green; then review. Warn above `batch_lines` changed lines and when the oldest commit is older than `max_age_hours`. Run child processes without the variables the app loaded from `.env` |
-| `review <from>..<to> [--publish]` | Review a range in a fresh read-only agent session (standards, spec); file findings as one GitHub issue labelled `review`; set a `ferriskit/review` commit status. Refuse a range whose start is not an ancestor of its end |
-| `check:weakened <range>` | Refuse a range that deletes, thins, or skips a check listed in `.ai/rules/enforcement.md` without a `Weakens-check: <Name> <reason>` trailer |
-| `doctor [--fix]` | Trunk is GitHub's default branch, `review` label exists, no leftover branches; warn about stale `review` issues |
+| `ship` | Rebase onto the trunk; run `check`; push only when green; then review. Warn above `batch_lines` changed lines and when the oldest commit is older than `max_age_hours`. Run child processes without the variables the app loaded from `.env`. `--review=now\|ci\|later` picks who reviews; `--pr`, or `WORKFLOW_REQUIRE_APPROVAL`, opens a pull request instead. **M5** |
+| `review [<from>..<to>] [--pr=] [--issue=] [--publish]` | Review a range in two fresh read-only agent sessions (standards, spec), falling back to the second runner; file findings as one GitHub issue labelled `review`, or a pull request comment; set a `ferriskit/review` commit status. Refuse a range whose start is not an ancestor of its end. **M5** |
+| `review:audit [commit] [--grace=45]` | Fail for a trunk commit with no `ferriskit/review` status. **M5** |
+| `check:weakened <range>` | Refuse a range that deletes, thins, or skips a check listed in `.ai/rules/enforcement.md` without a `Weakens-check: <name> <reason>` trailer. **M5** |
+| `doctor [--fix] [--force]` | A review runner is installed; the trunk is GitHub's default branch and a ruleset protects it; the `review` label exists; warn about stale `review` issues, an unreviewed trunk, a missing deploy hook, and old flags. Changes GitHub only after asking. **M5** |
+| `flag <name> on\|off [--user=]` | Switch a flag for everyone, those not checked yet included, or for one user. **M5** |
 | `make:feature {Name}`, `make:action`, `make:query` | Scaffold the canonical shape, compiling and tested |
 
 **Architecture checks** (mapping from PHP's `ArchitectureTest.php`, `UseCaseConventionsTest.php`, `enforcement.md`):
@@ -181,11 +183,11 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 | Controllers authorize first (`RouteAuthorizationTest`) | `syn` check: authorize before the one Action or Query a handler calls (**M3**) |
 | Domain exceptions render as validation errors | `syn` check: every `DomainError` is registered with `domain_error::<T>` (**M3**) |
 | Feature-named test and handler folders | Check |
-| Flags | Port onto Laravel Rust feature flags |
+| Flags | `syn` check: declared in `src/flags.rs`, named for its function, off until released, named by a test (**M5**) |
 | Frontend: shadcn/ui primitives only, file length limits, save button disabled until dirty | Port from PHP |
-| A weakened, skipped, or removed check is caught | `check:weakened` |
+| A weakened, skipped, or removed check is caught | `check:weakened` (**M5**) |
 
-**Config:** `workflow.trunk` (default `main`), `review.{model,effort,timeout}` (`sonnet`, `low`, 1800 s), `ship.{batch_lines: 400, max_age_hours: 24, review_issue_days: 2}`, `architecture.*` allowlists, each entry with a reason. Lives in `src/config/` when the first command needs it.
+**Config:** `src/config/workflow.rs` (the trunk, shipping, and the review's runners, models, and efforts) and `src/config/flags.rs`, each field with its environment variable and default. A check's allowlist sits beside the check, each entry with a reason.
 
 ## 5. Agent experience requirements
 
@@ -277,7 +279,7 @@ Ask, do not assume (made decisions are in decisions.md):
 
 ## 11. Working rules for this repository
 
-- Trunk-based: work on `main` in small increments, each with its test; until `ship` exists, run `laravel check` before every push, and push only when the user asks.
+- Trunk-based: work on `main` in small increments, each with its test; `laravel ship` pushes, and only when the user asks.
 - For a behaviour change or a bug fix, show a regression test failing without the change first.
 - Never weaken, skip, or work around a check; a change to a check says why in its commit message.
 - Read the installed Laravel Rust docs for every API you use.

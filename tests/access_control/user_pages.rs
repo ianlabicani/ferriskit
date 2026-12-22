@@ -160,6 +160,7 @@ async fn the_users_page_props(app: Application) -> laravel::Result<()> {
 
     let page = app.get(USERS).acting_as(&root).await.assert_inertia();
     insta::assert_json_snapshot!(page.page().props, {
+        ".flags" => "[flags]",
         ".auth.user.id" => "[id]",
         ".users[].id" => "[id]",
         ".users[].roleIds[]" => "[id]",

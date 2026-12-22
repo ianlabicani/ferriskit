@@ -153,6 +153,7 @@ async fn the_permissions_page_props(app: Application) -> laravel::Result<()> {
 
     let page = app.get(PERMISSIONS).acting_as(&root).await.assert_inertia();
     insta::assert_json_snapshot!(page.page().props, {
+        ".flags" => "[flags]",
         ".auth.user.id" => "[id]",
         ".permissions[].id" => "[id]",
     });

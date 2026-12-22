@@ -86,6 +86,7 @@ async fn the_mailbox_page_props(app: Application) -> laravel::Result<()> {
 
     let page = app.get(MAILBOX).await.assert_inertia();
     insta::assert_json_snapshot!(page.page().props, {
+        ".flags" => "[flags]",
         ".messages[].id" => "[id]",
         ".messages[].sentAt" => "[time]",
     });
@@ -104,6 +105,7 @@ async fn the_mailbox_message_props(app: Application) -> laravel::Result<()> {
 
     let page = app.get(format!("{MAILBOX}/{}", message.id)).await.assert_inertia();
     insta::assert_json_snapshot!(page.page().props, {
+        ".flags" => "[flags]",
         ".message.id" => "[id]",
         ".message.sentAt" => "[time]",
     });

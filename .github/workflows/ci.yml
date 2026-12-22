@@ -32,11 +32,15 @@ jobs:
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
-            # Override .cargo/config.toml's shared local build-dir for rust-cache...
+            # Where rust-cache looks, whatever build-dir a local Cargo config sets...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
         steps:
             - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+                  # The full history, so check:weakened can compare the push with what was there before...
+                  fetch-depth: 0
 
             - uses: dtolnay/rust-toolchain@stable
               with:
@@ -55,6 +59,67 @@ jobs:
             - uses: taiki-e/install-action@nextest
 
             - name: Test
+              run: cargo nextest run --no-fail-fast
+
+            # A new branch has no "before" to compare with...
+            - name: Refuse weakened checks
+              if: >-
+                  github.event_name == 'pull_request' ||
+                  (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000')
+              env:
+                  APP_ENV: testing
+                  FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
+                  TO: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: cargo run -q -- check:weakened "${FROM}..${TO}"
+
+    # The suite again with every flag on, so work merged behind a flag is tested on as well as off.
+    flags-on:
+        name: Flags on
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: laravel
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
+            FLAGS_ALL_ON: 'true'
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Look for flags
+              id: flags
+              run: |
+                  if grep '^#\[flag' src/flags.rs | grep -qv 'name = "released"'; then
+                    echo "present=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "::notice::src/flags.rs has no flags, so there is nothing to test switched on."
+                  fi
+
+            - uses: dtolnay/rust-toolchain@stable
+              if: steps.flags.outputs.present == 'true'
+
+            - uses: Swatinem/rust-cache@v2
+              if: steps.flags.outputs.present == 'true'
+
+            - uses: taiki-e/install-action@nextest
+              if: steps.flags.outputs.present == 'true'
+
+            - name: Test with every flag on
+              if: steps.flags.outputs.present == 'true'
               run: cargo nextest run --no-fail-fast
 
     frontend:
@@ -82,3 +147,24 @@ jobs:
 
             - name: Build assets
               run: npm run build
+
+    # Turn off push to deploy on the host, so a push reaches production only after every check passed
+    # on that exact commit. Without the secret this job deploys nothing.
+    deploy:
+        name: Deploy
+        needs: [rust, flags-on, frontend]
+        if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', vars.WORKFLOW_TRUNK || 'main')
+        runs-on: ubuntu-latest
+        env:
+            DEPLOY_HOOK: ${{ secrets.LARAVEL_CLOUD_DEPLOY_HOOK }}
+        steps:
+            - name: Deploy the tested commit
+              if: env.DEPLOY_HOOK != ''
+              run: |
+                  separator='?'
+                  case "$DEPLOY_HOOK" in *\?*) separator='&' ;; esac
+                  curl --fail-with-body --silent --show-error -X POST "${DEPLOY_HOOK}${separator}commit_hash=${GITHUB_SHA}"
+
+            - name: No deploy hook
+              if: env.DEPLOY_HOOK == ''
+              run: echo "::notice::LARAVEL_CLOUD_DEPLOY_HOOK is not set, so nothing was deployed."

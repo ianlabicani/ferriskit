@@ -123,6 +123,7 @@ async fn the_role_permissions_page_props(app: Application) -> laravel::Result<()
 
     let page = app.get(url(&super_admin)).acting_as(&root).await.assert_inertia();
     insta::assert_json_snapshot!(page.page().props, {
+        ".flags" => "[flags]",
         ".auth.user.id" => "[id]",
         ".role.id" => "[id]",
         ".permissionIds[]" => "[id]",

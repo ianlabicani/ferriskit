@@ -47,6 +47,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 - `grilling` — Stress-test a plan, decision, or idea a round of questions at a time (FerrisKit).
+- `review-diff` — Review a range of commits on two axes, the rules and the spec (FerrisKit).
 - `verify-app` — Start the app, sign in as the seeded admin in the browser pane, and walk the pages a change touches (FerrisKit).
 
 # FerrisKit
@@ -70,7 +71,9 @@ Before planning or editing a file, read the rule files `.ai/rules/index.md` maps
 
 ## Workflow
 
-- Trunk-based: small commits on `main`, each with its test. Push only when the user asks.
+- Trunk-based: small commits on `main`, each with its test. Push only when the user asks, with `laravel ship`: it rebases, runs every check, pushes, and reviews (`.ai/rules/branches.md`).
+- Work that is not ready for users goes behind a flag (`.ai/rules/flags.md`).
+- `laravel doctor` checks the GitHub settings and tools this relies on.
 - For a behaviour change or bug fix, show a test failing without the change first.
 - Read the installed Laravel Rust docs for every API you use (`writing-laravel-rust-apps`); cite the doc when a decision depends on it.
 - Keep `docs/spec.md` and `docs/decisions.md` current in the same change.
@@ -78,6 +81,7 @@ Before planning or editing a file, read the rule files `.ai/rules/index.md` maps
 ## Skills by situation
 
 - Stress-testing a plan or decision: `grilling`.
+- Reviewing commits: `review-diff`.
 - After changing a page, a handler, or shared props: `verify-app`.
 - Everything else: the Laravel Rust skills listed above. More FerrisKit skills are ported in later milestones.
 

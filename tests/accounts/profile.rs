@@ -210,6 +210,7 @@ async fn the_profile_page_props(app: Application) -> laravel::Result<()> {
 
     let page = app.get(PROFILE).acting_as(&user).await.assert_inertia();
     insta::assert_json_snapshot!(page.page().props, {
+        ".flags" => "[flags]",
         ".auth.user.id" => "[id]",
     });
     Ok(())

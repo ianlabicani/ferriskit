@@ -19,6 +19,7 @@ expression: page.page().props
       "viewUsers": false
     }
   },
+  "flags": "[flags]",
   "head": [
     "<title data-inertia=\"title\">Laravel</title>"
   ],

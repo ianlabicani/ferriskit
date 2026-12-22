@@ -291,3 +291,12 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 - **The design checks read the syntax tree** (`scripts/frontend-rules.mjs`, with the `typescript` package the app already has), where ShipKit's match text. So a comment or an attribute in another order cannot fool them.
 - **Profile's Save now disables after saving** (`setDefaultsOnSuccess`), which settles an item left open in the M4 report.
 - **Walked in the browser** on a separate database: the login error and its focus, the 404 page, Profile and role dialogs with unsaved changes, role permissions, and the light theme. The pane asks for reduced motion, so the theme's reveal animation was not seen running.
+
+**The workflow commands** (`ship`, `review`, `review:audit`, `check:weakened`, `doctor`) and **flags** are ported. Every git, GitHub, and agent call goes through `laravel::process`, so `tests/workflow/` fakes them all. What differs from ShipKit:
+
+- **The review is always two sessions**, one per axis, on Claude Code as on Codex, instead of one Claude session that starts sub-agents. Both runners then take the same prompt and give the same answer, and the sessions need no tool beyond reading files.
+- **`check:weakened` protects what `enforcement.md` names**, files, folders, and test functions, where ShipKit's looks for test class names.
+- **A flag needs a second value.** Laravel Rust, like Pennant, changes only the values it already stored, so a user checked later would miss a flag switched on for everyone. `released` holds those names, and each flag asks it.
+- **Left out:** ShipKit's `approval_bypass_actors`, and its commands that install agent files, which FerrisKit commits.
+
+**A test without `refresh_database` now has no database.** While writing the flag tests, `environment()` turned out to connect to the database in `.env`. The inserts failed on an old column type, so nothing was written, but on a current database they would have succeeded. `environment()` now names a database that does not exist until the test calls `on_database`.

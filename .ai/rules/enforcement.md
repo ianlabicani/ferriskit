@@ -6,7 +6,7 @@ paths:
 
 # Enforcement
 
-Each rule an agent could break is paired with the check that fails when it is broken. `laravel check` runs them all. Never delete, weaken, or skip a check to get a change through; a change to a check says why in its commit message (and, from M5, carries a `Weakens-check: <name> <reason>` trailer that `check:weakened` verifies).
+Each rule an agent could break is paired with the check that fails when it is broken. `laravel check` runs them all. Never delete, weaken, or skip a check to get a change through; a commit that weakens one says why in a `Weakens-check: <file or test name> <reason>` trailer. `laravel check:weakened <from>..<to>`, run by `ship` and by CI, refuses it otherwise. It protects every file, folder, and test function named in this table, as the table stood before the change.
 
 | Rule | Check |
 | --- | --- |
@@ -41,4 +41,8 @@ Each rule an agent could break is paired with the check that fails when it is br
 | A feature's rule file names every Action, Query, and error variant | `feature_rule_files_are_complete`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | Every response carries the browser security headers; production adds HSTS and a strong password rule | `tests/production.rs` |
 | No lazy-loaded relationship (an N+1 query) | The framework: relationships load only through `with` (`docs/model-relationships.md`) |
+| A check is not deleted, thinned, or skipped without a reason | `check:weakened`, proven in `tests/workflow/weakened.rs` |
+| Nothing red, uncommitted, or conflicting is pushed; every push is reviewed | `laravel ship`, proven in `tests/workflow/ship.rs` and `tests/workflow/review.rs` |
+| A flag starts off, is named for its function, and is tested | `flags_start_off_and_are_tested` in `tests/architecture/main.rs`, proven in `tests/architecture/flags.rs`; the switching itself in `tests/flags.rs` |
+| A test without `refresh_database` never reaches the database in `.env` | `a_test_without_its_own_database_reaches_none` in `tests/production.rs` |
 | Other secrets and rules kept to their places | Review only until the remaining checks in `docs/spec.md` section 4.9 land |
