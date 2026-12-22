@@ -1,0 +1,32 @@
+---
+source: tests/two_factor/settings_page.rs
+expression: page.props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": {
+      "id": "[id]",
+      "name": "[name]",
+      "email": "ada@example.com",
+      "emailVerified": true
+    },
+    "can": {
+      "viewRoles": false,
+      "viewPermissions": false,
+      "viewUsers": false
+    }
+  },
+  "flags": {},
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "enabled": false,
+  "recoveryCodesLeft": 0,
+  "setup": {
+    "qrCode": "[svg]",
+    "key": "[key]"
+  }
+}

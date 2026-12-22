@@ -4,10 +4,10 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 
-use crate::http::handlers::dashboard;
 use crate::http::login_limit::LoginLimit;
+use crate::http::sign_in::sign_in;
 use crate::models::User;
 
 #[laravel::input]
@@ -27,20 +27,16 @@ pub async fn create() -> Page {
     inertia::render("Auth/Login", ())
 }
 
-pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
     let limit = LoginLimit::check(&login.email, login.request()).await?;
 
-    if let Err(error) = auth
-        .attempt(&login.email, &login.password)
-        .remember(login.remember)
-        .await
-    {
+    let Some(user) = auth.validate(&login.email, &login.password).await? else {
         limit.hit().await?;
-        return Err(error);
-    }
+        invalid!(email => "These credentials do not match our records.");
+    };
     limit.clear().await?;
 
-    Ok(Redirect::intended(dashboard::show, ()))
+    sign_in(&auth, &session, &user, login.remember).await
 }
 
 pub async fn destroy(auth: Auth<User>, inertia: Inertia) -> laravel::Result<Redirect> {

@@ -57,7 +57,7 @@ Sources: framework source <https://github.com/laravel/rust-framework> and its `d
 
 - Present: session login with throttling, remember me, logout, password change and reset, email verification, policies (`#[policy]`), social login.
 - API tokens: only a documented `RequestGuard` pattern. Only the application can register guards (`with_auth`).
-- **Absent:** two-factor, passkeys (section 8).
+- **Absent upstream:** two-factor (built here: `.ai/rules/features/two-factor.md`), passkeys (section 8).
 
 **Console, testing, agents**
 
@@ -244,13 +244,17 @@ Built in M2: `src/features/access_control/`, rule file `.ai/rules/features/acces
 
 A user's own account, on what Laravel Rust provides: open registration (`RegisterUserAction`), password reset (`Passwords<User>`), required email verification (`EmailVerification<User>`, `RequireVerifiedEmail` on the dashboard and every settings page but the profile), and two settings pages, Profile (`UpdateProfileAction`, `DeleteAccountAction`, `UserPolicy`) and Password (`Auth::update_password`). Sensitive forms ask for the current password. Code in `src/features/accounts/`, rule file `.ai/rules/features/accounts.md`, tests in `tests/accounts/`. `registrations::store` is the handler check's one guest entry.
 
+### Two-factor (built 2026-12-22)
+
+Codes from an authenticator app after the password, on the site and the API, with recovery codes, a setup page (`/settings/two-factor`), and a password confirmation before it. Code in `src/features/two_factor/`, rule file `.ai/rules/features/two-factor.md`, tests in `tests/two_factor/`.
+
 ## 8. Out of scope now, and what to watch upstream
 
 | Piece | Upstream status on 2026-12-22 |
 | --- | --- |
 | Passkeys | laravel/rust-framework#409 closed unmerged |
 | MCP server | Open PR #1142. **Built here instead** (`.ai/rules/mcp.md`) |
-| Two-factor authentication | #269 closed unmerged |
+| Two-factor authentication | #269 closed unmerged. **Built here instead** (`.ai/rules/features/two-factor.md`) |
 | Personal access tokens | #268 closed unmerged. **Built here instead**, on 0.4.0's `RequestGuard` (`.ai/rules/api.md`) |
 | OAuth2 server | Nothing upstream. **Built here instead**, for the MCP tools only (`.ai/rules/features/connected-apps.md`) |
 | Social login | Present upstream; not a FerrisKit feature yet |
@@ -268,7 +272,7 @@ Each milestone ends with everything green under `check` and a short report: veri
 - **M4: auth screens** (done; report in decisions.md) on what Laravel Rust provides: registration (open), password reset, required email verification, and Profile and Password settings, with the current password on sensitive forms (decided 2026-12-09).
 - **M5: workflow.** `ship`, `review`, `check:weakened`, `doctor`, generators; remaining skills and rules; CI.
 
-**Checkpoint at Laravel Rust 1.0:** reassess section 8, replace the OAuth server if the framework ships one, then plan two-factor and passkeys.
+**Checkpoint at Laravel Rust 1.0:** reassess section 8, replace the OAuth server and two-factor if the framework ships its own, then plan passkeys.
 
 ## 10. Decisions the user owns
 

@@ -49,6 +49,16 @@ const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[
         "the password, checked first under the login limit, is the authorization",
     ),
     (
+        "src/http/handlers/two_factor_challenges.rs",
+        "store",
+        "the password proven before it, held in the session, and the code are the authorization",
+    ),
+    (
+        "src/http/handlers/api/v1/two_factor_challenges.rs",
+        "store",
+        "the challenge the right password earned and the code are the authorization",
+    ),
+    (
         "src/http/handlers/oauth/clients.rs",
         "store",
         "any app may register; it gains nothing until a user approves it, and the route is throttled",
@@ -72,6 +82,11 @@ const ALLOWED_SECRETS: &[(&str, &str, &str)] = &[
         "IssuedTokenResource",
         "token",
         "the answer to the request that created it",
+    ),
+    (
+        "LoginChallengeResource",
+        "challenge_token",
+        "the answer to the login that earned it, worth nothing without a code",
     ),
     (
         "AuthorizationServerResource",

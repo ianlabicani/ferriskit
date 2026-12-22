@@ -17,6 +17,10 @@ const SAFE_CASCADES: &[(&str, &str)] = &[
     ),
     ("create_api_tokens_table", "a token means nothing without its owner"),
     (
+        "create_authenticators_table",
+        "an authenticator means nothing without its owner",
+    ),
+    (
         "create_app_grants_table",
         "an approval means nothing without its user and its app",
     ),

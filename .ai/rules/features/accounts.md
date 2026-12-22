@@ -39,13 +39,14 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | An expired or revoked token signs nobody in | `ApiTokenByBearerQuery` |
 | A user sees and revokes only their own tokens; another's looks missing | `ApiTokenListQuery`, `RevokeApiTokenAction` |
 | A password reset revokes every token, because whoever knew the old password may have made one | `revoke_api_tokens` in `src/listeners/mod.rs`. Changing a known password keeps them |
+| A right password earns an account with two-factor on a challenge, not a token (`.ai/rules/features/two-factor.md`) | `LoginApiUserAction`, `CompleteApiLoginAction` |
 | An API login takes as long for an unknown email as for a wrong password | `LoginApiUserAction` |
 
 Rotating `APP_KEY` ends every API token, unless the old key stays in `APP_PREVIOUS_KEYS`. Anyone with the key can make a token, as they can already forge a session.
 
 ## Actions
 
-`RegisterUserAction`, `UpdateProfileAction`, `VerifyResetEmailAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `RecordApiTokenUseAction`.
+`RegisterUserAction`, `UpdateProfileAction`, `VerifyResetEmailAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `RecordApiTokenUseAction`.
 
 ## Queries
 

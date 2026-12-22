@@ -5,9 +5,11 @@ use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
 use laravel::{db, event};
 
+use super::api_login::ApiLoginChallenge;
 use super::models::ApiToken;
 use crate::config::api_tokens::ApiTokens;
 use crate::features::access_control::Actor;
+use crate::features::two_factor::{AuthenticatorQuery, PassTwoFactorChallengeAction, TwoFactorAnswer};
 use crate::models::User;
 
 /// A new account, unverified and holding no role. Anyone may register (`.ai/rules/features/accounts.md`).
@@ -84,7 +86,15 @@ impl CreateApiTokenAction {
     }
 }
 
-/// Issues a token to whoever proves the account's password, or `None` when it is wrong. The
+/// What the right password earns.
+pub enum ApiLogin {
+    Issued(ApiToken),
+    /// The account has two-factor on, so the client must send a code too.
+    Challenged(ApiLoginChallenge),
+}
+
+/// Issues a token to whoever proves the account's password, or a challenge when the account has
+/// two-factor on; `None` when the password is wrong. The
 /// framework's `Auth::validate` does this only on routes with a session.
 pub struct LoginApiUserAction;
 
@@ -94,7 +104,7 @@ impl LoginApiUserAction {
         email: &str,
         password: &Password,
         device_name: &str,
-    ) -> laravel::Result<Option<ApiToken>> {
+    ) -> laravel::Result<Option<ApiLogin>> {
         let user = User::first_where(User::email.eq(email)).await?;
         let proven = match &user {
             Some(user) => hash::check(password, &user.password).await,
@@ -105,13 +115,40 @@ impl LoginApiUserAction {
             }
         };
         match user {
-            Some(user) if proven => Ok(Some(CreateApiTokenAction.handle(&user, device_name).await?)),
+            Some(user) if proven => {
+                let authenticator = AuthenticatorQuery.handle(&user).await?;
+                Ok(Some(
+                    if authenticator.is_some_and(|authenticator| authenticator.is_on()) {
+                        ApiLogin::Challenged(ApiLoginChallenge::start(&user, device_name).await?)
+                    } else {
+                        ApiLogin::Issued(CreateApiTokenAction.handle(&user, device_name).await?)
+                    },
+                ))
+            }
             user => {
                 let login = email.to_string();
                 event::dispatch(LoginFailed { user, login }).await?;
                 Ok(None)
             }
         }
+    }
+}
+
+/// Issues the token a challenged login asked for, for the right code. `None` when the challenge ended
+/// or was already used.
+pub struct CompleteApiLoginAction;
+
+impl CompleteApiLoginAction {
+    pub async fn handle(&self, challenge: &str, answer: &TwoFactorAnswer) -> laravel::Result<Option<ApiToken>> {
+        let Some(asked) = ApiLoginChallenge::find(challenge).await? else {
+            return Ok(None);
+        };
+        let user = PassTwoFactorChallengeAction.handle(asked.user, answer).await?;
+        // Of two right answers sent at once, only the one that ends the challenge goes on.
+        if !ApiLoginChallenge::end(challenge).await? {
+            return Ok(None);
+        }
+        Ok(Some(CreateApiTokenAction.handle(&user, &asked.device_name).await?))
     }
 }
 

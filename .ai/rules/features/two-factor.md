@@ -1,0 +1,49 @@
+---
+paths:
+    - 'src/features/two_factor/**'
+    - 'src/http/sign_in.rs'
+    - 'src/http/password_confirmation.rs'
+    - 'src/http/handlers/two_factor_challenges.rs'
+    - 'src/http/handlers/password_confirmations.rs'
+    - 'src/http/handlers/settings/two_factor.rs'
+    - 'src/http/handlers/settings/recovery_codes.rs'
+    - 'src/http/handlers/api/v1/two_factor_challenges.rs'
+    - 'tests/two_factor/**'
+    - 'tests/two_factor_concurrency.rs'
+---
+
+# Two-factor
+
+The second step of signing in, for users who turn it on. Code in `src/features/two_factor/`, tests in `tests/two_factor/`. This is security code: change it only with a test that fails first.
+
+## Vocabulary
+
+- **Authenticator**: an `Authenticator`, a user's app and the secret it shares with us. It is **waiting** until its owner enters a right code, then **on**.
+- **Code**: the six digits the app shows, new every thirty seconds (RFC 6238, `totp.rs`).
+- **Recovery code**: one of eight that sign in once each, for a lost phone.
+- **Challenge**: the question after the right password. The site keeps it in the session (`PendingSignIn`), the API in the cache (`ApiLoginChallenge`); both last five minutes.
+
+## Rules
+
+| Rule | Where |
+| --- | --- |
+| A right password, or a reset link, never signs in an account with two-factor on | `sign_in` (`src/http/sign_in.rs`), `LoginApiUserAction`. A new way in ends at one of them, never at `Auth::login` |
+| Two-factor is on only after its owner entered a right code | `ConfirmTwoFactorAction` (`CodeIsWrong`, `NotStarted`) |
+| A code works once, and so does every older one | `Authenticator::last_step` |
+| A recovery code works once (`RecoveryCodeIsWrong`), even sent twice at the same moment | `PassTwoFactorChallengeAction`, which locks the authenticator (`tests/two_factor_concurrency.rs`) |
+| An account's codes may be tried five times a minute, from the site and the API together, however often the password is proven | `PassTwoFactorChallengeAction` counts, so no caller can forget to |
+| An API challenge is completed once | `CompleteApiLoginAction` |
+| Setting up again never replaces an authenticator that is on (`AlreadyOn`) | `StartTwoFactorAction` |
+| Every page that changes how the account signs in asks for the password again, for three hours | `require_password_confirmation` on the route |
+| The secret and the recovery codes are encrypted with `APP_KEY` | `Encrypted` columns |
+| Recovery codes are shown once, when they are made, and only while two-factor is on (`NotOn`) | the `newRecoveryCodes` flash, `RegenerateRecoveryCodesAction` |
+
+A user who loses both the phone and the recovery codes is locked out: someone with database access deletes their `authenticators` row, after checking who is asking. Losing `APP_KEY` makes every secret unreadable, so keep the old key in `APP_PREVIOUS_KEYS`.
+
+## Actions
+
+`StartTwoFactorAction`, `ConfirmTwoFactorAction`, `RegenerateRecoveryCodesAction`, `TurnOffTwoFactorAction`, `PassTwoFactorChallengeAction`.
+
+## Queries
+
+`AuthenticatorQuery` (the user's, on or waiting).

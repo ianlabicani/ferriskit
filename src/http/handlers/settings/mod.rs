@@ -4,5 +4,7 @@ pub mod connected_apps;
 pub mod password;
 pub mod permissions;
 pub mod profile;
+pub mod recovery_codes;
 pub mod roles;
+pub mod two_factor;
 pub mod users;

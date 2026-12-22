@@ -9,7 +9,7 @@ use laravel::time::Timestamp;
 use serde::Serialize;
 
 use crate::features::access_control::Permission;
-use crate::features::accounts::ApiToken;
+use crate::features::accounts::{ApiLoginChallenge, ApiToken};
 use crate::http::props::PaginationProps;
 use crate::models::User;
 
@@ -67,6 +67,22 @@ impl From<&ApiToken> for ApiTokenResource {
             created_at: token.created_at,
             last_used_at: token.last_used_at,
             expires_at: token.expires_at,
+        }
+    }
+}
+
+/// The answer to a login with the right password, when the account has two-factor on.
+#[derive(Serialize)]
+pub struct LoginChallengeResource {
+    pub challenge_token: String,
+    pub expires_at: Timestamp,
+}
+
+impl From<ApiLoginChallenge> for LoginChallengeResource {
+    fn from(challenge: ApiLoginChallenge) -> Self {
+        Self {
+            challenge_token: challenge.token,
+            expires_at: challenge.expires_at,
         }
     }
 }

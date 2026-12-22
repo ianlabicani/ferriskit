@@ -3,14 +3,14 @@ import Heading from '@/components/heading';
 import { ListPagination } from '@/components/list-pagination';
 import { NameDialog } from '@/components/name-dialog';
 import { Button } from '@/components/ui/button';
-import { useNewApiToken } from '@/hooks/use-new-api-token';
+import { useFlashed } from '@/hooks/use-flashed';
 import { index, store } from '@/routes/settings/api_tokens';
-import type { ApiTokenIndexProps } from '@/types/generated';
+import type { ApiTokenIndexProps, NewApiToken } from '@/types/generated';
 import { ApiTokensTable } from './partials/api-tokens-table';
 import { NewToken } from './partials/new-token';
 
 export default function ApiTokensIndex({ tokens, pagination }: ApiTokenIndexProps) {
-    const [newToken, dismiss] = useNewApiToken();
+    const [newToken, dismiss] = useFlashed<NewApiToken>('newApiToken');
 
     return (
         <div className="flex flex-col gap-6">

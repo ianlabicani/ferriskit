@@ -19,6 +19,8 @@ A route is `/api/v1/..`, and its handler is in `src/http/handlers/api/v1/`. A ch
 
 Signed-in routes sit under `Authenticate::via::<ApiTokenGuard>()`. Guest routes sit under the same with `.optional()`, which the framework needs to resolve a user without a session. A bad token makes a guest, not an error, so a client whose token expired can still log in.
 
+A login answers 201 with a token, or 202 with a `challenge_token` when the account has two-factor on; `POST /api/v1/two-factor-challenge` trades that and a `code` or `recovery_code` for the token.
+
 `Auth::login`, `attempt`, and `validate` need a session, so they fail on these routes.
 
 ## Throttle every change

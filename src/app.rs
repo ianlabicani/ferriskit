@@ -9,6 +9,7 @@ use crate::config::slow_queries::SlowQueries;
 use crate::errors::{domain_error, expired_page};
 use crate::features::access_control::AccessControlError;
 use crate::features::mailbox::{self, MailboxTransport};
+use crate::features::two_factor::TwoFactorError;
 use crate::http::fonts::font_tags;
 use crate::http::middleware::{HandleInertiaRequests, add_security_headers, record_channel};
 use crate::models::User;
@@ -59,6 +60,7 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_errors(|errors, _| {
             errors.render(domain_error::<AccessControlError>);
+            errors.render(domain_error::<TwoFactorError>);
             errors.render(expired_page);
         })
         .with_middleware(|middleware, config| {

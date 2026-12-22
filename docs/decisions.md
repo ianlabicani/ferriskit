@@ -313,7 +313,7 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **Revoking deletes the row.** ShipKit marks it revoked because Passport does.
 - **Verification links open in the browser.** ShipKit also verifies through an API route.
 - **Login failures are counted together** for the web and the API, by email and IP.
-- **Not ported, because each needs something first:** two-factor (TOTP and QR codes need crates) and passkeys (WebAuthn needs a crate; laravel/rust-framework#409 is closed).
+- **Not ported then:** two-factor and passkeys, which needed crates. Two-factor followed (below).
 
 ## MCP, channels, domains, emails, and browser tests (2026-12-22)
 
@@ -337,3 +337,15 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **A bad request gets an error page, not a redirect** with an error, which RFC 9700 allows, because anyone may register an app.
 - **Not built:** client ID metadata documents (this server would fetch addresses strangers name), a revocation endpoint (the user disconnects in Settings), and cleaning up apps nobody approved. Registration is limited to 10 a minute for each address.
 - **Not reviewed by anyone else yet.** Have a person who knows OAuth read it before real users connect apps.
+
+## Two-factor authentication (2026-12-22)
+
+**Decided (user).** Add `hmac`, `sha1`, and `qrcode` for two-factor. `hmac` and `sha1` were already in the tree through the framework, so `qrcode` is the only new package, without its image and terminal renderers.
+
+- **The code generator is the app's own** (`totp.rs`, about 40 lines), tested against RFC 6238's vectors, rather than a TOTP crate.
+- **An authenticator has its own table**, not columns on `users`, so nothing that loads a user carries a secret.
+- **Recovery codes are shown once**, like API tokens, and a used one is gone. ShipKit shows them again at any time and replaces a used one. Here the page says how many are left and makes new ones.
+- **Setup happens on the page**, not in a dialog, and survives a reload until it is confirmed or cancelled.
+- **A password reset asks for the code too**, because it signs the user in. Whoever reads the user's email still needs the phone.
+- **Tries are counted per account, not per IP**, as in ShipKit. Someone who knows the password can therefore hold up the owner's sign-in for a minute at a time; counting per IP would let them guess from many.
+- **The password is confirmed on a page of its own** (`/confirm-password`), for three hours, as in Laravel. The Password page keeps asking inside its form.

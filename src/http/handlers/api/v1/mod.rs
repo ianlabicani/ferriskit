@@ -6,3 +6,4 @@ pub mod password_resets;
 pub mod registrations;
 pub mod sessions;
 pub mod tokens;
+pub mod two_factor_challenges;

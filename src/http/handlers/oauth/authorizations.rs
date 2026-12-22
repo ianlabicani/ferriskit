@@ -10,6 +10,7 @@ use crate::config::domains::app_url;
 use crate::features::access_control::Actor;
 use crate::features::accounts::UserPolicy;
 use crate::features::connected_apps::{AppClientQuery, ApproveAppAction, RedirectUri};
+use crate::http::percent_encoding::percent_encode;
 use crate::http::props::{AppAuthorizeProps, AppRequest};
 
 /// What an app asks for in the address it opens.
@@ -130,14 +131,4 @@ fn refused(why: &str) -> laravel::Error {
 /// Whether it could be a SHA-256 in unpadded base64url.
 fn is_s256(challenge: &str) -> bool {
     challenge.len() == 43 && challenge.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
-}
-
-fn percent_encode(value: &str) -> String {
-    value.bytes().fold(String::new(), |mut encoded, byte| {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => encoded.push(byte.into()),
-            _ => encoded.push_str(&format!("%{byte:02X}")),
-        }
-        encoded
-    })
 }

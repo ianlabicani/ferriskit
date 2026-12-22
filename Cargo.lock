@@ -1415,12 +1415,15 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 name = "ferriskit"
 version = "0.1.0"
 dependencies = [
+ "hmac",
  "insta",
  "laravel-rust",
  "mimalloc",
  "proptest",
+ "qrcode",
  "serde",
  "serde_json",
+ "sha1 0.11.0",
  "syn 3.0.10",
  "thiserror",
  "tokio",
@@ -3329,6 +3332,12 @@ dependencies = [
  "ar_archive_writer",
  "cc",
 ]
+
+[[package]]
+name = "qrcode"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d"
 
 [[package]]
 name = "quick-error"

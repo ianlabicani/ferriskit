@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::http::guards::ApiTokenGuard;
 use crate::http::handlers::api::v1::{
-    current_user, email_verifications, password_resets, registrations, sessions, tokens,
+    current_user, email_verifications, password_resets, registrations, sessions, tokens, two_factor_challenges,
 };
 
 /// Every route that changes something is throttled (`tests/api_routes.rs`); see `.ai/rules/api.md`.
@@ -18,6 +18,9 @@ pub fn routes(route: &mut Router) {
             .group(|route| {
                 route
                     .post("/login", sessions::store)
+                    .middleware(Throttle::per_minute(30).bucket("api-login"));
+                route
+                    .post("/two-factor-challenge", two_factor_challenges::store)
                     .middleware(Throttle::per_minute(30).bucket("api-login"));
                 route
                     .post("/register", registrations::store)

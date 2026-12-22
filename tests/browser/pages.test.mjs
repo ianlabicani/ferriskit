@@ -3,6 +3,7 @@ import { globSync } from 'node:fs';
 import { test } from 'node:test';
 import { authorizeUrl, register } from './oauth.mjs';
 import { openPage } from './support.mjs';
+import { startSetup, turnOff, turnOn } from './two-factor.mjs';
 
 const admin = (url) => async (page) => {
     await page.login();
@@ -12,6 +13,17 @@ const admin = (url) => async (page) => {
 const guest = (url) => () => url;
 
 let registered = 0;
+/** A user with two-factor on, stopped at the question. It is off again after, for the other tests. */
+async function challenged(page) {
+    const owner = await openPage();
+    await owner.login('test@example.com');
+    await owner.at('/dashboard');
+    await turnOn(owner);
+    await page.login('test@example.com');
+    await page.at('/two-factor-challenge');
+    await turnOff(owner);
+    return '/two-factor-challenge';
+}
 
 /** Every page in resources/js/pages, and how to reach it. */
 const PAGES = {
@@ -22,6 +34,8 @@ const PAGES = {
     'Auth/Register': guest('/register'),
     'Auth/ForgotPassword': guest('/forgot-password'),
     'Auth/ResetPassword': guest('/reset-password/token?email=ana%40example.com'),
+    'Auth/ConfirmPassword': admin('/confirm-password'),
+    'Auth/TwoFactorChallenge': challenged,
     'Auth/VerifyEmail': async (page) => {
         await page.goto('/register');
         await page.fill('#name', 'Ana');
@@ -56,6 +70,11 @@ const PAGES = {
         await admin('')(page);
         await page.goto('/settings/roles');
         return page.until(() => document.querySelector('a[href$="/permissions"][href*="/roles/"]')?.pathname);
+    },
+    'Settings/TwoFactor': async (page) => {
+        await admin('')(page);
+        await startSetup(page);
+        return '/settings/two-factor';
     },
     'Settings/Users/Index': admin('/settings/users'),
 };

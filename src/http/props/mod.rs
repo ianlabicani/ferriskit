@@ -8,6 +8,7 @@ mod mailbox;
 mod pagination;
 pub mod settings;
 mod shared;
+mod two_factor;
 mod welcome;
 
 pub use accounts::{
@@ -22,6 +23,7 @@ pub use settings::{
     RoleIndexProps, RolePermissionsEditProps, RoleRow, RoleSummary, UserFilters, UserRoleIndexProps, UserRoleRow,
 };
 pub use shared::{AuthProps, AuthUser, NavigationAbilities, SharedProps, Toast, ToastKind};
+pub use two_factor::{NewRecoveryCodes, TwoFactorEditProps, TwoFactorSetup};
 pub use welcome::WelcomeProps;
 
 use ts_rs::{Config, TS};
@@ -44,6 +46,9 @@ pub fn typescript() -> String {
         ApiTokenIndexProps::decl(&config),
         ApiTokenRow::decl(&config),
         NewApiToken::decl(&config),
+        TwoFactorEditProps::decl(&config),
+        TwoFactorSetup::decl(&config),
+        NewRecoveryCodes::decl(&config),
         AppAuthorizeProps::decl(&config),
         AppRequest::decl(&config),
         AiAssistantsEditProps::decl(&config),

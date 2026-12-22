@@ -7,8 +7,8 @@ use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
 use crate::features::accounts::VerifyResetEmailAction;
-use crate::http::handlers::dashboard;
 use crate::http::props::ResetPasswordProps;
+use crate::http::sign_in::sign_in;
 use crate::models::User;
 
 #[laravel::input]
@@ -54,13 +54,12 @@ pub async fn edit(Params(_token): Params<String>, Query(ResetLink { email }): Qu
 pub async fn update(
     passwords: Passwords<User>,
     auth: Auth<User>,
+    session: Session,
     Valid(form): Valid<ResetPassword>,
 ) -> laravel::Result<Redirect> {
     let user = passwords.reset(&form.email, &form.token, &form.password).await?;
 
     let user = VerifyResetEmailAction.handle(user).await?;
 
-    auth.login(&user).await?;
-
-    Ok(redirect!(dashboard::show))
+    sign_in(&auth, &session, &user, false).await
 }

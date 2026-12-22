@@ -24,6 +24,20 @@ export type ApiTokenRow = { id: string, name: string, createdAt: string, lastUse
 
 export type NewApiToken = { id: string, name: string, secret: string, };
 
+export type TwoFactorEditProps = { enabled: boolean, recoveryCodesLeft: number, 
+/**
+ * Set while the owner still has to show that their app works.
+ */
+setup: TwoFactorSetup | null, };
+
+export type TwoFactorSetup = { 
+/**
+ * An SVG image.
+ */
+qrCode: string, key: string, };
+
+export type NewRecoveryCodes = { codes: Array<string>, };
+
 export type AppAuthorizeProps = { 
 /**
  * What the app calls itself; nobody checked it.

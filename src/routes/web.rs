@@ -5,11 +5,13 @@ use laravel::prelude::*;
 use super::on;
 use crate::config::domains::Domains;
 use crate::http::handlers::settings::{
-    ai_assistants, api_tokens, connected_apps, password, permissions, profile, roles, users,
+    ai_assistants, api_tokens, connected_apps, password, permissions, profile, recovery_codes, roles, two_factor, users,
 };
 use crate::http::handlers::{
-    dashboard, email_verifications, mailbox, oauth, password_resets, registrations, sessions, welcome,
+    dashboard, email_verifications, mailbox, oauth, password_confirmations, password_resets, registrations, sessions,
+    two_factor_challenges, welcome,
 };
+use crate::http::password_confirmation::require_password_confirmation;
 
 pub fn routes(route: &mut Router, domains: &Domains) {
     let split = domains.split();
@@ -36,6 +38,9 @@ fn app_routes(route: &mut Router) {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
 
+        route.get("/two-factor-challenge", two_factor_challenges::create);
+        route.post("/two-factor-challenge", two_factor_challenges::store);
+
         route.get("/register", registrations::create);
         route
             .post("/register", registrations::store)
@@ -60,6 +65,11 @@ fn app_routes(route: &mut Router) {
             .get("/verify-email/{id}/{hash}", email_verifications::verify)
             .middleware(Throttle::per_minute(6).bucket("verification-verify"));
 
+        route.get("/confirm-password", password_confirmations::create);
+        route
+            .post("/confirm-password", password_confirmations::store)
+            .middleware(Throttle::per_minute(6).bucket("password-confirmation"));
+
         // Reachable unverified, so a mistyped email can be fixed or the account closed.
         route.get("/settings/profile", profile::edit);
         route.patch("/settings/profile", profile::update);
@@ -81,6 +91,16 @@ fn app_routes(route: &mut Router) {
                 route
                     .put("/password", password::update)
                     .middleware(Throttle::per_minute(6).bucket("password-update"));
+
+                route.middleware(require_password_confirmation).group(|route| {
+                    route.get("/two-factor", two_factor::edit);
+                    route.post("/two-factor", two_factor::store);
+                    route
+                        .put("/two-factor", two_factor::update)
+                        .middleware(Throttle::per_minute(6).bucket("two-factor-confirm"));
+                    route.delete("/two-factor", two_factor::destroy);
+                    route.post("/recovery-codes", recovery_codes::store);
+                });
 
                 route.get("/ai-assistants", ai_assistants::edit);
                 route.delete("/connected-apps/{client}", connected_apps::destroy);
