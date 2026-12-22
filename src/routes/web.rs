@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail}
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::settings::{password, permissions, profile, roles, users};
+use crate::http::handlers::settings::{api_tokens, password, permissions, profile, roles, users};
 use crate::http::handlers::{
     dashboard, email_verifications, mailbox, password_resets, registrations, sessions, welcome,
 };
@@ -60,6 +60,12 @@ pub fn routes(route: &mut Router) {
                 route
                     .put("/password", password::update)
                     .middleware(Throttle::per_minute(6).bucket("password-update"));
+
+                route.get("/api-tokens", api_tokens::index);
+                route
+                    .post("/api-tokens", api_tokens::store)
+                    .middleware(Throttle::per_minute(6).bucket("api-token-create"));
+                route.delete("/api-tokens/{token}", api_tokens::destroy);
 
                 route.get("/roles", roles::index);
                 route.post("/roles", roles::store);

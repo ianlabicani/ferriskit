@@ -25,12 +25,15 @@ export function DeleteDialog({
     description,
     field,
     label,
+    confirm = 'Delete',
 }: {
     action: RouteDefinition;
     title: string;
     description: string;
     field: string;
     label: string;
+    /** The confirming button's word, when deleting reads as something else. */
+    confirm?: string;
 }) {
     const [open, setOpen] = useState(false);
 
@@ -55,7 +58,7 @@ export function DeleteDialog({
                                     <Button variant="outline">Cancel</Button>
                                 </DialogClose>
                                 <Button type="submit" variant="destructive" disabled={processing}>
-                                    Delete
+                                    {confirm}
                                 </Button>
                             </DialogFooter>
                         </>

@@ -11,6 +11,7 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `src/http/props/**`, `src/http/handlers/**`, `src/http/middleware/handle_inertia_requests.rs` | `.ai/rules/props.md` |
 | `src/http/handlers/**` | `.ai/rules/handlers.md`, `.ai/rules/inputs.md` |
 | `src/features/*/policies.rs` | `.ai/rules/policies.md` |
+| `src/routes/api.rs`, `src/http/handlers/api/**`, `src/http/resources/**`, `src/http/guards.rs`, `tests/api_routes.rs` | `.ai/rules/api.md` |
 | `src/routes/**` | `.ai/rules/routes.md` |
 | `tests/**` | `.ai/rules/tests.md` |
 | `resources/js/**`, `vite.config.ts`, `scripts/**` | `.ai/rules/js.md` |
@@ -21,5 +22,5 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `database/migrations/**` | `.ai/rules/migrations.md` |
 | `database/seeders/**` | `.ai/rules/seeders.md` |
 | `src/features/access_control/**`, `src/models/user.rs`, `tests/access_control/**`, `tests/access_control_concurrency.rs` | `.ai/rules/features/access-control.md` |
-| `src/features/accounts/**`, `src/http/handlers/{registrations,password_resets,email_verifications}.rs`, `src/http/handlers/settings/{profile,password}.rs`, `tests/accounts/**` | `.ai/rules/features/accounts.md` |
+| `src/features/accounts/**`, `src/http/handlers/{registrations,password_resets,email_verifications}.rs`, `src/http/handlers/settings/{profile,password,api_tokens}.rs`, `src/http/handlers/api/v1/**`, `src/http/guards.rs`, `src/listeners/**`, `tests/accounts/**` | `.ai/rules/features/accounts.md` |
 | `src/features/mailbox/**`, `src/http/handlers/mailbox.rs`, `tests/mailbox/**` | `.ai/rules/features/mailbox.md` |

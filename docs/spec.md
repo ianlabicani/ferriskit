@@ -57,7 +57,7 @@ Sources: framework source <https://github.com/laravel/rust-framework> and its `d
 
 - Present: session login with throttling, remember me, logout, password change and reset, email verification, policies (`#[policy]`), social login.
 - API tokens: only a documented `RequestGuard` pattern. Only the application can register guards (`with_auth`).
-- **Absent:** two-factor, passkeys, personal access tokens, OAuth2 server, MCP server (section 8).
+- **Absent:** two-factor, passkeys, OAuth2 server, MCP server (section 8).
 
 **Console, testing, agents**
 
@@ -246,12 +246,12 @@ A user's own account, on what Laravel Rust provides: open registration (`Registe
 
 ## 8. Out of scope now, and what to watch upstream
 
-| Piece | Upstream status on 2026-12-08 |
+| Piece | Upstream status on 2026-12-22 |
 | --- | --- |
-| Passkeys | Open PR laravel/rust-framework#409 |
-| MCP server | Open PRs #321 and #595 (`rmcp`), conformance suite #322 |
+| Passkeys | laravel/rust-framework#409 closed unmerged |
+| MCP server | Open PR #1142 |
 | Two-factor authentication | #269 closed unmerged |
-| Personal access tokens | #268 closed unmerged |
+| Personal access tokens | #268 closed unmerged. **Built here instead**, on 0.4.0's `RequestGuard` (`.ai/rules/api.md`) |
 | OAuth2 server | Nothing upstream. Decide at Laravel Rust 1.0 |
 | Social login | Present upstream; not a FerrisKit feature yet |
 

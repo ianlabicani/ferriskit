@@ -1,11 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { KeyRound, LockKeyhole, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { KeyRound, KeySquare, LockKeyhole, ShieldCheck, UserRound, Users } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
+import { index as apiTokens } from '@/routes/settings/api_tokens';
 import { edit as password } from '@/routes/settings/password';
 import { index as permissions } from '@/routes/settings/permissions';
 import { edit as profile } from '@/routes/settings/profile';
@@ -16,6 +17,7 @@ import type { NavItem } from '@/types/navigation';
 const accountItems: NavItem[] = [
     { title: 'Profile', href: profile(), icon: UserRound },
     { title: 'Password', href: password(), icon: LockKeyhole },
+    { title: 'API tokens', href: apiTokens(), icon: KeySquare },
 ];
 
 /** The access-control pages, each shown only to who may open it, as its policy decides. */

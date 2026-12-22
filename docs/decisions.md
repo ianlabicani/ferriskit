@@ -303,3 +303,13 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 **A test without `refresh_database` now has no database.** While writing the flag tests, `environment()` turned out to connect to the database in `.env`. The inserts failed on an old column type, so nothing was written, but on a current database they would have succeeded. `environment()` now names a database that does not exist until the test calls `on_database`.
 
 **Skills, sub-agents, and CI** are ported: ten more skills, three sub-agent definitions, the review and review-audit workflows, a run of the suite with every flag on, `check:weakened` in CI, and a deploy job that calls a deploy hook only after every check passed. The audit runs only once a project sets `REVIEW_AUDIT=true`, because a repository that has never used `ship` would fail it on every push. `tests/agent_docs.rs` fails when guidance names a path or a check that does not exist; ShipKit has a similar test for its skills. `verify-app` now walks its own database on its own port.
+
+## The JSON API and its tokens (2026-12-22)
+
+ShipKit's v1 API is ported: register, login, logout, forgot and reset password, resend verification, current user, and tokens, plus the tokens page in Settings. The spec had left tokens for Laravel Rust 1.0; 0.4.0's `RequestGuard` made them possible now.
+
+- **A bearer token is its row's id, encrypted with `APP_KEY`.** The framework's docs hash a random token with the `sha2` and `hex` crates, which are not direct dependencies, and adding one is the user's decision. Laravel's authenticated encryption (AES-256 with a MAC) needs neither: the table holds no secret at all, and a changed or invented token fails its signature. The cost is that `APP_KEY` can make tokens, as it can already forge sessions and signed links. To switch to hashes later, add a `token_hash` column and change `ApiToken::plain_text` and `ApiTokenByBearerQuery`; no caller changes.
+- **Revoking deletes the row.** ShipKit marks it revoked because Passport does.
+- **Verification links open in the browser.** ShipKit also verifies through an API route.
+- **Login failures are counted together** for the web and the API, by email and IP.
+- **Not ported, because each needs something first:** two-factor (TOTP and QR codes need crates), passkeys (WebAuthn needs a crate; laravel/rust-framework#409 is closed), OAuth connected apps (no OAuth server in the framework), and MCP tools (upstream PR #1142 is open). Channel logging waits for MCP: until then every access-control write comes from the web.

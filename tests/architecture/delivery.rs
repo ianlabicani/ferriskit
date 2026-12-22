@@ -14,6 +14,7 @@ pub const INDEX_PAGINATES: &str = "an index handler sends its list as a page, wi
 pub const POLICY_PERMISSIONS: &str = "a policy decides by permission (`has_permission`), never by role name";
 pub const PROPS_NO_MODELS: &str = "props hold plain fields, never a model";
 pub const PROPS_NO_SECRETS: &str = "props never carry a password, token, or secret";
+pub const API_SCOPES_RECORDS: &str = "an API handler finds a record through the actor, never by binding a model";
 pub const ERRORS_RENDERED: &str = "every `DomainError` is rendered with `domain_error::<T>` in src/app.rs";
 pub const RULE_FILE_COMPLETE: &str = "a feature's rule file names every Action, Query, and error variant";
 
@@ -31,6 +32,36 @@ const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[
         "src/http/handlers/password_resets.rs",
         "update",
         "the emailed single-use token, which the broker checks first, is the authorization",
+    ),
+    (
+        "src/http/handlers/api/v1/registrations.rs",
+        "store",
+        "anyone may register; the route is throttled",
+    ),
+    (
+        "src/http/handlers/api/v1/password_resets.rs",
+        "update",
+        "the emailed single-use token, which the broker checks first, is the authorization",
+    ),
+    (
+        "src/http/handlers/api/v1/sessions.rs",
+        "store",
+        "the password, checked first under the login limit, is the authorization",
+    ),
+];
+
+/// Fields named like a secret that may leave the server, each with the reason.
+const ALLOWED_SECRETS: &[(&str, &str, &str)] = &[
+    (
+        "ApiTokenIndexProps",
+        "tokens",
+        "rows about tokens, which hold no secret",
+    ),
+    ("NewApiToken", "secret", "flashed once, for the owner to copy"),
+    (
+        "IssuedTokenResource",
+        "token",
+        "the answer to the request that created it",
     ),
 ];
 
@@ -206,7 +237,11 @@ pub fn props(file: &str, source: &str, models: &[String]) -> Vec<Violation> {
                          src/http/props/settings/roles.rs and .ai/rules/props.md"
                     ),
                 });
-            } else if SECRET_NAMES.iter().any(|secret| name.contains(secret)) {
+            } else if SECRET_NAMES.iter().any(|secret| name.contains(secret))
+                && !ALLOWED_SECRETS
+                    .iter()
+                    .any(|(owner, field, _)| item.ident == owner && name == *field)
+            {
                 violations.push(Violation {
                     file: file.to_string(),
                     item: format!("{}.{name}", item.ident),
@@ -214,6 +249,39 @@ pub fn props(file: &str, source: &str, models: &[String]) -> Vec<Violation> {
                     fix: "props reach the browser; leave the field out; see .ai/rules/props.md".to_string(),
                 });
             }
+        }
+    }
+    violations
+}
+
+/// Checks one file under `src/http/handlers/api/`: binding a model from the URL answers 403 for
+/// another user's record and 404 for a missing one, which tells a client which ids exist.
+pub fn api_handlers(file: &str, source: &str, models: &[String]) -> Vec<Violation> {
+    let Ok(parsed) = syn::parse_file(source) else {
+        return Vec::new();
+    };
+    let mut violations = Vec::new();
+    for item in &parsed.items {
+        let Item::Fn(function) = item else { continue };
+        for input in &function.sig.inputs {
+            let syn::FnArg::Typed(input) = input else { continue };
+            let Type::Path(ty) = input.ty.as_ref() else { continue };
+            let Some(model) = ty
+                .path
+                .segments
+                .last()
+                .filter(|last| models.iter().any(|model| last.ident == model))
+            else {
+                continue;
+            };
+            violations.push(Violation {
+                file: file.to_string(),
+                item: format!("{}: {}", function.sig.ident, model.ident),
+                rule: API_SCOPES_RECORDS,
+                fix: "take `Params<Uuid>` and find the record among the actor's own, as RevokeApiTokenAction does; \
+                      see .ai/rules/api.md"
+                    .to_string(),
+            });
         }
     }
     violations

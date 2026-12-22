@@ -1,3 +1,4 @@
+pub mod api;
 pub mod dashboard;
 pub mod email_verifications;
 pub mod mailbox;

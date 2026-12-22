@@ -9,7 +9,10 @@ pub mod settings;
 mod shared;
 mod welcome;
 
-pub use accounts::{ProfileAbilities, ProfileEditProps, ResetPasswordProps, VerifyEmailProps};
+pub use accounts::{
+    ApiTokenIndexProps, ApiTokenRow, NewApiToken, ProfileAbilities, ProfileEditProps, ResetPasswordProps,
+    VerifyEmailProps,
+};
 pub use mailbox::{MailboxIndexProps, MailboxMessageDetail, MailboxMessageRow, MailboxShowProps};
 pub use pagination::{PageLink, PaginationProps, SearchFilters};
 pub use settings::{
@@ -36,6 +39,9 @@ pub fn typescript() -> String {
         ResetPasswordProps::decl(&config),
         ProfileEditProps::decl(&config),
         ProfileAbilities::decl(&config),
+        ApiTokenIndexProps::decl(&config),
+        ApiTokenRow::decl(&config),
+        NewApiToken::decl(&config),
         MailboxIndexProps::decl(&config),
         MailboxMessageRow::decl(&config),
         MailboxShowProps::decl(&config),

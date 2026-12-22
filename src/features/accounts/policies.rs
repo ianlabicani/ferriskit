@@ -8,6 +8,10 @@ pub struct UserPolicy;
 
 #[policy]
 impl UserPolicy {
+    pub async fn view(user: &User, account: &User) -> laravel::Result<bool> {
+        Ok(user.id == account.id)
+    }
+
     pub async fn update(user: &User, account: &User) -> laravel::Result<bool> {
         Ok(user.id == account.id)
     }

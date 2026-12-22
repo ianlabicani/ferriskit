@@ -18,6 +18,12 @@ export type ProfileEditProps = { can: ProfileAbilities, };
 
 export type ProfileAbilities = { delete: boolean, };
 
+export type ApiTokenIndexProps = { tokens: Array<ApiTokenRow>, pagination: PaginationProps, };
+
+export type ApiTokenRow = { id: string, name: string, createdAt: string, lastUsedAt: string | null, expiresAt: string, };
+
+export type NewApiToken = { name: string, secret: string, };
+
 export type MailboxIndexProps = { messages: Array<MailboxMessageRow>, pagination: PaginationProps, };
 
 export type MailboxMessageRow = { id: string, to: string, subject: string, sentAt: string, };

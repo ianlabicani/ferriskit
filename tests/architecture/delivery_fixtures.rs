@@ -105,3 +105,15 @@ fn a_feature_rule_file_names_every_action_query_and_error() {
         ["DeleteWidgetAction", "WidgetIsLocked"]
     );
 }
+
+#[test]
+fn an_api_handler_binds_no_model() {
+    assert_eq!(
+        items(delivery::api_handlers(
+            "src/http/handlers/api/v1/tokens.rs",
+            &fixture("api_bad.rs"),
+            &["ApiToken".to_string()]
+        )),
+        ["destroy: ApiToken"]
+    );
+}

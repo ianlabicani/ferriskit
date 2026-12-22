@@ -306,8 +306,8 @@ fn policies_decide_by_permission() {
     report(&violations);
 }
 
-#[test]
-fn props_hold_no_models_or_secrets() {
+/// The names of the app's `#[model]` structs.
+fn model_names() -> Vec<String> {
     let models: Vec<String> = rust_files("src")
         .iter()
         .filter_map(|(_, source)| syn::parse_file(source).ok())
@@ -327,10 +327,26 @@ fn props_hold_no_models_or_secrets() {
         })
         .collect();
     assert!(models.contains(&"User".to_string()), "found no models: {models:?}");
+    models
+}
 
-    let violations: Vec<Violation> = rust_files("src/http/props")
+#[test]
+fn props_hold_no_models_or_secrets() {
+    let models = model_names();
+    let violations: Vec<Violation> = [rust_files("src/http/props"), rust_files("src/http/resources")]
+        .concat()
         .iter()
         .flat_map(|(file, source)| delivery::props(file, source, &models))
+        .collect();
+    report(&violations);
+}
+
+#[test]
+fn api_handlers_bind_no_models() {
+    let models = model_names();
+    let violations: Vec<Violation> = rust_files("src/http/handlers/api")
+        .iter()
+        .flat_map(|(file, source)| delivery::api_handlers(file, source, &models))
         .collect();
     report(&violations);
 }
