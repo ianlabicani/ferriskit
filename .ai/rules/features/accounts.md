@@ -9,6 +9,7 @@ paths:
     - 'src/http/handlers/settings/api_tokens.rs'
     - 'src/http/handlers/api/v1/**'
     - 'src/http/guards.rs'
+    - 'src/http/login_limit.rs'
     - 'src/listeners/**'
     - 'src/mail.rs'
     - 'tests/accounts/**'

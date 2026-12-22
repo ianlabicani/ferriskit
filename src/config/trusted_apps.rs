@@ -40,7 +40,8 @@ fn is_one_site_or_app(entry: &str) -> bool {
     match entry.split_once("://") {
         Some(("https", site)) => {
             let (host, port) = site.split_once(':').unwrap_or((site, "443"));
-            plain(host, ".-") && port.parse::<u16>().is_ok()
+            let number = port.parse::<u16>().is_ok_and(|number| number > 0);
+            plain(host, ".-") && number && !port.starts_with('+')
         }
         Some((scheme, "")) => scheme.contains('.') && plain(scheme, "."),
         _ => false,

@@ -138,6 +138,8 @@ fn an_entry_that_is_not_one_site_or_app_stops_the_app_from_starting() {
         "partner.test",
         "https://partner.test:",
         "https://partner.test:abc",
+        "https://partner.test:+443",
+        "https://partner.test:0",
         "https://partner.test:1:2",
         "myapp://",
     ] {

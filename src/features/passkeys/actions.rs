@@ -14,7 +14,7 @@ use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
 /// More than anyone has devices, and few enough to list and send to each.
-const MOST: usize = 20;
+const MAX_PER_ACCOUNT: u64 = 20;
 
 /// Asks the actor's device for a new passkey.
 pub struct StartPasskeyRegistrationAction;
@@ -23,7 +23,7 @@ impl StartPasskeyRegistrationAction {
     pub async fn handle(&self, actor: &Actor) -> laravel::Result<Started> {
         let user = actor.user();
         let passkeys = Passkey::query().filter(Passkey::user_id.eq(user.id)).get().await?;
-        if passkeys.len() >= MOST {
+        if passkeys.len() as u64 >= MAX_PER_ACCOUNT {
             return Err(PasskeyError::TooMany.into());
         }
         // So a device that already has one says so, instead of making a second.
@@ -64,7 +64,7 @@ impl RegisterPasskeyAction {
                 return Err(PasskeyError::AlreadyRegistered.into());
             }
             // Looked at again, now that the lock holds back others being added.
-            if Passkey::query().filter(Passkey::user_id.eq(user.id)).get().await?.len() >= MOST {
+            if Passkey::query().filter(Passkey::user_id.eq(user.id)).count().await? >= MAX_PER_ACCOUNT {
                 return Err(PasskeyError::TooMany.into());
             }
             let added = SecurityChange::PasskeyAdded { name: name.to_string() };
