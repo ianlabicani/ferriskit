@@ -128,7 +128,7 @@ Errors: one enum per feature, one variant per broken rule, each naming its field
 
 ### 4.6 The acting user and typed ids
 
-`Actor` wraps the authenticated user in a private field. A handler gets it from its axum extractor, which requires an authenticated user; console commands, seeders, jobs, and tests use `Actor::trusted(user)`, which the write-path check refuses in `src/http/`. Actions that act for someone take `&Actor`. Typed ids (`RoleId`, …) are not used: models' `u64` keys flow through `sync` and `is_in` directly, and a newtype would add conversions at every call without a check that needs it.
+`Actor` wraps the authenticated user in a private field. A handler gets it from its axum extractor, which requires an authenticated user; console commands, seeders, jobs, and tests use `Actor::trusted(user)`, which the write-path check refuses in `src/http/`. Actions that act for someone take `&Actor`. Typed ids (`RoleId`, …) are not used: models' `Uuid` keys flow through `sync` and `is_in` directly, and a newtype would add conversions at every call without a check that needs it.
 
 ### 4.7 Authorization
 

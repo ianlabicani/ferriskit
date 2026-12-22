@@ -3,6 +3,7 @@
 
 mod delivery;
 mod delivery_fixtures;
+mod models;
 mod props;
 mod use_cases;
 mod violation;
@@ -69,6 +70,23 @@ fn props_types_are_exported_to_typescript() {
         .collect();
 
     report(&props::check(&files));
+}
+
+#[test]
+fn models_are_keyed_by_uuid() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut violations = Vec::new();
+    for entry in walkdir::WalkDir::new(root.join("src"))
+        .into_iter()
+        .filter_map(Result::ok)
+    {
+        if entry.path().extension().is_some_and(|extension| extension == "rs") {
+            let file = entry.path().strip_prefix(root).unwrap().display().to_string();
+            violations.extend(models::check(&file, &fs::read_to_string(entry.path()).unwrap()));
+        }
+    }
+
+    report(&violations);
 }
 
 #[test]

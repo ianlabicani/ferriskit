@@ -72,7 +72,11 @@ async fn the_signed_link_verifies_the_email(app: Application) -> laravel::Result
 async fn a_tampered_link_is_refused(app: Application) -> laravel::Result<()> {
     let user = User::factory().unverified().create().await?;
     let link = link_for(&app, &user).await?;
-    let tampered = link.replacen(&format!("/verify-email/{}/", user.id), "/verify-email/999999/", 1);
+    let tampered = link.replacen(
+        &format!("/verify-email/{}/", user.id),
+        &format!("/verify-email/{}/", laravel::str::uuid7()),
+        1,
+    );
 
     app.get(&tampered).acting_as(&user).await.assert_forbidden();
     assert!(User::find_or_fail(user.id).await?.email_verified_at.is_none());

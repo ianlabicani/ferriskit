@@ -1,4 +1,5 @@
 use laravel::pagination::Paginator;
+use laravel::str::Uuid;
 
 use super::models::{Permission, Role};
 use crate::models::User;
@@ -47,7 +48,7 @@ pub struct UserRoles {
 pub struct UserRoleListQuery;
 
 impl UserRoleListQuery {
-    pub async fn handle(&self, search: Option<&str>, role: Option<u64>) -> laravel::Result<UserRoles> {
+    pub async fn handle(&self, search: Option<&str>, role: Option<Uuid>) -> laravel::Result<UserRoles> {
         let users =
             User::query().filter(search.map(|search| User::name.contains(search) | User::email.contains(search)));
         let users = match role {
@@ -77,7 +78,7 @@ impl AssignableRoleListQuery {
 
 /// What a role grants, and every permission it could, by name.
 pub struct RolePermissions {
-    pub granted: Vec<u64>,
+    pub granted: Vec<Uuid>,
     pub assignable: Vec<Permission>,
 }
 

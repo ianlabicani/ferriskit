@@ -4,6 +4,7 @@
 use app::models::User;
 use laravel::db;
 use laravel::model::{Draft, Hooks, create, model};
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
 
@@ -11,7 +12,7 @@ const MARKER: &str = "hook-marker@example.test";
 
 #[model(table = "users", hooks)]
 struct Probe {
-    id: u64,
+    id: Uuid,
     name: String,
     email: String,
     password: String,

@@ -1,6 +1,7 @@
 use app::features::access_control::{Role, SUPER_ADMIN, SystemPermission};
 use app::models::User;
 use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -16,8 +17,8 @@ async fn super_admin() -> laravel::Result<Role> {
     Role::query().filter(Role::name.eq(SUPER_ADMIN)).first_or_fail().await
 }
 
-async fn held(user: &User) -> laravel::Result<Vec<u64>> {
-    let mut ids: Vec<u64> = user.roles().get().await?.iter().map(|role| role.id).collect();
+async fn held(user: &User) -> laravel::Result<Vec<Uuid>> {
+    let mut ids: Vec<Uuid> = user.roles().get().await?.iter().map(|role| role.id).collect();
     ids.sort();
     Ok(ids)
 }

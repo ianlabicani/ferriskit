@@ -5,6 +5,7 @@ use app::features::access_control::{
 };
 use app::models::User;
 use laravel::db;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 
 fn broken(result: laravel::Result<impl std::fmt::Debug>) -> AccessControlError {
@@ -41,8 +42,8 @@ async fn actor_with(permissions: &[&Permission]) -> laravel::Result<Actor> {
     Ok(Actor::trusted(user))
 }
 
-async fn role_ids(user: &User) -> laravel::Result<Vec<u64>> {
-    let mut ids: Vec<u64> = user.roles().get().await?.iter().map(|role| role.id).collect();
+async fn role_ids(user: &User) -> laravel::Result<Vec<Uuid>> {
+    let mut ids: Vec<Uuid> = user.roles().get().await?.iter().map(|role| role.id).collect();
     ids.sort();
     Ok(ids)
 }
@@ -162,7 +163,7 @@ async fn the_last_super_admin_keeps_the_role(_app: Application) -> laravel::Resu
         .handle(&actor, &second, &[super_admin().await?.id])
         .await?;
     SyncUserRolesAction.handle(&actor, &root, &[]).await?;
-    assert_eq!(role_ids(&root).await?, Vec::<u64>::new());
+    assert_eq!(role_ids(&root).await?, Vec::<Uuid>::new());
     Ok(())
 }
 

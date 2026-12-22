@@ -1,6 +1,7 @@
 use laravel::auth::Authenticated;
 use laravel::axum::extract::FromRequestParts;
 use laravel::axum::http::request::Parts;
+use laravel::str::Uuid;
 
 use super::models::{Permission, Role};
 use super::policies::has_permission;
@@ -31,7 +32,7 @@ impl Actor {
 
     /// The permissions the actor's roles grant.
     pub async fn permissions(&self) -> laravel::Result<Vec<Permission>> {
-        let roles: Vec<u64> = self.0.roles().get().await?.iter().map(|role| role.id).collect();
+        let roles: Vec<Uuid> = self.0.roles().get().await?.iter().map(|role| role.id).collect();
         Permission::query()
             .has_where(Permission::roles, Role::id.is_in(roles))
             .get()

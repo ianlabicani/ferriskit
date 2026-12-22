@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -13,7 +14,7 @@ pub struct MailboxIndexProps {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct MailboxMessageRow {
-    pub id: u64,
+    pub id: Uuid,
     pub to: String,
     pub subject: String,
     pub sent_at: String,
@@ -39,7 +40,7 @@ pub struct MailboxShowProps {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct MailboxMessageDetail {
-    pub id: u64,
+    pub id: Uuid,
     pub to: String,
     pub subject: String,
     pub sent_at: String,

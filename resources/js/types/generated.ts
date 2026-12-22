@@ -4,7 +4,7 @@ export type SharedProps = { name: string, status: string | null, auth: AuthProps
 
 export type AuthProps = { user: AuthUser | null, can: NavigationAbilities, };
 
-export type AuthUser = { id: number, name: string, email: string, emailVerified: boolean, };
+export type AuthUser = { id: string, name: string, email: string, emailVerified: boolean, };
 
 export type VerifyEmailProps = { email: string, };
 
@@ -16,11 +16,11 @@ export type ProfileAbilities = { delete: boolean, };
 
 export type MailboxIndexProps = { messages: Array<MailboxMessageRow>, pagination: PaginationProps, };
 
-export type MailboxMessageRow = { id: number, to: string, subject: string, sentAt: string, };
+export type MailboxMessageRow = { id: string, to: string, subject: string, sentAt: string, };
 
 export type MailboxShowProps = { message: MailboxMessageDetail, };
 
-export type MailboxMessageDetail = { id: number, to: string, subject: string, sentAt: string, text: string | null, html: string | null, };
+export type MailboxMessageDetail = { id: string, to: string, subject: string, sentAt: string, text: string | null, html: string | null, };
 
 export type NavigationAbilities = { viewRoles: boolean, viewPermissions: boolean, viewUsers: boolean, };
 
@@ -36,28 +36,28 @@ export type SearchFilters = { search: string | null, };
 
 export type RoleIndexProps = { roles: Array<RoleRow>, pagination: PaginationProps, filters: SearchFilters, can: RoleAbilities, };
 
-export type RoleRow = { id: number, name: string, isProtected: boolean, permissionsCount: number, usersCount: number, };
+export type RoleRow = { id: string, name: string, isProtected: boolean, permissionsCount: number, usersCount: number, };
 
 export type RoleAbilities = { create: boolean, update: boolean, delete: boolean, assignPermissions: boolean, };
 
 export type PermissionIndexProps = { permissions: Array<PermissionRow>, pagination: PaginationProps, filters: SearchFilters, can: PermissionAbilities, };
 
-export type PermissionRow = { id: number, name: string, isProtected: boolean, rolesCount: number, };
+export type PermissionRow = { id: string, name: string, isProtected: boolean, rolesCount: number, };
 
 export type PermissionAbilities = { create: boolean, update: boolean, delete: boolean, };
 
-export type RolePermissionsEditProps = { role: RoleSummary, permissionIds: Array<number>, permissions: Array<AssignablePermission>, };
+export type RolePermissionsEditProps = { role: RoleSummary, permissionIds: Array<string>, permissions: Array<AssignablePermission>, };
 
-export type RoleSummary = { id: number, name: string, isProtected: boolean, };
+export type RoleSummary = { id: string, name: string, isProtected: boolean, };
 
-export type AssignablePermission = { id: number, name: string, isProtected: boolean, };
+export type AssignablePermission = { id: string, name: string, isProtected: boolean, };
 
 export type UserRoleIndexProps = { users: Array<UserRoleRow>, pagination: PaginationProps, roles: Array<AssignableRole>, filters: UserFilters, };
 
-export type UserRoleRow = { id: number, name: string, email: string, roleIds: Array<number>, };
+export type UserRoleRow = { id: string, name: string, email: string, roleIds: Array<string>, };
 
-export type AssignableRole = { id: number, name: string, };
+export type AssignableRole = { id: string, name: string, };
 
-export type UserFilters = { search: string | null, role: number | null, };
+export type UserFilters = { search: string | null, role: string | null, };
 
 export type WelcomeProps = { laravelVersion: string, };

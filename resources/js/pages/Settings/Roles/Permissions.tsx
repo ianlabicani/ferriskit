@@ -15,7 +15,7 @@ export default function RolePermissions({ role, permissionIds, permissions }: Ro
     const form = useForm({ permissions: permissionIds });
     const locked = (isProtected: boolean) => role.isProtected && isProtected;
 
-    const toggle = (id: number, checked: boolean) =>
+    const toggle = (id: string, checked: boolean) =>
         form.setData(
             'permissions',
             checked ? [...form.data.permissions, id] : form.data.permissions.filter((granted) => granted !== id),

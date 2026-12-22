@@ -1,5 +1,6 @@
 use app::features::access_control::{Permission, Role, SUPER_ADMIN, SystemPermission};
 use laravel::model::create;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -9,8 +10,8 @@ fn url(role: &Role) -> String {
     format!("/settings/roles/{}/permissions", role.id)
 }
 
-async fn granted(role: &Role) -> laravel::Result<Vec<u64>> {
-    let mut ids: Vec<u64> = role
+async fn granted(role: &Role) -> laravel::Result<Vec<Uuid>> {
+    let mut ids: Vec<Uuid> = role
         .permissions()
         .get()
         .await?

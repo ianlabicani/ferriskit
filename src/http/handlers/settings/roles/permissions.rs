@@ -2,6 +2,7 @@
 
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::features::access_control::{
     Actor, AssignablePermissionListQuery, Permission, Role, RolePolicy, SyncRolePermissionsAction,
@@ -12,7 +13,7 @@ use crate::http::props::{AssignablePermission, RolePermissionsEditProps, RoleSum
 #[validate(authenticated)]
 pub struct UpdateRolePermissions {
     #[validate(present, bail, max_items(200), distinct, each(exists(Permission::id)))]
-    permissions: Vec<u64>,
+    permissions: Vec<Uuid>,
 }
 
 pub async fn edit(actor: Actor, role: Role) -> laravel::Result<Page> {

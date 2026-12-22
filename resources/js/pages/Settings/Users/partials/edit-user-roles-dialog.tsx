@@ -21,7 +21,7 @@ export function EditUserRolesDialog({ user, roles }: { user: UserRoleRow; roles:
     const [open, setOpen] = useState(false);
     const form = useForm({ roles: user.roleIds });
 
-    const toggle = (id: number, checked: boolean) =>
+    const toggle = (id: string, checked: boolean) =>
         form.setData('roles', checked ? [...form.data.roles, id] : form.data.roles.filter((held) => held !== id));
 
     const changeOpen = (next: boolean) => {

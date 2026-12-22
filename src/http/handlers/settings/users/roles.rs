@@ -2,6 +2,7 @@
 
 use laravel::inertia;
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::features::access_control::{Actor, Role, RolePolicy, SyncUserRolesAction};
 use crate::http::props::Toast;
@@ -11,7 +12,7 @@ use crate::models::User;
 #[validate(authenticated)]
 pub struct UpdateUserRoles {
     #[validate(present, bail, max_items(100), distinct, each(exists(Role::id)))]
-    roles: Vec<u64>,
+    roles: Vec<Uuid>,
 }
 
 pub async fn update(actor: Actor, user: User, Valid(input): Valid<UpdateUserRoles>) -> laravel::Result<Redirect> {

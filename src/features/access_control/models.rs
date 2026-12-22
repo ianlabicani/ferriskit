@@ -1,4 +1,5 @@
 use laravel::model::{BelongsToMany, Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use super::errors::AccessControlError;
@@ -7,7 +8,7 @@ use crate::models::User;
 
 #[model(hooks)]
 pub struct Role {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     #[default]
     pub is_protected: bool,
@@ -22,7 +23,7 @@ pub struct Role {
 
 #[model(hooks)]
 pub struct Permission {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     #[default]
     pub is_protected: bool,
@@ -95,7 +96,7 @@ impl Hooks for Permission {
 /// no other user holds it. Locks the super-admin role row first, so concurrent removals queue and
 /// each counts what the previous one committed. Call it inside the write's transaction; outside
 /// one the lock is released at once.
-pub async fn ensure_super_admin_remains_without(user: u64) -> laravel::Result<()> {
+pub async fn ensure_super_admin_remains_without(user: Uuid) -> laravel::Result<()> {
     let Some(role) = Role::query()
         .filter(Role::name.eq(SUPER_ADMIN))
         .lock_for_update()

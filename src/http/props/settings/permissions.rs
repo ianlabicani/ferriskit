@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -15,7 +16,7 @@ pub struct PermissionIndexProps {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct PermissionRow {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     pub is_protected: bool,
     pub roles_count: u64,

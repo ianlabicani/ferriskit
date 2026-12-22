@@ -242,3 +242,14 @@ async fn the_roles_page_props(app: Application) -> laravel::Result<()> {
     });
     Ok(())
 }
+
+#[laravel::test]
+async fn a_malformed_role_id_is_not_found(app: Application) -> laravel::Result<()> {
+    let root = root().await?;
+
+    app.delete(format!("{ROLES}/1"))
+        .acting_as(&root)
+        .await
+        .assert_not_found();
+    Ok(())
+}

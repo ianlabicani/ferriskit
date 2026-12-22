@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -7,14 +8,14 @@ use crate::features::access_control::{Permission, Role};
 #[serde(rename_all = "camelCase")]
 pub struct RolePermissionsEditProps {
     pub role: RoleSummary,
-    pub permission_ids: Vec<u64>,
+    pub permission_ids: Vec<Uuid>,
     pub permissions: Vec<AssignablePermission>,
 }
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct RoleSummary {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     pub is_protected: bool,
 }
@@ -24,7 +25,7 @@ pub struct RoleSummary {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct AssignablePermission {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     pub is_protected: bool,
 }

@@ -23,6 +23,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Frontend logic behaves | `node --test` (`npm test`), the `frontend-tests` step of `check` |
 | UI gates on server abilities; save disabled until dirty | Review only (`.ai/rules/js.md`); the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
 | Models are written only in a feature's `actions.rs` (factories exempt); a Query never writes; no bulk writes on a model anywhere; no `Actor::trusted` in `src/http/` | `models_are_written_only_through_actions` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/writes/` |
+| Every model is keyed by a UUID | `models_are_keyed_by_uuid` in `tests/architecture/main.rs`, proven in `tests/architecture/models.rs` |
 | Each AccessControl invariant | Its test in `tests/access_control/` (`invariants.rs`, `actions.rs`, `bootstrap.rs`), each shown failing before its rule existed |
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |
 | A super admin remains under concurrent writes | `tests/access_control_concurrency.rs` (Postgres, real commits); fails without the row lock |

@@ -4,6 +4,7 @@ pub mod roles;
 
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::features::access_control::{Actor, RolePolicy, UserRoleListQuery};
 use crate::http::props::{AssignableRole, PaginationProps, UserFilters, UserRoleIndexProps, UserRoleRow};
@@ -12,7 +13,7 @@ use crate::http::props::{AssignableRole, PaginationProps, UserFilters, UserRoleI
 pub struct UserRoleFilters {
     #[validate(max_length(100))]
     search: Option<String>,
-    role: Option<u64>,
+    role: Option<Uuid>,
 }
 
 pub async fn index(actor: Actor, Query(filters): Query<UserRoleFilters>) -> laravel::Result<Page> {

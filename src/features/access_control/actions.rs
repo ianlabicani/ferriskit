@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use laravel::db;
 use laravel::model::{create, update};
+use laravel::str::Uuid;
 
 use super::actor::Actor;
 use super::errors::AccessControlError;
@@ -126,7 +127,7 @@ impl DeletePermissionAction {
 pub struct SyncRolePermissionsAction;
 
 impl SyncRolePermissionsAction {
-    pub async fn handle(&self, role: &Role, permissions: &[u64]) -> laravel::Result<()> {
+    pub async fn handle(&self, role: &Role, permissions: &[Uuid]) -> laravel::Result<()> {
         db::transaction(async |_| {
             let mut granted = permissions.to_vec();
             if role.is_protected {
@@ -148,11 +149,11 @@ impl SyncRolePermissionsAction {
 pub struct SyncUserRolesAction;
 
 impl SyncUserRolesAction {
-    pub async fn handle(&self, actor: &Actor, user: &User, roles: &[u64]) -> laravel::Result<()> {
+    pub async fn handle(&self, actor: &Actor, user: &User, roles: &[Uuid]) -> laravel::Result<()> {
         db::transaction(async |_| {
-            let current: BTreeSet<u64> = user.roles().get().await?.iter().map(|role| role.id).collect();
-            let requested: BTreeSet<u64> = roles.iter().copied().collect();
-            let changed: Vec<u64> = current.symmetric_difference(&requested).copied().collect();
+            let current: BTreeSet<Uuid> = user.roles().get().await?.iter().map(|role| role.id).collect();
+            let requested: BTreeSet<Uuid> = roles.iter().copied().collect();
+            let changed: Vec<Uuid> = current.symmetric_difference(&requested).copied().collect();
 
             ensure_actor_holds_every_permission_of(actor, &changed).await?;
             let removing =
@@ -170,11 +171,11 @@ impl SyncUserRolesAction {
 
 /// An actor adds or removes only roles whose every permission they hold, unless they may assign
 /// permissions.
-async fn ensure_actor_holds_every_permission_of(actor: &Actor, roles: &[u64]) -> laravel::Result<()> {
+async fn ensure_actor_holds_every_permission_of(actor: &Actor, roles: &[Uuid]) -> laravel::Result<()> {
     if roles.is_empty() || actor.has_permission(SystemPermission::AssignPermissions).await? {
         return Ok(());
     }
-    let held: Vec<u64> = actor
+    let held: Vec<Uuid> = actor
         .permissions()
         .await?
         .iter()

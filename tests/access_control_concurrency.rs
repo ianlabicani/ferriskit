@@ -14,6 +14,7 @@ use app::models::User;
 use laravel::Application;
 use laravel::config::database::Source;
 use laravel::db;
+use laravel::str::Uuid;
 use laravel::task;
 use laravel::testing::prelude::*;
 use tokio::sync::Notify;
@@ -58,9 +59,9 @@ fn app_on(database: Option<&'static str>) -> Application {
         .create()
 }
 
-async fn super_admin_holders() -> laravel::Result<Vec<u64>> {
+async fn super_admin_holders() -> laravel::Result<Vec<Uuid>> {
     let role = Role::query().filter(Role::name.eq(SUPER_ADMIN)).first_or_fail().await?;
-    let mut ids: Vec<u64> = role.users().get().await?.iter().map(|user| user.id).collect();
+    let mut ids: Vec<Uuid> = role.users().get().await?.iter().map(|user| user.id).collect();
     ids.sort();
     Ok(ids)
 }

@@ -1,3 +1,4 @@
+use laravel::str::Uuid;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -18,22 +19,22 @@ pub struct UserRoleIndexProps {
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct UserRoleRow {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     pub email: String,
-    pub role_ids: Vec<u64>,
+    pub role_ids: Vec<Uuid>,
 }
 
 #[derive(Serialize, TS)]
 pub struct AssignableRole {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
 }
 
 #[derive(Serialize, TS)]
 pub struct UserFilters {
     pub search: Option<String>,
-    pub role: Option<u64>,
+    pub role: Option<Uuid>,
 }
 
 impl From<&User> for UserRoleRow {

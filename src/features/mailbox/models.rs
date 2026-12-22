@@ -1,10 +1,11 @@
 use laravel::model::{Faker, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 /// One email the `mailbox` mailer kept instead of sending.
 #[model]
 pub struct MailboxMessage {
-    pub id: u64,
+    pub id: Uuid,
     pub recipients: String,
     pub subject: String,
     pub text: Option<String>,

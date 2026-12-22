@@ -9,6 +9,7 @@ use app::features::access_control::{
 };
 use app::models::User;
 use laravel::db;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
@@ -137,8 +138,8 @@ async fn run(case: &[Operation]) -> laravel::Result<()> {
         });
         assert_eq!(refused, expected, "{operation:?} in {case:?}");
 
-        let holders: BTreeSet<u64> = super_admin.users().get().await?.iter().map(|user| user.id).collect();
-        let predicted: BTreeSet<u64> = model.holders.iter().map(|&index| users[index].id).collect();
+        let holders: BTreeSet<Uuid> = super_admin.users().get().await?.iter().map(|user| user.id).collect();
+        let predicted: BTreeSet<Uuid> = model.holders.iter().map(|&index| users[index].id).collect();
         assert_eq!(holders, predicted, "holders after {operation:?} in {case:?}");
         assert!(!holders.is_empty(), "no super admin after {operation:?} in {case:?}");
     }

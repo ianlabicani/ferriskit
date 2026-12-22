@@ -2,6 +2,7 @@ use laravel::auth::{Authenticatable, MustVerifyEmail, RememberToken};
 use laravel::hash::PasswordHash;
 use laravel::mail::Address;
 use laravel::model::{BelongsToMany, Changes, Draft, Faker, Hooks, IntoCreate, create, factory, model};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::features::access_control::{
@@ -12,7 +13,7 @@ use crate::features::access_control::{
 #[model(hooks)]
 #[derive(Authenticatable, MustVerifyEmail)]
 pub struct User {
-    pub id: u64,
+    pub id: Uuid,
     pub name: String,
     pub email: String,
     pub email_verified_at: Option<Timestamp>,
