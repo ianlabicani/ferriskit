@@ -91,6 +91,7 @@ async fn an_app_registers_only_to_be_answered_at_a_trusted_site(app: Application
         "https://claude.ai.evil.test/callback",
         "https://evil.claude.ai/callback",
         "https://claude.ai:8443/callback",
+        "http://evil.test/callback",
         "com.example.app://callback",
     ] {
         let answer: Value = register(&app, uri).await.assert_bad_request().json();
@@ -98,6 +99,8 @@ async fn an_app_registers_only_to_be_answered_at_a_trusted_site(app: Application
     }
     assert_eq!(AppClient::query().count().await?, 0);
 
+    // Past the limit on registrations.
+    app.travel(2.minutes());
     for uri in [
         "https://claude.ai/api/mcp/auth_callback",
         "https://chatgpt.com/connector_platform_oauth_redirect",
@@ -133,6 +136,9 @@ fn an_entry_that_is_not_one_site_or_app_stops_the_app_from_starting() {
         "https://partner.test/cb",
         "http://partner.test",
         "partner.test",
+        "https://partner.test:",
+        "https://partner.test:abc",
+        "https://partner.test:1:2",
         "myapp://",
     ] {
         let started =

@@ -22,8 +22,8 @@ impl TrustedApps {
         for entry in &added {
             assert!(
                 is_one_site_or_app(entry),
-                "TRUSTED_APPS cannot read `{entry}`; write a site as `https://app.example.com`, without a path, \
-                 or an app as `com.example.app://`"
+                "TRUSTED_APPS cannot read `{entry}`; write a site as `https://app.example.com`, in lowercase and \
+                 without a path, or an app as `com.example.app://`"
             );
         }
         ALWAYS.into_iter().chain(added).collect()
@@ -38,7 +38,10 @@ fn is_one_site_or_app(entry: &str) -> bool {
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || also.contains(c))
     };
     match entry.split_once("://") {
-        Some(("https", site)) => plain(site, ".-:"),
+        Some(("https", site)) => {
+            let (host, port) = site.split_once(':').unwrap_or((site, "443"));
+            plain(host, ".-") && port.parse::<u16>().is_ok()
+        }
         Some((scheme, "")) => scheme.contains('.') && plain(scheme, "."),
         _ => false,
     }
