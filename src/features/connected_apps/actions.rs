@@ -7,6 +7,7 @@ use laravel::time::{Timestamp, ToSpan};
 
 use super::models::{AppClient, AppGrant, Credential};
 use crate::features::access_control::Actor;
+use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
 /// How long an app has to exchange its code.
@@ -99,6 +100,8 @@ impl ApproveAppAction {
                 })
                 .await?;
             }
+            let name = client.name.clone();
+            tell(user, SecurityChange::AppConnected { name }).await?;
             create!(AppGrant {
                 user_id: user.id,
                 app_client_id: client.id,

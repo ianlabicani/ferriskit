@@ -9,6 +9,7 @@ use laravel::prelude::*;
 use crate::features::access_control::Actor;
 use crate::features::accounts::UserPolicy;
 use crate::http::props::Toast;
+use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
 #[laravel::input]
@@ -30,6 +31,7 @@ pub async fn update(actor: Actor, auth: Auth<User>, Valid(input): Valid<UpdatePa
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
     auth.update_password(&input.password).await?;
+    tell(actor.user(), SecurityChange::PasswordChanged).await?;
 
     inertia::flash("toast", Toast::success("Password updated."))?;
     Ok(Redirect::back())

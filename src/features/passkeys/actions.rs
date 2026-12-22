@@ -9,6 +9,7 @@ use super::ceremony::{Started, begin, end, relying_party};
 use super::errors::PasskeyError;
 use super::models::{Passkey, hex};
 use crate::features::access_control::Actor;
+use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
 /// Asks the actor's device for a new passkey.
@@ -54,6 +55,8 @@ impl RegisterPasskeyAction {
             if taken.exists().await? {
                 return Err(PasskeyError::AlreadyRegistered.into());
             }
+            let added = SecurityChange::PasskeyAdded { name: name.to_string() };
+            tell(user, added).await?;
             create!(Passkey {
                 user_id: user.id,
                 name,
@@ -73,12 +76,16 @@ pub struct DeletePasskeyAction;
 
 impl DeletePasskeyAction {
     pub async fn handle(&self, actor: &Actor, id: Uuid) -> laravel::Result<()> {
-        Passkey::query()
-            .filter(Passkey::user_id.eq(actor.user().id))
-            .find_or_fail(id)
-            .await?
-            .delete()
-            .await?;
+        db::transaction(async |_| {
+            let passkey = Passkey::query()
+                .filter(Passkey::user_id.eq(actor.user().id))
+                .find_or_fail(id)
+                .await?;
+            let name = passkey.name.clone();
+            passkey.delete().await?;
+            tell(actor.user(), SecurityChange::PasskeyRemoved { name }).await
+        })
+        .await?;
         tracing::info!(user.id = %actor.user().id, passkey.id = %id, "Passkey removed");
         Ok(())
     }

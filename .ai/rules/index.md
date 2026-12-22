@@ -23,7 +23,7 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `database/migrations/**` | `.ai/rules/migrations.md` |
 | `database/seeders/**` | `.ai/rules/seeders.md` |
 | `src/features/access_control/**`, `src/models/user.rs`, `tests/access_control/**`, `tests/access_control_concurrency.rs` | `.ai/rules/features/access-control.md` |
-| `src/features/accounts/**`, `src/http/handlers/{registrations,password_resets,email_verifications}.rs`, `src/http/handlers/settings/{profile,password,api_tokens}.rs`, `src/http/handlers/api/v1/**`, `src/http/guards.rs`, `src/listeners/**`, `tests/accounts/**` | `.ai/rules/features/accounts.md` |
+| `src/features/accounts/**`, `src/http/handlers/{registrations,password_resets,email_verifications}.rs`, `src/http/handlers/settings/{profile,password,api_tokens}.rs`, `src/http/handlers/api/v1/**`, `src/http/guards.rs`, `src/listeners/**`, `src/mail.rs`, `tests/accounts/**` | `.ai/rules/features/accounts.md` |
 | `src/features/two_factor/**`, `src/http/{sign_in,password_confirmation}.rs`, `src/http/handlers/{two_factor_challenges,password_confirmations}.rs`, `src/http/handlers/settings/{two_factor,recovery_codes}.rs`, `src/http/handlers/api/v1/two_factor_challenges.rs`, `tests/two_factor/**`, `tests/two_factor_concurrency.rs` | `.ai/rules/features/two-factor.md` |
 | `src/features/passkeys/**`, `src/http/handlers/{passkey_sessions,passkey_confirmations,passkey_endpoints}.rs`, `src/http/handlers/settings/passkeys.rs`, `resources/js/lib/passkeys.ts`, `tests/passkeys/**`, `tests/passkeys_concurrency.rs` | `.ai/rules/features/passkeys.md` |
 | `src/features/mailbox/**`, `src/http/handlers/mailbox.rs`, `tests/mailbox/**` | `.ai/rules/features/mailbox.md` |

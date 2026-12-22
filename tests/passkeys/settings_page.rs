@@ -1,9 +1,10 @@
 use app::features::passkeys::Passkey;
+use app::mail::{SecurityAlert, SecurityChange};
 use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::confirmed;
+use crate::support::{confirmed, registered};
 
 const PAGE: &str = "/settings/passkeys";
 
@@ -34,9 +35,9 @@ async fn a_user_sees_only_their_own_passkeys(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
-async fn a_user_removes_a_passkey(app: Application) -> laravel::Result<()> {
-    let passkey = Passkey::factory().create().await?;
-    let user = User::find_or_fail(passkey.user_id).await?;
+async fn a_user_removes_a_passkey_and_hears_of_adding_and_removing_it(app: Application) -> laravel::Result<()> {
+    let mail = laravel::mail::fake();
+    let (user, passkey) = registered(&app).await?;
     let session = confirmed(&app, &user).await;
 
     app.delete(format!("{PAGE}/{}", passkey.id))
@@ -47,6 +48,19 @@ async fn a_user_removes_a_passkey(app: Application) -> laravel::Result<()> {
         .assert_redirect_to(PAGE);
 
     assert_eq!(Passkey::query().count().await?, 0);
+    let told: Vec<_> = mail
+        .queued::<SecurityAlert>()
+        .iter()
+        .map(|told| told.mailable().change.clone())
+        .collect();
+    let name = passkey.name;
+    assert_eq!(
+        told,
+        [
+            SecurityChange::PasskeyAdded { name: name.clone() },
+            SecurityChange::PasskeyRemoved { name }
+        ]
+    );
     Ok(())
 }
 

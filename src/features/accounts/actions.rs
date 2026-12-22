@@ -13,6 +13,7 @@ use crate::config::api_tokens::ApiTokens;
 use crate::events::PasswordNoLongerEnough;
 use crate::features::access_control::Actor;
 use crate::features::two_factor::{AuthenticatorQuery, PassTwoFactorChallengeAction, TwoFactorAnswer};
+use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
 /// A new account, unverified and holding no role. Anyone may register (`.ai/rules/features/accounts.md`).
@@ -36,12 +37,14 @@ impl UpdateProfileAction {
             if user.email == email {
                 update!(user { name }).await?;
             } else {
+                let before = user.clone();
                 update!(user {
                     name,
                     email,
                     email_verified_at: None::<Timestamp>
                 })
                 .await?;
+                tell(&before, SecurityChange::EmailChanged).await?;
             }
             Ok::<_, laravel::Error>(user)
         })
@@ -74,6 +77,7 @@ impl ResetPasswordAction {
                 event::dispatch(EmailVerified { user: user.clone() }).await?;
             }
             event::dispatch(PasswordNoLongerEnough { user: user.clone() }).await?;
+            tell(&user, SecurityChange::PasswordReset).await?;
             Ok(user)
         })
         .await

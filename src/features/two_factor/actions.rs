@@ -10,6 +10,7 @@ use super::models::Authenticator;
 use super::totp::Totp;
 use crate::events::PasswordNoLongerEnough;
 use crate::features::access_control::Actor;
+use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
 const RECOVERY_CODES: usize = 8;
@@ -84,6 +85,7 @@ impl ConfirmTwoFactorAction {
             // Setting the same password again signs out every other browser (`authentication.md`, "Logging
             // out other devices").
             auth.update_password(password).await?;
+            tell(&user, SecurityChange::TwoFactorOn).await?;
             Ok::<_, laravel::Error>(codes)
         })
         .await?;
@@ -107,6 +109,7 @@ impl RegenerateRecoveryCodesAction {
                 recovery_codes: codes.clone()
             })
             .await?;
+            tell(actor.user(), SecurityChange::RecoveryCodesReplaced).await?;
             Ok::<_, laravel::Error>(codes)
         })
         .await?;
@@ -122,7 +125,11 @@ impl TurnOffTwoFactorAction {
     pub async fn handle(&self, actor: &Actor) -> laravel::Result<()> {
         db::transaction(async |_| {
             if let Some(authenticator) = locked(actor.user().id).await? {
+                let was_on = authenticator.is_on();
                 authenticator.delete().await?;
+                if was_on {
+                    tell(actor.user(), SecurityChange::TwoFactorOff).await?;
+                }
             }
             Ok::<_, laravel::Error>(())
         })
@@ -182,7 +189,9 @@ impl PassTwoFactorChallengeAction {
                     if left.len() == codes.len() {
                         return Err(TwoFactorError::RecoveryCodeIsWrong.into());
                     }
+                    let used = SecurityChange::RecoveryCodeUsed { left: left.len() };
                     update!(authenticator { recovery_codes: left }).await?;
+                    tell(&owner, used).await?;
                     tracing::info!(user.id = %user, "Recovery code used");
                 }
             }

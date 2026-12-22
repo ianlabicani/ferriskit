@@ -6,4 +6,5 @@ mod password;
 mod password_reset;
 mod profile;
 mod registration;
+mod security_emails;
 mod verification;

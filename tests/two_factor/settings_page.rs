@@ -3,6 +3,7 @@ use app::features::accounts::ApiToken;
 use app::features::connected_apps::AppGrant;
 use app::features::passkeys::Passkey;
 use app::features::two_factor::{Authenticator, StartTwoFactorAction, TwoFactorError};
+use app::mail::{SecurityAlert, SecurityChange};
 use app::models::User;
 use laravel::db;
 use laravel::model::create;
@@ -223,6 +224,7 @@ async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Res
     create!(AppGrant::factory() { user_id: user.id }).await?;
     create!(Passkey::factory() { user_id: user.id }).await?;
     let others = (ApiToken::factory().create().await?, AppGrant::factory().create().await?);
+    let mail = laravel::mail::fake();
     let elsewhere = log_in(&app, &user).await;
     let here = log_in(&app, &user).await;
     let here = app
@@ -240,6 +242,9 @@ async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Res
         .form([("code", code_now(&waiting)), ("password", "password".to_string())])
         .await;
     turned_on.assert_redirect_back_without_errors();
+    let told = mail.queued::<SecurityAlert>();
+    assert_eq!(told.len(), 1);
+    assert_eq!(told[0].mailable().change, SecurityChange::TwoFactorOn);
 
     app.get("/dashboard")
         .with_cookies_from(&elsewhere)

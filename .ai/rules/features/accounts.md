@@ -10,6 +10,7 @@ paths:
     - 'src/http/handlers/api/v1/**'
     - 'src/http/guards.rs'
     - 'src/listeners/**'
+    - 'src/mail.rs'
     - 'tests/accounts/**'
 ---
 
@@ -45,6 +46,7 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | An expired or revoked token signs nobody in | `ApiTokenByBearerQuery` |
 | A user sees and revokes only their own tokens; another's looks missing | `ApiTokenListQuery`, `RevokeApiTokenAction` |
 | A password reset, and turning on two-factor, revoke every token, because the password alone had earned them. All of it happens in one transaction or none does | the `at_dispatch` listeners of `PasswordNoLongerEnough` in `src/listeners/mod.rs`. Changing a known password keeps them |
+| The owner is emailed about every change to how the account is signed in to or who acts for it, at a verified address only. A changed email is told to the old one | `tell` (`src/mail.rs`), called in the transaction that makes the change. A new way in, or a change to one, adds a `SecurityChange`. An API login is not told |
 | A right password earns an account with two-factor on a challenge, not a token (`.ai/rules/features/two-factor.md`) | `LoginApiUserAction`, `CompleteApiLoginAction` |
 | An API login takes as long for an unknown email as for a wrong password | `LoginApiUserAction` |
 

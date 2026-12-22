@@ -1,0 +1,16 @@
+{#- `reset_url` is missing when the address no longer belongs to the account. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>{{ subject }}</h1>
+    <p>This happened on your {{ app_name }} account. {{ details }}</p>
+
+    {% if reset_url %}
+        <p>If it was you, there is nothing to do. If it was not, reset your password now. That also signs out every browser and removes every passkey, API token, and connected app.</p>
+
+        {{ mail.button("Reset your password", reset_url) }}
+    {% else %}
+        <p>If it was you, there is nothing to do. If it was not, reply to this email straight away.</p>
+    {% endif %}
+{% endblock %}
