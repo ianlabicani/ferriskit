@@ -35,7 +35,7 @@ pub async fn index(actor: Actor, Query(filters): Query<RoleFilters>) -> laravel:
     let user = actor.user();
     user.authorize(RolePolicy::view_any, ()).await?;
 
-    let roles = RoleListQuery.handle(filters.search.as_deref()).await?;
+    let roles = RoleListQuery.handle(filters.search.as_deref(), None).await?;
 
     Ok(inertia::render(
         "Settings/Roles/Index",

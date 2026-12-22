@@ -21,6 +21,7 @@ impl RequestGuard for ApiTokenGuard {
             return Ok(None);
         };
         RecordApiTokenUseAction.handle(&mut token).await?;
+        laravel::context::add("api_token", token.id);
         // For `logout`, which revokes the token the request came with.
         request.extensions_mut().insert(token);
         Ok(Some(owner))

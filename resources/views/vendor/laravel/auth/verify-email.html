@@ -1,0 +1,16 @@
+{#- The app's own copy of the framework's verification email. `url` is the signed link. -#}
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <h1>Confirm your email address</h1>
+    <p>Open this link to confirm the email address of your {{ app_name }} account.</p>
+
+    {{ mail.button("Confirm email address", url) }}
+
+    <p>The link works for {{ minutes }} minutes. If you did not sign up for {{ app_name }}, ignore this email.</p>
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}If the button does not work, open this link: <a href="{{ url }}">{{ url }}</a>{% endcall %}
+{% endblock %}

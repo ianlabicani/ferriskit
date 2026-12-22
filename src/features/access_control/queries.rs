@@ -6,17 +6,18 @@ use crate::models::User;
 
 const PER_PAGE: u64 = 25;
 
-/// Roles by name, 25 a page, each with how many permissions it grants and users hold it.
+/// Roles by name, 25 a page (the request's `?page=` when `page` is `None`), each with how many permissions it grants and users hold it.
 pub struct RoleListQuery;
 
 impl RoleListQuery {
-    pub async fn handle(&self, search: Option<&str>) -> laravel::Result<Paginator<Role>> {
+    pub async fn handle(&self, search: Option<&str>, page: Option<u64>) -> laravel::Result<Paginator<Role>> {
         Ok(Role::query()
             .filter(search.map(|search| Role::name.contains(search)))
             .with_count(Role::permissions)
             .with_count(Role::users)
             .order_by(Role::name)
             .paginate(PER_PAGE)
+            .page(page)
             .await?
             .with_query_string())
     }
@@ -26,12 +27,13 @@ impl RoleListQuery {
 pub struct PermissionListQuery;
 
 impl PermissionListQuery {
-    pub async fn handle(&self, search: Option<&str>) -> laravel::Result<Paginator<Permission>> {
+    pub async fn handle(&self, search: Option<&str>, page: Option<u64>) -> laravel::Result<Paginator<Permission>> {
         Ok(Permission::query()
             .filter(search.map(|search| Permission::name.contains(search)))
             .with_count(Permission::roles)
             .order_by(Permission::name)
             .paginate(PER_PAGE)
+            .page(page)
             .await?
             .with_query_string())
     }
@@ -48,7 +50,12 @@ pub struct UserRoles {
 pub struct UserRoleListQuery;
 
 impl UserRoleListQuery {
-    pub async fn handle(&self, search: Option<&str>, role: Option<Uuid>) -> laravel::Result<UserRoles> {
+    pub async fn handle(
+        &self,
+        search: Option<&str>,
+        role: Option<Uuid>,
+        page: Option<u64>,
+    ) -> laravel::Result<UserRoles> {
         let users =
             User::query().filter(search.map(|search| User::name.contains(search) | User::email.contains(search)));
         let users = match role {
@@ -60,6 +67,7 @@ impl UserRoleListQuery {
                 .with(User::roles)
                 .order_by(User::name)
                 .paginate(PER_PAGE)
+                .page(page)
                 .await?
                 .with_query_string(),
             assignable: AssignableRoleListQuery.handle().await?,
@@ -96,5 +104,23 @@ impl AssignablePermissionListQuery {
             .collect();
         let assignable = Permission::query().order_by(Permission::name).get().await?;
         Ok(RolePermissions { granted, assignable })
+    }
+}
+
+/// One role, or a 404.
+pub struct RoleQuery;
+
+impl RoleQuery {
+    pub async fn handle(&self, id: Uuid) -> laravel::Result<Role> {
+        Role::find_or_fail(id).await
+    }
+}
+
+/// One user to assign roles to, or a 404.
+pub struct RoleHolderQuery;
+
+impl RoleHolderQuery {
+    pub async fn handle(&self, id: Uuid) -> laravel::Result<User> {
+        User::find_or_fail(id).await
     }
 }

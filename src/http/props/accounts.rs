@@ -31,7 +31,10 @@ pub struct ProfileAbilities {
 }
 
 #[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
 pub struct ApiTokenIndexProps {
+    /// Where an AI client connects, with one of these tokens.
+    pub mcp_url: String,
     pub tokens: Vec<ApiTokenRow>,
     pub pagination: PaginationProps,
 }

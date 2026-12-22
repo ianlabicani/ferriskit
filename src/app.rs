@@ -4,11 +4,12 @@ use laravel::time::ToSpan;
 use laravel::validation::PasswordRule;
 use laravel::{Application, db, inertia, model};
 
+use crate::config::domains::Domains;
 use crate::config::slow_queries::SlowQueries;
 use crate::errors::{domain_error, expired_page};
 use crate::features::access_control::AccessControlError;
 use crate::features::mailbox::{self, MailboxTransport};
-use crate::http::middleware::{HandleInertiaRequests, add_security_headers};
+use crate::http::middleware::{HandleInertiaRequests, add_security_headers, record_channel};
 use crate::models::User;
 use crate::routes;
 
@@ -37,10 +38,13 @@ pub fn configure() -> ApplicationBuilder {
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
-        .with_routing(|routing, _| {
+        .with_routing(|routing, config| {
+            let domains = config.section::<Domains>().clone();
+            let (web, api, mcp) = (domains.clone(), domains.clone(), domains);
             routing
-                .web(routes::web::routes)
-                .api(routes::api::routes)
+                .web(move |route| routes::web::routes(route, &web))
+                .api(move |route| routes::on(route, api.split().map(|(_, app)| app), routes::api::routes))
+                .routes(move |route| routes::mcp::routes(route, &mcp))
                 .channels(routes::channels::routes)
                 .health("/up");
         })
@@ -48,8 +52,12 @@ pub fn configure() -> ApplicationBuilder {
             errors.render(domain_error::<AccessControlError>);
             errors.render(expired_page);
         })
-        .with_middleware(|middleware, _| {
+        .with_middleware(|middleware, config| {
+            if let Some((public, app)) = config.section::<Domains>().split() {
+                middleware.trust_hosts([public, app]);
+            }
             middleware.append(add_security_headers);
+            middleware.append(record_channel);
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));
             });

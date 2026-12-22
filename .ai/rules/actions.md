@@ -44,6 +44,10 @@ A single-model write opens no transaction of its own, and a hook runs inside wha
 
 Laravel Rust's model writes (`create!`, `update!`, `.delete()`, bulk `update!`/`delete`, `attach`/`detach`/`sync`/`toggle`) compile from any module (spike (a) in `docs/decisions.md`). Call them only from the feature's `actions.rs`, plus factories, seeders, and tests. Bulk writes (on a query or a factory, `T::upsert`, `T::insert`, `update_values`) skip hooks, so even an Action never uses them: load the models and write each one. **Checked** by `models_are_written_only_through_actions` in `tests/architecture/`; an exception goes in its `ALLOWED` list with the reason.
 
+## Log an access change
+
+An Action that changes who can do what, or a profile, ends with `tracing::info!` naming the change and its ids. `record_channel` puts where it came from (`web`, `api`, `mcp`) on every line, so an Action never asks.
+
 ## Run only the reads the write needs
 
 An Action may run the queries its own write needs, such as loading the record it is about to change. Reuse a Query from an Action only when the response needs the same read.

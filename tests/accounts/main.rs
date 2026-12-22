@@ -1,6 +1,7 @@
 mod api_auth;
 mod api_token_pages;
 mod api_tokens;
+mod emails;
 mod password;
 mod password_reset;
 mod profile;

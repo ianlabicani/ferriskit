@@ -18,7 +18,11 @@ export type ProfileEditProps = { can: ProfileAbilities, };
 
 export type ProfileAbilities = { delete: boolean, };
 
-export type ApiTokenIndexProps = { tokens: Array<ApiTokenRow>, pagination: PaginationProps, };
+export type ApiTokenIndexProps = { 
+/**
+ * Where an AI client connects, with one of these tokens.
+ */
+mcpUrl: string, tokens: Array<ApiTokenRow>, pagination: PaginationProps, };
 
 export type ApiTokenRow = { id: string, name: string, createdAt: string, lastUsedAt: string | null, expiresAt: string, };
 

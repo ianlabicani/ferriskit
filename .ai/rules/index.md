@@ -12,6 +12,7 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `src/http/handlers/**` | `.ai/rules/handlers.md`, `.ai/rules/inputs.md` |
 | `src/features/*/policies.rs` | `.ai/rules/policies.md` |
 | `src/routes/api.rs`, `src/http/handlers/api/**`, `src/http/resources/**`, `src/http/guards.rs`, `tests/api_routes.rs` | `.ai/rules/api.md` |
+| `src/http/mcp/**`, `src/http/resources/mcp.rs`, `src/routes/mcp.rs`, `tests/mcp/**` | `.ai/rules/mcp.md` |
 | `src/routes/**` | `.ai/rules/routes.md` |
 | `tests/**` | `.ai/rules/tests.md` |
 | `resources/js/**`, `vite.config.ts`, `scripts/**` | `.ai/rules/js.md` |

@@ -2,14 +2,29 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated, RequireVerifiedEmail}
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
+use super::on;
+use crate::config::domains::Domains;
 use crate::http::handlers::settings::{api_tokens, password, permissions, profile, roles, users};
 use crate::http::handlers::{
     dashboard, email_verifications, mailbox, password_resets, registrations, sessions, welcome,
 };
 
-pub fn routes(route: &mut Router) {
-    route.get("/", welcome::show);
+pub fn routes(route: &mut Router, domains: &Domains) {
+    let split = domains.split();
+    on(route, split.map(|(public, _)| public), |route| {
+        route.get("/", welcome::show);
+    });
+    on(route, split.map(|(_, app)| app), |route| {
+        if split.is_some() {
+            route.redirect("/", "/dashboard");
+        }
+        app_routes(route);
+    });
 
+    route.fallback(async || laravel::abort(404));
+}
+
+fn app_routes(route: &mut Router) {
     // Registered everywhere so the route helpers don't depend on the environment; unless the
     // mailbox is enabled, MailboxPolicy answers 404.
     route.get("/dev/mailbox", mailbox::index);
@@ -83,6 +98,4 @@ pub fn routes(route: &mut Router) {
                 route.delete("/permissions/{permission}", permissions::destroy);
             });
         });
-
-    route.fallback(async || laravel::abort(404));
 }

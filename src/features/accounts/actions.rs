@@ -35,6 +35,7 @@ impl UpdateProfileAction {
             })
             .await?;
         }
+        tracing::info!(user.id = %user.id, "Profile updated");
         Ok(user)
     }
 }

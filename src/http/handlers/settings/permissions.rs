@@ -36,7 +36,7 @@ pub async fn index(actor: Actor, Query(filters): Query<PermissionFilters>) -> la
     let user = actor.user();
     user.authorize(PermissionPolicy::view_any, ()).await?;
 
-    let permissions = PermissionListQuery.handle(filters.search.as_deref()).await?;
+    let permissions = PermissionListQuery.handle(filters.search.as_deref(), None).await?;
 
     Ok(inertia::render(
         "Settings/Permissions/Index",

@@ -17,8 +17,8 @@ async fn roles_are_searched_counted_and_paged_by_name(_app: Application) -> lara
     User::factory().create().await?.roles().attach([&editor]).await?;
     Role::factory().count(30).create().await?;
 
-    let page = RoleListQuery.handle(None).await?;
-    let found = RoleListQuery.handle(Some("editor")).await?;
+    let page = RoleListQuery.handle(None, None).await?;
+    let found = RoleListQuery.handle(Some("editor"), None).await?;
 
     assert_eq!((page.items().len(), page.total()), (25, 32));
     assert_eq!(page.items()[0].name, "auditor");
@@ -38,7 +38,7 @@ async fn permissions_are_searched_and_counted(_app: Application) -> laravel::Res
     create!(Permission { name: "delete posts" }).await?;
     Role::factory().create().await?.permissions().attach([&publish]).await?;
 
-    let found = PermissionListQuery.handle(Some("publish")).await?;
+    let found = PermissionListQuery.handle(Some("publish"), None).await?;
 
     let [permission] = found.items() else {
         panic!("expected one permission, got {:?}", found.items())
@@ -57,8 +57,8 @@ async fn users_are_filtered_by_search_and_role_with_roles_loaded(_app: Applicati
     create!(User::factory() { name: "Grace", email: "grace@example.com" }).await?;
     ada.roles().attach([&editor]).await?;
 
-    let by_role = UserRoleListQuery.handle(None, Some(editor.id)).await?;
-    let by_email = UserRoleListQuery.handle(Some("grace@"), None).await?;
+    let by_role = UserRoleListQuery.handle(None, Some(editor.id), None).await?;
+    let by_email = UserRoleListQuery.handle(Some("grace@"), None, None).await?;
 
     let [user] = by_role.users.items() else {
         panic!("expected one user, got {:?}", by_role.users.items())

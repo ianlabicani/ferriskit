@@ -20,7 +20,7 @@ pub async fn index(actor: Actor, Query(filters): Query<UserRoleFilters>) -> lara
     actor.user().authorize(RolePolicy::assign_to_users, ()).await?;
 
     let user_roles = UserRoleListQuery
-        .handle(filters.search.as_deref(), filters.role)
+        .handle(filters.search.as_deref(), filters.role, None)
         .await?;
 
     Ok(inertia::render(

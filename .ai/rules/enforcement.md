@@ -31,6 +31,10 @@ Each rule an agent could break is paired with the check that fails when it is br
 | A feature's types sit in their own files, every model has a factory, and no feature knows HTTP | `features_are_laid_out_by_kind_and_know_no_http` in `tests/architecture/main.rs`, proven in `tests/architecture/layout.rs`; `ALLOWED_HTTP` lists the one extractor |
 | Every API route that changes something is throttled | `every_api_route_that_changes_something_is_throttled` in `tests/api_routes.rs` |
 | An API handler binds no model | `api_handlers_bind_no_models` in `tests/architecture/main.rs`, proven in `delivery_fixtures.rs` |
+| An MCP tool authorizes first, a consequential one waits for its confirmation, a public one only reads | The `Tool` trait and `Registered::public` (compile errors); `tests/mcp/` |
+| An MCP result matches its output schema | `ok` in `tests/mcp/support.rs` |
+| A change is logged with the channel it came through | `tests/mcp/logging.rs` |
+| Each page answers only on its own domain when the domains are split | `tests/domains.rs` |
 | Every model is keyed by a UUID | `models_are_keyed_by_uuid` in `tests/architecture/main.rs`, proven in `tests/architecture/models.rs` |
 | Each AccessControl invariant | Its test in `tests/access_control/` (`invariants.rs`, `actions.rs`, `bootstrap.rs`), each shown failing before its rule existed |
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |

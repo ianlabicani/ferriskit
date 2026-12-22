@@ -1,6 +1,8 @@
 //! What the JSON API sends: one struct per record, each listing every field it exposes. See
 //! `.ai/rules/api.md`.
 
+pub mod mcp;
+
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;

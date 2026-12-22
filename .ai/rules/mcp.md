@@ -1,0 +1,35 @@
+---
+paths:
+    - 'src/http/mcp/**'
+    - 'src/http/resources/mcp.rs'
+    - 'src/routes/mcp.rs'
+    - 'tests/mcp/**'
+---
+
+# MCP tools
+
+An MCP tool lets an AI client act as the signed-in user. It is delivery code, like a handler: it authorizes, validates, and calls the Actions and Queries the pages use. The canonical tools are in `src/http/mcp/access_control.rs`.
+
+## Implement `Tool`, then register it
+
+A tool is a struct implementing `Tool` in the file of its feature under `src/http/mcp/`, listed in `APP` or `PUBLIC` in `src/http/mcp/mod.rs`. The server runs `authorize` before anything else, then the input's rules, then the confirmation, then `handle`, so a tool cannot skip a step. **Checked** by the compiler: `authorize` has no default.
+
+Take the acting user from `caller.actor`, never from the arguments. Give the input the rules its page's form has.
+
+## Say honestly what it does
+
+`EFFECT` is `Reads`, `Writes` for a harmless change, or `Consequential` for one that costs money, cannot be undone, or affects someone else. A consequential tool first returns a summary and a `confirmation_token`; only the call with the token acts, once, within ten minutes, for the same user and arguments. Write `summary` to name what will change. Return `None` from it only for a call that is harmless after all.
+
+Pending confirmations live in the cache, so an app on more than one server needs a shared `CACHE_STORE` (`database` or `redis`).
+
+## Answer with a resource
+
+`Output` is a struct in `src/http/resources/mcp.rs`, each field listed and also in `output()`. **Checked** by `ok` in `tests/mcp/support.rs`, which compares every result with its schema, so call each new tool through it.
+
+## Keep the public server read-only
+
+`/mcp/public` has no sign-in. `Registered::public` compiles only for a tool that `Reads`, and it returns only what anyone may know.
+
+## Who gets in
+
+`/mcp` takes the same bearer tokens as the API, from a user whose email is verified. A client that can only sign in through OAuth cannot connect yet (`docs/spec.md`, section 8).

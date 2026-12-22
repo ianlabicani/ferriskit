@@ -77,7 +77,9 @@ pub struct CreateRoleAction;
 
 impl CreateRoleAction {
     pub async fn handle(&self, name: &str) -> laravel::Result<Role> {
-        create!(Role { name }).await
+        let role = create!(Role { name }).await?;
+        tracing::info!(role.id = %role.id, role.name = name, "Role created");
+        Ok(role)
     }
 }
 
@@ -86,6 +88,7 @@ pub struct UpdateRoleAction;
 impl UpdateRoleAction {
     pub async fn handle(&self, mut role: Role, name: &str) -> laravel::Result<Role> {
         update!(role { name }).await?;
+        tracing::info!(role.id = %role.id, role.name = name, "Role renamed");
         Ok(role)
     }
 }
@@ -94,7 +97,10 @@ pub struct DeleteRoleAction;
 
 impl DeleteRoleAction {
     pub async fn handle(&self, role: Role) -> laravel::Result<()> {
-        db::transaction(async |_| role.delete().await).await
+        let (id, name) = (role.id, role.name.clone());
+        db::transaction(async |_| role.delete().await).await?;
+        tracing::info!(role.id = %id, role.name = name, "Role deleted");
+        Ok(())
     }
 }
 
@@ -102,7 +108,9 @@ pub struct CreatePermissionAction;
 
 impl CreatePermissionAction {
     pub async fn handle(&self, name: &str) -> laravel::Result<Permission> {
-        create!(Permission { name }).await
+        let permission = create!(Permission { name }).await?;
+        tracing::info!(permission.id = %permission.id, permission.name = name, "Permission created");
+        Ok(permission)
     }
 }
 
@@ -111,6 +119,7 @@ pub struct UpdatePermissionAction;
 impl UpdatePermissionAction {
     pub async fn handle(&self, mut permission: Permission, name: &str) -> laravel::Result<Permission> {
         update!(permission { name }).await?;
+        tracing::info!(permission.id = %permission.id, permission.name = name, "Permission renamed");
         Ok(permission)
     }
 }
@@ -119,7 +128,10 @@ pub struct DeletePermissionAction;
 
 impl DeletePermissionAction {
     pub async fn handle(&self, permission: Permission) -> laravel::Result<()> {
-        db::transaction(async |_| permission.delete().await).await
+        let (id, name) = (permission.id, permission.name.clone());
+        db::transaction(async |_| permission.delete().await).await?;
+        tracing::info!(permission.id = %id, permission.name = name, "Permission deleted");
+        Ok(())
     }
 }
 
@@ -139,9 +151,11 @@ impl SyncRolePermissionsAction {
                 granted.extend(protected.iter().map(|permission| permission.id));
             }
             role.permissions().sync(granted).await?;
-            Ok(())
+            Ok::<_, laravel::Error>(())
         })
-        .await
+        .await?;
+        tracing::info!(role.id = %role.id, permissions = ?permissions, "Role permissions synced");
+        Ok(())
     }
 }
 
@@ -163,9 +177,11 @@ impl SyncUserRolesAction {
             }
 
             user.roles().sync(roles.to_vec()).await?;
-            Ok(())
+            Ok::<_, laravel::Error>(())
         })
-        .await
+        .await?;
+        tracing::info!(actor.id = %actor.user().id, user.id = %user.id, roles = ?roles, "User roles synced");
+        Ok(())
     }
 }
 
