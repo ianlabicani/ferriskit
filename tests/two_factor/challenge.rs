@@ -351,3 +351,22 @@ async fn an_ended_challenge_does_not_use_up_the_owners_tries(app: Application) -
         .assert_authenticated_as(&user);
     Ok(())
 }
+
+/// Someone may have planted the cookie the owner logs in with.
+#[laravel::test]
+async fn a_cookie_from_before_the_password_does_not_hold_the_challenge(app: Application) -> laravel::Result<()> {
+    let (user, _) = protected_user().await?;
+    let planted = app.get("/login").await;
+    let asked = app
+        .post("/login")
+        .with_cookies_from(&planted)
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await;
+
+    app.get(CHALLENGE).with_cookies_from(&asked).await.assert_ok();
+    app.get(CHALLENGE)
+        .with_cookies_from(&planted)
+        .await
+        .assert_redirect_to("/login");
+    Ok(())
+}

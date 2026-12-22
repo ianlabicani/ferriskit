@@ -1,10 +1,11 @@
 use app::features::passkeys::Passkey;
+use app::features::two_factor::{Authenticator, Totp};
 use app::mail::{SecurityAlert, SecurityChange};
 use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{confirmed, registered};
+use crate::support::{begin_registration, confirmed, owner, recording, registered, registration_form, sign_in};
 
 const PAGE: &str = "/settings/passkeys";
 
@@ -77,5 +78,98 @@ async fn another_users_passkey_looks_missing(app: Application) -> laravel::Resul
         .assert_not_found();
 
     assert_eq!(Passkey::query().count().await?, 1);
+    Ok(())
+}
+
+/// Such as a stolen laptop's, which the owner removes from another device.
+#[laravel::test]
+async fn removing_a_passkey_signs_out_the_browsers_it_signed_in(app: Application) -> laravel::Result<()> {
+    let (user, passkey) = registered(&app).await?;
+    let laptop = sign_in(&app, "one", &recording().first).await?;
+    app.get("/dashboard").with_cookies_from(&laptop).await.assert_ok();
+    let session = confirmed(&app, &user).await;
+
+    app.delete(format!("{PAGE}/{}", passkey.id))
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .await;
+
+    app.get("/dashboard")
+        .with_cookies_from(&laptop)
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+    Ok(())
+}
+
+#[laravel::test]
+async fn removing_the_passkey_that_opened_this_browser_keeps_it_signed_in(app: Application) -> laravel::Result<()> {
+    let (_, passkey) = registered(&app).await?;
+    let signed_in = sign_in(&app, "one", &recording().first).await?;
+    let confirmed = app
+        .post("/confirm-password")
+        .with_cookies_from(&signed_in)
+        .form([("password", "password")])
+        .await;
+
+    let removed = app
+        .delete(format!("{PAGE}/{}", passkey.id))
+        .from(PAGE)
+        .with_cookies_from(&confirmed)
+        .await;
+
+    assert_eq!(Passkey::query().count().await?, 0);
+    app.get("/dashboard").with_cookies_from(&removed).await.assert_ok();
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_account_holds_twenty_passkeys(app: Application) -> laravel::Result<()> {
+    let user = owner().await?;
+    for _ in 0..20 {
+        create!(Passkey::factory() { user_id: user.id }).await?;
+    }
+    let session = confirmed(&app, &user).await;
+    begin_registration("new", &user).await?;
+
+    app.get("/settings/passkeys/create")
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .header("Accept", "application/json")
+        .await
+        .assert_unprocessable();
+    app.post(PAGE)
+        .from(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .form(registration_form("new"))
+        .await
+        .assert_invalid_messages(&[("passkey", "You already have 20 passkeys. Remove one to add another.")]);
+    assert_eq!(Passkey::query().count().await?, 20);
+    Ok(())
+}
+
+/// It removes every passkey, this browser's own included.
+#[laravel::test]
+async fn turning_two_factor_on_keeps_a_browser_a_passkey_signed_in(app: Application) -> laravel::Result<()> {
+    registered(&app).await?;
+    let signed_in = sign_in(&app, "one", &recording().first).await?;
+    let confirmed = app
+        .post("/confirm-password")
+        .with_cookies_from(&signed_in)
+        .form([("password", "password")])
+        .await;
+    let started = app.post("/settings/two-factor").with_cookies_from(&confirmed).await;
+    let authenticator = Authenticator::query().first_or_fail().await?;
+    let code = Totp::new(&authenticator.secret).code_at(laravel::now().timestamp().as_second());
+
+    let on = app
+        .put("/settings/two-factor")
+        .with_cookies_from(&started)
+        .form([("code", code), ("password", "password".to_string())])
+        .await;
+
+    assert_eq!(Passkey::query().count().await?, 0);
+    app.get("/dashboard").with_cookies_from(&on).await.assert_ok();
     Ok(())
 }

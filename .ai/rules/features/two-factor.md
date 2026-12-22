@@ -27,6 +27,7 @@ The second step of signing in, for users who turn it on. Code in `src/features/t
 
 | Rule | Where |
 | --- | --- |
+| The session gets a new id when the password is accepted, so a cookie planted before it holds no challenge | `sign_in` (`src/http/sign_in.rs`) |
 | A right password, or a reset link, never signs in an account with two-factor on | `sign_in` (`src/http/sign_in.rs`), `LoginApiUserAction`. A new way in ends at one of them, never at `Auth::login`, unless it is two factors itself, as a passkey is (`passkeys.md`) |
 | Two-factor is on only after its owner entered a right code | `ConfirmTwoFactorAction` (`CodeIsWrong`, `NotStarted`) |
 | A setup is shown and finished only in the browser that started it, or whoever knows the password could leave one, with a key they kept, for the owner to finish | the session holds its id (`settings/two_factor.rs`); `ConfirmTwoFactorAction` answers `NotStarted` for another |

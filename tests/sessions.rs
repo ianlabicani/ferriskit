@@ -192,3 +192,21 @@ fn trusting_every_address_stops_the_app_from_starting() {
         assert!(started.is_err(), "{everyone}");
     }
 }
+
+/// Otherwise a guesser with many addresses gets five tries a minute from each of them.
+#[laravel::test(app = behind_a_proxy)]
+async fn an_account_limits_the_tries_from_all_addresses_together(app: Application) {
+    let try_from = async |visitor: usize, email: &str| {
+        app.post("/login")
+            .from("/login")
+            .header("X-Forwarded-For", format!("203.0.113.{visitor}"))
+            .form([("email", email), ("password", "wrong")])
+            .await
+    };
+    for number in 0..100 {
+        try_from(number / 5, "ada@example.com").await.assert_redirect();
+    }
+
+    try_from(200, "ada@example.com").await.assert_status(429);
+    try_from(200, "grace@example.com").await.assert_redirect();
+}

@@ -4,6 +4,7 @@ pub mod handlers;
 pub mod login_limit;
 pub mod mcp;
 pub mod middleware;
+pub mod passkey_session;
 pub mod password_confirmation;
 pub mod percent_encoding;
 pub mod props;

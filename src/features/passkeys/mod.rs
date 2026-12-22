@@ -7,10 +7,10 @@ mod models;
 mod queries;
 
 pub use actions::{
-    DeleteAllPasskeysAction, DeletePasskeyAction, RegisterPasskeyAction, StartPasskeyRegistrationAction,
-    StartPasskeySignInAction, VerifyPasskeyAction,
+    DeleteAllPasskeysAction, DeletePasskeyAction, PasskeyPurpose, RegisterPasskeyAction,
+    StartPasskeyRegistrationAction, StartPasskeySignInAction, VerifyPasskeyAction,
 };
 pub use ceremony::Started;
 pub use errors::PasskeyError;
 pub use models::{Passkey, PasskeyFactory};
-pub use queries::PasskeyListQuery;
+pub use queries::{PasskeyExistsQuery, PasskeyListQuery};

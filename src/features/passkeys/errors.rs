@@ -20,6 +20,10 @@ pub enum PasskeyError {
     #[error("This passkey is already registered.")]
     #[status(422)]
     AlreadyRegistered,
+
+    #[error("You already have 20 passkeys. Remove one to add another.")]
+    #[status(422)]
+    TooMany,
 }
 
 impl DomainError for PasskeyError {

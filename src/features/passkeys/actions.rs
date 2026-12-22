@@ -13,6 +13,9 @@ use crate::features::access_control::Actor;
 use crate::mail::{SecurityChange, tell};
 use crate::models::User;
 
+/// More than anyone has devices, and few enough to list and send to each.
+const MOST: usize = 20;
+
 /// Asks the actor's device for a new passkey.
 pub struct StartPasskeyRegistrationAction;
 
@@ -20,6 +23,9 @@ impl StartPasskeyRegistrationAction {
     pub async fn handle(&self, actor: &Actor) -> laravel::Result<Started> {
         let user = actor.user();
         let passkeys = Passkey::query().filter(Passkey::user_id.eq(user.id)).get().await?;
+        if passkeys.len() >= MOST {
+            return Err(PasskeyError::TooMany.into());
+        }
         // So a device that already has one says so, instead of making a second.
         let known = passkeys
             .iter()
@@ -56,6 +62,10 @@ impl RegisterPasskeyAction {
             let taken = Passkey::query().filter(Passkey::credential_id.eq(&credential_id));
             if taken.exists().await? {
                 return Err(PasskeyError::AlreadyRegistered.into());
+            }
+            // Looked at again, now that the lock holds back others being added.
+            if Passkey::query().filter(Passkey::user_id.eq(user.id)).get().await?.len() >= MOST {
+                return Err(PasskeyError::TooMany.into());
             }
             let added = SecurityChange::PasskeyAdded { name: name.to_string() };
             tell(user, added).await?;
@@ -111,26 +121,48 @@ impl DeleteAllPasskeysAction {
     }
 }
 
+/// What a passkey is asked for. An answer to one does for no other.
+#[derive(Debug, Clone, Copy)]
+pub enum PasskeyPurpose {
+    SignIn,
+    /// Confirming that this user, who is signed in, is still there.
+    Confirm(Uuid),
+}
+
+impl PasskeyPurpose {
+    fn kind(self) -> String {
+        match self {
+            Self::SignIn => "sign-in".to_string(),
+            Self::Confirm(user) => format!("confirm:{user}"),
+        }
+    }
+}
+
 /// Asks whoever is there for a passkey, without asking who they are.
 pub struct StartPasskeySignInAction;
 
 impl StartPasskeySignInAction {
-    pub async fn handle(&self) -> laravel::Result<Started> {
+    pub async fn handle(&self, purpose: PasskeyPurpose) -> laravel::Result<Started> {
         let (challenge, state) = relying_party()?.start_discoverable_authentication()?;
         let options = serde_json::to_value(challenge)?["publicKey"].take();
 
-        let id = begin(SIGN_IN, &state).await?;
+        let id = begin(&purpose.kind(), &state).await?;
         Ok(Started { id, options })
     }
 }
 
-/// The user whose passkey answered. The device checked a fingerprint, a face, or a PIN, so this is two
+/// The passkey that answered, and its user. The device checked a fingerprint, a face, or a PIN, so this is two
 /// factors by itself and no code is asked for after it.
 pub struct VerifyPasskeyAction;
 
 impl VerifyPasskeyAction {
-    pub async fn handle(&self, ceremony: &str, answer: &str) -> laravel::Result<User> {
-        let state: DiscoverableAuthentication = end(SIGN_IN, ceremony).await?;
+    pub async fn handle(
+        &self,
+        purpose: PasskeyPurpose,
+        ceremony: &str,
+        answer: &str,
+    ) -> laravel::Result<(User, Passkey)> {
+        let state: DiscoverableAuthentication = end(&purpose.kind(), ceremony).await?;
         let answer: PublicKeyCredential = parse(answer)?;
         let relying_party = relying_party()?;
         let (user, credential_id) = relying_party
@@ -157,13 +189,11 @@ impl VerifyPasskeyAction {
                 last_used_at: laravel::now(),
             })
             .await?;
-            User::find_or_fail(user).await
+            Ok((User::find_or_fail(user).await?, passkey))
         })
         .await
     }
 }
-
-const SIGN_IN: &str = "sign-in";
 
 /// Names the user, so a ceremony one started is not finished by another.
 fn registration_of(user: Uuid) -> String {

@@ -53,6 +53,7 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | The reset pages are open to signed-in users, whom that email sends there | `src/routes/web.rs` |
 | The password changes ten times an hour at most, because each change ends the owner's unused reset link | `Throttle` in `src/routes/web.rs` |
 | A right password earns an account with two-factor on a challenge, not a token (`.ai/rules/features/two-factor.md`) | `LoginApiUserAction`, `CompleteApiLoginAction` |
+| Failed logins are limited to 5 a minute for an email from one address, and all tries for an email to 100 an hour from everywhere | `LoginLimit`, shared by the web and the API |
 | An API login takes as long for an unknown email as for a wrong password | `LoginApiUserAction` |
 
 Rotating `APP_KEY` ends every API token, unless the old key stays in `APP_PREVIOUS_KEYS`. Anyone with the key can make a token, as they can already forge a session.

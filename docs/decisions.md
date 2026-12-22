@@ -369,6 +369,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **One lock for every change to who may do what:** the super-admin role's row, which removing a super admin already took. Such changes are rare, and one lock cannot deadlock as several could.
 - **Sessions are encrypted in code, not by a setting,** so no server can be left without it.
 - **Trusted proxies are named in `TRUSTED_PROXIES`.** Trusting any would let a visitor invent an address for every guess, so `*` and `/0` stop the app from starting. Laravel Cloud's own is trusted by the framework.
+- **An email's logins are limited to 100 an hour from everywhere,** besides the 5 a minute from one address. Someone with many addresses can therefore hold up the owner's password login. That is accepted, because the owner can still sign in with a passkey or by resetting the password, and without it they could guess without end.
 - **App registrations nobody approved go after a week.** Approved ones stay after a disconnect, because assistants remember their id and would be refused.
 
 ## Passkeys (2026-12-22)
@@ -381,6 +382,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **A page of its own,** where ShipKit has one Security page, because a handler calls one use case.
 - **No npm package.** Browsers read and write WebAuthn's JSON themselves. One that cannot is told so on the settings page and sees no button on the login page.
 - **A password reset removes every passkey** (the user's decision, 2026-12-22, after the security review). They were kept at first, which let whoever had added one keep signing in. The cost: an owner who only forgot the password adds theirs again, and whoever reads the owner's email can remove them. The reset page says so.
+- **A session remembers the passkey that opened it** and ends once that is gone. The framework signs out a user's other browsers only when given the password, which someone who confirmed with a passkey may not have typed, and it would end the password's sessions too. It costs one query for each request of such a browser.
 - **The user names the passkey.** ShipKit guesses "Chrome on Mac" from the browser and shows the kind of device.
 - **Not reviewed by anyone else yet**, and tried only with Chrome's virtual device, not with a phone, a security key, or Safari.
 

@@ -9,6 +9,7 @@ use crate::features::accounts::UserPolicy;
 use crate::features::passkeys::{
     DeletePasskeyAction, PasskeyListQuery, RegisterPasskeyAction, StartPasskeyRegistrationAction,
 };
+use crate::http::passkey_session;
 use crate::http::props::{PasskeyRow, PasskeysEditProps, Toast};
 use crate::http::resources::PasskeyCeremonyResource;
 
@@ -57,10 +58,11 @@ pub async fn store(actor: Actor, Valid(input): Valid<StorePasskey>) -> laravel::
     Ok(Redirect::back())
 }
 
-pub async fn destroy(actor: Actor, Params(passkey): Params<Uuid>) -> laravel::Result<Redirect> {
+pub async fn destroy(actor: Actor, session: Session, Params(passkey): Params<Uuid>) -> laravel::Result<Redirect> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
     DeletePasskeyAction.handle(&actor, passkey).await?;
+    passkey_session::outlive(&session, passkey);
 
     inertia::flash("toast", Toast::success("Passkey removed."))?;
     Ok(Redirect::back())

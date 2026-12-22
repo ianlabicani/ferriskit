@@ -42,6 +42,9 @@ export function explainPasskeyError(error: unknown): string | null {
     if (error instanceof ServerRefusal && error.status === 423) {
         return 'Reload the page to confirm your password again.';
     }
+    if (error instanceof ServerRefusal && error.status === 422) {
+        return 'You already have 20 passkeys. Remove one to add another.';
+    }
     return 'Your browser could not use a passkey here. Please try again.';
 }
 

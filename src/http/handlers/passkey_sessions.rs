@@ -3,8 +3,9 @@
 use laravel::auth::Auth;
 use laravel::prelude::*;
 
-use crate::features::passkeys::{StartPasskeySignInAction, VerifyPasskeyAction};
+use crate::features::passkeys::{PasskeyPurpose, StartPasskeySignInAction, VerifyPasskeyAction};
 use crate::http::handlers::dashboard;
+use crate::http::passkey_session;
 use crate::http::resources::PasskeyCeremonyResource;
 use crate::models::User;
 
@@ -20,15 +21,22 @@ pub struct StorePasskeySession {
 
 /// What the page asks the browser for.
 pub async fn create() -> laravel::Result<Json<PasskeyCeremonyResource>> {
-    let started = StartPasskeySignInAction.handle().await?;
+    let started = StartPasskeySignInAction.handle(PasskeyPurpose::SignIn).await?;
 
     Ok(Json(started.into()))
 }
 
 /// Straight to `Auth::login`, without the code `sign_in` may ask for: a passkey is both factors.
-pub async fn store(auth: Auth<User>, Valid(input): Valid<StorePasskeySession>) -> laravel::Result<Redirect> {
-    let user = VerifyPasskeyAction.handle(&input.ceremony, &input.credential).await?;
+pub async fn store(
+    auth: Auth<User>,
+    session: Session,
+    Valid(input): Valid<StorePasskeySession>,
+) -> laravel::Result<Redirect> {
+    let (user, passkey) = VerifyPasskeyAction
+        .handle(PasskeyPurpose::SignIn, &input.ceremony, &input.credential)
+        .await?;
 
     auth.login(&user).await?;
+    passkey_session::remember(&session, passkey.id);
     Ok(Redirect::intended(dashboard::show, ()))
 }

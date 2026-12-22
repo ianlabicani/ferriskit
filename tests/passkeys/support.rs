@@ -40,6 +40,12 @@ pub async fn begin_sign_in(id: &str, ceremony: &Ceremony) -> laravel::Result<()>
     cache::put(&format!("passkey:sign-in:{id}"), &ceremony.state, 5.minutes()).await
 }
 
+/// Puts it back as one `user` began to confirm who is there.
+pub async fn begin_confirmation(id: &str, user: &User, ceremony: &Ceremony) -> laravel::Result<()> {
+    let key = format!("passkey:confirm:{}:{id}", user.id);
+    cache::put(&key, &ceremony.state, 5.minutes()).await
+}
+
 pub async fn begin_registration(id: &str, user: &User) -> laravel::Result<()> {
     let key = format!("passkey:registration:{}", user.id);
     cache::put(&format!("{key}:{id}"), &recording().registration.state, 5.minutes()).await

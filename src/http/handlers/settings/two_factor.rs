@@ -11,6 +11,7 @@ use crate::features::accounts::UserPolicy;
 use crate::features::two_factor::{
     AuthenticatorQuery, ConfirmTwoFactorAction, StartTwoFactorAction, TurnOffTwoFactorAction,
 };
+use crate::http::passkey_session;
 use crate::http::props::{NewRecoveryCodes, Toast, TwoFactorEditProps, TwoFactorSetup};
 use crate::models::User;
 
@@ -74,6 +75,8 @@ pub async fn update(
         .handle(&actor, &auth, session.get(SETUP), &input.code, &input.password)
         .await?;
     session.forget(SETUP);
+    // Its passkey went with the others.
+    passkey_session::keep(&session);
 
     inertia::flash("newRecoveryCodes", NewRecoveryCodes { codes })?;
     inertia::flash("toast", Toast::success("Two-factor authentication is on."))?;

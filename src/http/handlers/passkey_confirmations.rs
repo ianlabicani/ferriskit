@@ -5,7 +5,7 @@ use laravel::validation::invalid;
 
 use crate::features::access_control::Actor;
 use crate::features::accounts::UserPolicy;
-use crate::features::passkeys::{StartPasskeySignInAction, VerifyPasskeyAction};
+use crate::features::passkeys::{PasskeyPurpose, StartPasskeySignInAction, VerifyPasskeyAction};
 use crate::http::handlers::settings::two_factor;
 use crate::http::password_confirmation;
 use crate::http::resources::PasskeyCeremonyResource;
@@ -23,7 +23,9 @@ pub struct StorePasskeyConfirmation {
 pub async fn create(actor: Actor) -> laravel::Result<Json<PasskeyCeremonyResource>> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
-    let started = StartPasskeySignInAction.handle().await?;
+    let started = StartPasskeySignInAction
+        .handle(PasskeyPurpose::Confirm(actor.user().id))
+        .await?;
 
     Ok(Json(started.into()))
 }
@@ -35,7 +37,10 @@ pub async fn store(
 ) -> laravel::Result<Redirect> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
-    let user = VerifyPasskeyAction.handle(&input.ceremony, &input.credential).await?;
+    let purpose = PasskeyPurpose::Confirm(actor.user().id);
+    let (user, _) = VerifyPasskeyAction
+        .handle(purpose, &input.ceremony, &input.credential)
+        .await?;
 
     if user.id != actor.user().id {
         invalid!(passkey => "This passkey belongs to another account.");

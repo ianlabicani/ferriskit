@@ -1,3 +1,5 @@
+use laravel::str::Uuid;
+
 use super::models::Passkey;
 use crate::features::access_control::Actor;
 
@@ -12,5 +14,14 @@ impl PasskeyListQuery {
             .order_by(Passkey::id.desc())
             .get()
             .await
+    }
+}
+
+/// Whether a passkey is still there, for a browser it signed in.
+pub struct PasskeyExistsQuery;
+
+impl PasskeyExistsQuery {
+    pub async fn handle(&self, id: Uuid) -> laravel::Result<bool> {
+        Passkey::query().filter(Passkey::id.eq(id)).exists().await
     }
 }

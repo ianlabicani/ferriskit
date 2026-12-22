@@ -15,6 +15,7 @@ use crate::features::passkeys::PasskeyError;
 use crate::features::two_factor::TwoFactorError;
 use crate::http::fonts::font_tags;
 use crate::http::middleware::{HandleInertiaRequests, add_security_headers, record_channel};
+use crate::http::passkey_session::end_without_passkey;
 use crate::models::User;
 use crate::routes;
 
@@ -84,6 +85,7 @@ pub fn configure() -> ApplicationBuilder {
             middleware.append(add_security_headers);
             middleware.append(record_channel);
             middleware.web(|web| {
+                web.append(end_without_passkey);
                 web.append(inertia::middleware(HandleInertiaRequests));
             });
         })

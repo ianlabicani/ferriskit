@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use app::features::access_control::Actor;
-use app::features::passkeys::{RegisterPasskeyAction, VerifyPasskeyAction};
+use app::features::passkeys::{PasskeyPurpose, RegisterPasskeyAction, VerifyPasskeyAction};
 use app::models::User;
 use app::testing::on_database;
 use laravel::cache;
@@ -31,7 +31,10 @@ async fn begin(kind: &str, name: &str) -> laravel::Result<String> {
 
 async fn answer(name: &str) -> laravel::Result<User> {
     let answer = begin("sign-in", name).await?;
-    VerifyPasskeyAction.handle(name, &answer).await
+    let (user, _) = VerifyPasskeyAction
+        .handle(PasskeyPurpose::SignIn, name, &answer)
+        .await?;
+    Ok(user)
 }
 
 #[tokio::test]

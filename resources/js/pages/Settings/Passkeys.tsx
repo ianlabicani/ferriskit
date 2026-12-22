@@ -33,7 +33,7 @@ export default function Passkeys({ passkeys }: PasskeysEditProps) {
                             <DeleteDialog
                                 action={destroy({ passkey: passkey.id })}
                                 title={`Remove ${passkey.name}?`}
-                                description="It will no longer sign you in here. Your device may still list it until you delete it there."
+                                description="It will no longer sign you in here, and other browsers it signed in are signed out. Your device may still list it until you delete it there."
                                 field="passkey"
                                 label={`Remove ${passkey.name}`}
                                 confirm="Remove"

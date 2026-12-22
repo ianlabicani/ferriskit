@@ -47,6 +47,8 @@ pub async fn sign_in(auth: &Auth<User>, session: &Session, user: &User, remember
             remember,
             ends_at: laravel::now().timestamp() + PENDING_MINUTES.minutes(),
         };
+        // Someone may have planted the cookie this browser came with.
+        session.regenerate()?;
         session.put(PENDING, pending);
         return Ok(redirect!(two_factor_challenges::create));
     }
