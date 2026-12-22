@@ -1,5 +1,6 @@
-//! `make:feature`, `make:action`, and `make:query`: the shape in `src/features/access_control/`,
-//! empty. What they write compiles, and a new use case's test fails until it is written.
+//! `make:feature`, `make:action`, `make:query`, and `make:mcp-tool`: the shape in
+//! `src/features/access_control/` and `src/http/mcp/access_control.rs`, empty. What they write
+//! compiles, and a new use case's or tool's test fails until it is written.
 
 use std::fs;
 use std::path::Path;
@@ -54,15 +55,37 @@ pub async fn make_query(
     make(&feature, &name, Kind::Query, console).await
 }
 
+/// Scaffold an MCP tool for signed-in users, with a test that fails until it is written.
+#[command("make:mcp-tool")]
+pub async fn make_mcp_tool(
+    /// The feature whose Action or Query it calls, such as Billing.
+    feature: String,
+    /// What it does, such as SendInvoice.
+    name: String,
+    console: &mut Console,
+) -> laravel::Result<u8> {
+    let tool = match mcp_tool(&laravel::config().app.base_path, &feature, &name) {
+        Ok(tool) => tool,
+        Err(error) => return fail(console, &error),
+    };
+    format_code(console).await?;
+    console.success(format!("Created {tool} in src/http/mcp/{}.rs.", snake(&feature)));
+    console.info(
+        "Its test in tests/mcp/tools.rs fails until you write it. It asks for confirmation until you give it \
+         another EFFECT. The tests there that list every tool, and the count in tests/mcp/protocol.rs, fail until \
+         you add it: first read in .ai/rules/mcp.md what no tool may change.",
+    );
+
+    Ok(0)
+}
+
 async fn make(feature: &str, name: &str, kind: Kind, console: &mut Console) -> laravel::Result<u8> {
     let base = &laravel::config().app.base_path;
     let made = match use_case(base, feature, name, kind) {
         Ok(made) => made,
         Err(error) => return fail(console, &error),
     };
-    if run(&["cargo", "fmt"]).await?.failed() {
-        console.warn("The new code could not be formatted; run `cargo fmt`.");
-    }
+    format_code(console).await?;
     console.success(format!("Created {made} in {}.", kind.file(feature)));
     console.info(format!(
         "Its test in tests/{}/{} fails until you write it. Say what it does in the feature's rule file.",
@@ -71,6 +94,13 @@ async fn make(feature: &str, name: &str, kind: Kind, console: &mut Console) -> l
     ));
 
     Ok(0)
+}
+
+async fn format_code(console: &mut Console) -> laravel::Result<()> {
+    if run(&["cargo", "fmt"]).await?.failed() {
+        console.warn("The new code could not be formatted; run `cargo fmt`.");
+    }
+    Ok(())
 }
 
 fn fail(console: &mut Console, error: &Error) -> laravel::Result<u8> {
@@ -113,6 +143,158 @@ impl Kind {
             Self::Query => "What it reads, and in which order.",
         }
     }
+}
+
+/// Adds a signed-in tool to a feature's file under `base`, and returns the name clients call.
+fn mcp_tool(base: &Path, feature: &str, name: &str) -> laravel::Result<String> {
+    ensure_studly(feature)?;
+    ensure_studly(name)?;
+    let module = snake(feature);
+    let tool = snake(name);
+    if tool.contains(|character: char| character.is_ascii_digit()) {
+        return Err(Error::msg(format!("A tool's name has only letters; got \"{name}\".")));
+    }
+    if !base.join("src/features").join(&module).exists() {
+        return Err(Error::msg(format!(
+            "There is no {feature} feature; create it with `laravel make:feature {feature}`."
+        )));
+    }
+    let folder = base.join("src/http/mcp");
+    for file in fs::read_dir(&folder)? {
+        if fs::read_to_string(file?.path())?.contains(&format!("\"{tool}\";")) {
+            return Err(Error::msg(format!("The tool {tool} already exists.")));
+        }
+    }
+
+    let server = folder.join("mod.rs");
+    let registered = register(
+        &declare(&fs::read_to_string(&server)?, &format!("mod {module};")),
+        &format!("    Registered::signed_in::<{module}::{name}>(),"),
+    )?;
+    let resources = base.join("src/http/resources/mcp.rs");
+    let answers = fs::read_to_string(&resources)?;
+    let tests = base.join("tests/mcp/tools.rs");
+    let tested = fs::read_to_string(&tests)?;
+    let source = folder.join(format!("{module}.rs"));
+    let existing = fs::read_to_string(&source).unwrap_or_else(|_| {
+        format!(
+            "//! {feature}'s tools. See `.ai/rules/mcp.md`.\n\nuse laravel::validation::Validate;\nuse \
+             serde::Deserialize;\nuse serde_json::{{Value, json}};\n\nuse super::{{Effect, Member, Tool}};\n"
+        )
+    });
+    let title = tool.replace('_', " ");
+    let title = title[..1].to_uppercase() + &title[1..];
+
+    fs::write(
+        &source,
+        joined(
+            &import_tool_names(&existing, name),
+            &format!(
+                r#"#[derive(Deserialize, Validate)]
+pub struct {name}Input {{}}
+
+pub struct {name};
+
+impl Tool for {name} {{
+    type Caller = Member;
+    type Input = {name}Input;
+    type Output = {name}Result;
+
+    const NAME: &'static str = "{tool}";
+    const TITLE: &'static str = "{title}";
+    const DESCRIPTION: &'static str = "What it does, for the AI client. Asks for confirmation first.";
+    const EFFECT: Effect = Effect::Consequential;
+
+    fn input() -> Value {{
+        json!({{}})
+    }}
+
+    fn output() -> Value {{
+        json!({{ "id": {{ "type": "string", "format": "uuid" }} }})
+    }}
+
+    async fn authorize(_: &Member) -> laravel::Result<()> {{
+        todo!("ask the policy whether the caller may use {name}")
+    }}
+
+    async fn handle(_: &Member, _: {name}Input) -> laravel::Result<{name}Result> {{
+        todo!("call the Action or Query {name} is for")
+    }}
+}}
+"#
+            ),
+        ),
+    )?;
+    fs::write(server, registered)?;
+    fs::write(
+        resources,
+        joined(
+            &answers,
+            &format!("#[derive(Serialize)]\npub struct {name}Result {{\n    pub id: Uuid,\n}}\n"),
+        ),
+    )?;
+    fs::write(
+        tests,
+        joined(
+            &tested,
+            &format!(
+                "#[laravel::test]\nasync fn {tool}(app: Application) -> laravel::Result<()> {{\n    let (_, token) = \
+                 member(&[]).await?;\n\n    confirmed(&app, &token, \"{tool}\", json!({{}})).await;\n    Ok(())\n}}\n"
+            ),
+        ),
+    )?;
+
+    Ok(tool)
+}
+
+/// Adds a tool after the last signed-in one.
+fn register(server: &str, registration: &str) -> laravel::Result<String> {
+    let mut lines: Vec<&str> = server.lines().collect();
+    let last = lines
+        .iter()
+        .rposition(|line| line.contains("Registered::signed_in::<"))
+        .ok_or_else(|| Error::msg("src/http/mcp/mod.rs lists no signed-in tool to add this one after."))?;
+    lines.insert(last + 1, registration);
+
+    Ok(lines.join("\n") + "\n")
+}
+
+/// Imports what a scaffolded tool needs and the file does not have yet.
+fn import_tool_names(source: &str, name: &str) -> String {
+    let (before, first) = source.split_at(source.find("use ").unwrap_or(source.len()));
+    let end = first.rfind("\nuse ").map_or(0, |last| last + 1);
+    let end = first[end..].find(";\n").map_or(first.len(), |close| end + close + 2);
+    let (imports, after) = first.split_at(end);
+    let missing = |lines: &[(&str, &str)]| -> String {
+        lines
+            .iter()
+            .filter(|(_, name)| {
+                !imports
+                    .split(|character: char| !character.is_alphanumeric() && character != '_')
+                    .any(|word| word == *name)
+            })
+            .map(|(module, name)| format!("use {module}::{name};\n"))
+            .collect()
+    };
+    let crates = missing(&[
+        ("laravel::validation", "Validate"),
+        ("serde", "Deserialize"),
+        ("serde_json", "Value"),
+        ("serde_json", "json"),
+    ]);
+    let own = missing(&[
+        ("super", "Effect"),
+        ("super", "Member"),
+        ("super", "Tool"),
+        ("crate::http::resources::mcp", &format!("{name}Result")),
+    ]);
+    let gap = if imports.starts_with("use super") && !crates.is_empty() {
+        "\n"
+    } else {
+        ""
+    };
+
+    format!("{before}{crates}{gap}{imports}{own}{after}")
 }
 
 /// Creates the feature under `base` and returns its module's name.
@@ -413,6 +595,75 @@ mod tests {
         assert!(
             use_case(&app.0, "Billing", "SendInvoice", Kind::Action).is_err(),
             "never overwritten"
+        );
+    }
+    #[test]
+    fn a_tool_is_registered_answered_and_tested() {
+        let app = App::new("mcp-tool");
+        for (path, contents) in [
+            (
+                "src/http/mcp/mod.rs",
+                "//! Servers.\n\nmod accounts;\nmod tool;\n\ntools: &[\n    \
+                 Registered::signed_in::<accounts::ShowMyProfile>(),\n],\ntools: &[Registered::public::<app_info::ShowAppInfo>()],\n",
+            ),
+            (
+                "src/http/mcp/accounts.rs",
+                "use serde_json::{Value, json};\n\nuse super::{Effect, Member, Tool};\n\nconst NAME: &'static str = \
+                 \"show_my_profile\";\n",
+            ),
+            ("src/http/resources/mcp.rs", "use serde::Serialize;\n"),
+            ("tests/mcp/tools.rs", "use crate::support::{member, ok, refused};\n"),
+        ] {
+            let path = app.0.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, contents).unwrap();
+        }
+        assert!(
+            mcp_tool(&app.0, "Billing", "SendInvoice").is_err(),
+            "the feature comes first"
+        );
+        feature(&app.0, "Billing").unwrap();
+        fs::create_dir_all(app.0.join("src/features/accounts")).unwrap();
+
+        assert_eq!(mcp_tool(&app.0, "Billing", "SendInvoice").unwrap(), "send_invoice");
+        assert_eq!(mcp_tool(&app.0, "Accounts", "CloseAccount").unwrap(), "close_account");
+
+        let server = app.read("src/http/mcp/mod.rs");
+        assert!(server.contains("mod accounts;\nmod billing;\nmod tool;\n"), "{server}");
+        assert!(
+            server.contains(
+                "    Registered::signed_in::<accounts::ShowMyProfile>(),\n    \
+                 Registered::signed_in::<billing::SendInvoice>(),\n    \
+                 Registered::signed_in::<accounts::CloseAccount>(),\n],"
+            ),
+            "{server}"
+        );
+        let billing = app.read("src/http/mcp/billing.rs");
+        assert!(
+            billing.contains("const TITLE: &'static str = \"Send invoice\";"),
+            "{billing}"
+        );
+        assert!(
+            billing.contains("Effect::Consequential"),
+            "the careful effect is the default"
+        );
+        let accounts = app.read("src/http/mcp/accounts.rs");
+        assert_eq!(accounts.matches("Member, Tool};").count(), 1, "{accounts}");
+        assert!(accounts.contains("use serde::Deserialize;\n"), "{accounts}");
+        assert!(
+            app.read("src/http/resources/mcp.rs")
+                .contains("pub struct SendInvoiceResult {")
+        );
+        assert!(app.read("tests/mcp/tools.rs").contains("async fn send_invoice("));
+
+        assert!(mcp_tool(&app.0, "Billing", "SendInvoice").is_err(), "never overwritten");
+        assert!(
+            mcp_tool(&app.0, "Billing", "ShowMyProfile").is_err(),
+            "names are unique across files"
+        );
+        assert!(
+            mcp_tool(&app.0, "Billing", "Send2").is_err(),
+            "tool names have no digits"
         );
     }
 }

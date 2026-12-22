@@ -32,7 +32,7 @@ npm run dev
 | Command | What it does |
 | --- | --- |
 | `cargo run -- check` | Every check CI runs, one JSON line per tool |
-| `cargo run -- make:feature Billing` | A new feature; `make:action` and `make:query` add to it |
+| `cargo run -- make:feature Billing` | A new feature; `make:action`, `make:query`, and `make:mcp-tool` add to it |
 | `cargo run -- ship` | Rebase, check, push, and review |
 | `cargo run -- worktree orders-export` | A checkout with its own branch and database, for each change |
 | `cargo run -- doctor` | Check the GitHub settings and tools the workflow relies on |

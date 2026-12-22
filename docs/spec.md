@@ -160,7 +160,7 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 | `check:weakened <range>` | Refuse a range that deletes, thins, or skips a check listed in `.ai/rules/enforcement.md` without a `Weakens-check: <name> <reason>` trailer. **M5** |
 | `doctor [--fix] [--force]` | A review runner is installed; the trunk is GitHub's default branch and a ruleset protects it; the `review` label exists; warn about stale `review` issues, an unreviewed trunk, a missing deploy hook, and old flags. Changes GitHub only after asking. **M5** |
 | `flag <name> on\|off [--user=]` | Switch a flag for everyone, those not checked yet included, or for one user. **M5** |
-| `make:feature {Name}`, `make:action`, `make:query` | Scaffold the canonical shape: it compiles, and each new use case comes with a test that fails until it is written. **M5** |
+| `make:feature {Name}`, `make:action`, `make:query`, `make:mcp-tool` | Scaffold the canonical shape: it compiles, and each new use case or tool comes with a test that fails until it is written. **M5** |
 
 **Architecture checks** (mapping from PHP's `ArchitectureTest.php`, `UseCaseConventionsTest.php`, `enforcement.md`):
 
@@ -195,7 +195,7 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 - **One loop command** (`laravel check`) for everything CI runs, and a fast inner loop (`cargo check`, `cargo nextest run <filter>`). Local builds use `sccache` (opt-in via `.cargo/config.local.toml`).
 - **Compact, machine-readable output:** one JSON line per tool (`{"tool":"clippy","result":"failed","errors":3,...}`), compiler errors summarized rather than dumped.
 - **Errors that teach:** every violation names the rule file and the canonical example.
-- **Generators over prose:** `make:feature`, `make:action`, `make:query`.
+- **Generators over prose:** `make:feature`, `make:action`, `make:query`, `make:mcp-tool`.
 - **Tests that find what an agent misses:** `proptest` for invariants, `insta` for payloads (new dependencies: propose them).
 - **Shallow macros:** prefer traits and functions; document `cargo expand`.
 

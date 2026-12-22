@@ -58,7 +58,7 @@ This app is FerrisKit: a starter kit, shaped so coding agents can work in it uns
 - Full check, the same as CI: `laravel check` (or `cargo run -- check`). It prints one JSON line per tool and exits non-zero when any fails. Run it before every commit you push.
 - Inner loop: `cargo check`, then `cargo nextest run <filter>`.
 - Architecture checks parse the code with `syn` and live in `tests/architecture/`; each violation names the rule file and the fix.
-- New code starts from `laravel make:feature`, `make:action`, and `make:query`.
+- New code starts from `laravel make:feature`, `make:action`, `make:query`, and `make:mcp-tool`.
 - After changing a props struct, run `laravel types:generate`; after changing a route, run `laravel routes:generate`. Commit what they write; `tests/generated.rs` fails when either is stale.
 
 ## Where FerrisKit deviates from the starter conventions above
