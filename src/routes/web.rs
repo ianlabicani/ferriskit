@@ -39,7 +39,9 @@ fn app_routes(route: &mut Router) {
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
-        route.post("/login", sessions::store);
+        route
+            .post("/login", sessions::store)
+            .middleware(Throttle::per_minute(30).bucket("login"));
 
         route.get("/two-factor-challenge", two_factor_challenges::create);
         route.post("/two-factor-challenge", two_factor_challenges::store);

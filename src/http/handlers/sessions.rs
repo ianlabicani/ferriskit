@@ -31,7 +31,6 @@ pub async fn store(auth: Auth<User>, session: Session, login: ValidRequest<Login
     let limit = LoginLimit::check(&login.email, login.request()).await?;
 
     let Some(user) = auth.validate(&login.email, &login.password).await? else {
-        limit.hit().await?;
         invalid!(email => "These credentials do not match our records.");
     };
     limit.clear().await?;

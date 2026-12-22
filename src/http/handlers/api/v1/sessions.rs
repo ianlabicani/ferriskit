@@ -32,7 +32,6 @@ pub async fn store(login: ValidRequest<Login>) -> laravel::Result<Response> {
         .handle(&login.email, &login.password, &login.device_name)
         .await?;
     let Some(outcome) = outcome else {
-        limit.hit().await?;
         invalid!(email => "These credentials do not match our records.");
     };
     limit.clear().await?;

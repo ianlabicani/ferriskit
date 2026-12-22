@@ -25,7 +25,7 @@ A login answers 201 with a token, or 202 with a `challenge_token` when the accou
 
 ## Throttle every change
 
-Put a `Throttle` on every route that isn't a `GET`, after the guard so it counts by user. **Checked** by `every_api_route_that_changes_something_is_throttled`. Login failures are counted by `LoginLimit`, shared with the web login.
+Put a `Throttle` on every route that isn't a `GET`, after the guard so it counts by user. **Checked** by `every_api_route_that_changes_something_is_throttled`. Login tries are counted by `LoginLimit`, shared with the web login, before the password is checked.
 
 ## Find records through the actor
 

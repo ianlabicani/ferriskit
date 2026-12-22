@@ -57,6 +57,41 @@ async fn login_attempts_are_throttled_after_five_failures(app: Application) -> l
 }
 
 #[laravel::test]
+async fn attempts_sent_at_once_do_not_slip_past_the_limit(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let guess = async || {
+        app.post("/login")
+            .form([("email", user.email.as_str()), ("password", "wrong")])
+            .await
+            .status()
+    };
+
+    let answers = tokio::join!(guess(), guess(), guess(), guess(), guess(), guess(), guess(), guess());
+
+    let answers: [_; 8] = answers.into();
+    assert_eq!(answers.iter().filter(|status| status.as_u16() == 429).count(), 3);
+    Ok(())
+}
+
+#[laravel::test]
+async fn one_address_cannot_try_a_password_on_many_accounts(app: Application) {
+    for account in 0..30 {
+        app.post("/login")
+            .form([
+                ("email", format!("user{account}@example.com")),
+                ("password", "guess".into()),
+            ])
+            .await
+            .assert_redirect();
+    }
+
+    app.post("/login")
+        .form([("email", "another@example.com"), ("password", "guess")])
+        .await
+        .assert_status(429);
+}
+
+#[laravel::test]
 async fn a_signed_in_user_is_sent_from_login_to_the_dashboard(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
 

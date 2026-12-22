@@ -8,18 +8,15 @@ const LIMIT: Limit = Limit::per_minute(5);
 pub struct LoginLimit(String);
 
 impl LoginLimit {
-    /// Refuses with a 429 when the limit is already spent.
+    /// Counts a try before its password is checked, so that tries sent at once cannot all pass. Refuses
+    /// with a 429 when the limit is spent.
     pub async fn check(email: &str, request: &Request) -> laravel::Result<Self> {
         let key = format!("login:{email}|{}", request.ip());
-        rate_limit::check(&key, LIMIT).await??;
+        rate_limit::attempt(&key, LIMIT).await??;
         Ok(Self(key))
     }
 
-    pub async fn hit(&self) -> laravel::Result<()> {
-        rate_limit::hit(&self.0, LIMIT).await?;
-        Ok(())
-    }
-
+    /// Forgets the tries, once a password was right.
     pub async fn clear(&self) -> laravel::Result<()> {
         rate_limit::clear(&self.0).await?;
         Ok(())
