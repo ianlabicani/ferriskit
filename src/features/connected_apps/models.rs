@@ -18,6 +18,8 @@ pub struct AppClient {
     pub id: Uuid,
     pub name: String,
     pub redirect_uris: Json<Vec<String>>,
+    /// When a user first approved it; `None` for one nobody has.
+    pub approved_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

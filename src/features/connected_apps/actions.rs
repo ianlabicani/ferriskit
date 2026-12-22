@@ -1,6 +1,7 @@
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::{self, Uuid};
+use laravel::stream::TryStreamExt;
 use laravel::time::{Timestamp, ToSpan};
 
 use super::models::{AppClient, AppGrant, Credential};
@@ -13,6 +14,9 @@ const CODE_MINUTES: i64 = 5;
 /// How long an app stays connected without refreshing.
 const IDLE_DAYS: i64 = 30;
 
+/// How long an app that nobody approved stays registered.
+const UNAPPROVED_DAYS: i64 = 7;
+
 /// Registers an app that wants to ask users for access. It gains nothing until a user approves it.
 /// The handler refuses a bad `redirect_uris` entry; one that slipped by would never match.
 pub struct RegisterAppClientAction;
@@ -24,6 +28,32 @@ impl RegisterAppClientAction {
             redirect_uris: redirect_uris.to_vec()
         })
         .await
+    }
+}
+
+/// Forgets apps that registered and were never approved, because anyone may register any number. One
+/// that was approved stays, even disconnected: it remembers its id and would fail to connect again.
+pub struct DeleteUnapprovedAppClientsAction;
+
+impl DeleteUnapprovedAppClientsAction {
+    pub async fn handle(&self) -> laravel::Result<()> {
+        let mut pages = AppClient::query()
+            .filter(AppClient::approved_at.is_null())
+            .filter(AppClient::created_at.lt(laravel::now() - UNAPPROVED_DAYS.days()))
+            // Approved before `approved_at` was kept.
+            .filter(db::raw!(
+                "NOT EXISTS (SELECT 1 FROM app_grants WHERE app_grants.app_client_id = app_clients.id)"
+            ))
+            .chunk_by_id(100);
+        let mut deleted = 0;
+        while let Some(clients) = pages.try_next().await? {
+            for client in clients {
+                client.delete().await?;
+                deleted += 1;
+            }
+        }
+        tracing::info!(deleted, "Unapproved apps forgotten");
+        Ok(())
     }
 }
 
@@ -43,7 +73,7 @@ impl ApproveAppAction {
         let client = AppClient::find(client)
             .await?
             .filter(|client| client.may_redirect_to(redirect_uri));
-        let Some(client) = client else { return Ok(None) };
+        let Some(mut client) = client else { return Ok(None) };
 
         let grant = db::transaction(async |_| {
             let ended = AppGrant::query()
@@ -53,6 +83,12 @@ impl ApproveAppAction {
                 .await?;
             for grant in ended {
                 grant.delete().await?;
+            }
+            if client.approved_at.is_none() {
+                update!(client {
+                    approved_at: laravel::now()
+                })
+                .await?;
             }
             create!(AppGrant {
                 user_id: user.id,

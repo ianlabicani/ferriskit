@@ -1,8 +1,13 @@
 //! How an app finds the sign-in, and registers.
 
-use app::features::connected_apps::AppClient;
+use app::features::access_control::Actor;
+use app::features::connected_apps::{AppClient, AppGrant, DeleteUnapprovedAppClientsAction, DisconnectAppAction};
+use app::models::User;
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 use serde_json::{Value, json};
+
+use crate::support::approve;
 
 #[laravel::test]
 async fn an_app_finds_the_sign_in_from_a_refused_call(app: Application) {
@@ -68,5 +73,31 @@ async fn an_app_must_name_addresses_it_may_be_answered_at(app: Application) -> l
         assert_eq!(answer["error"], "invalid_redirect_uri", "{redirect_uris}");
     }
     assert_eq!(AppClient::query().count().await?, 0);
+    Ok(())
+}
+
+/// Anyone may register any number of apps, so those nobody approves must not pile up.
+#[laravel::test]
+async fn an_app_nobody_approved_in_a_week_is_forgotten(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let unwanted = AppClient::factory().create().await?;
+    let connected = AppClient::factory().create().await?;
+    approve(&app, &user, &connected).await;
+    let disconnected = AppClient::factory().create().await?;
+    approve(&app, &user, &disconnected).await;
+    DisconnectAppAction
+        .handle(&Actor::trusted(user), disconnected.id)
+        .await?;
+    // Connected before approvals were noted on the app.
+    let older = AppGrant::factory().create().await?.app_client_id;
+    app.travel((8 * 24).hours());
+    let recent = AppClient::factory().create().await?;
+
+    DeleteUnapprovedAppClientsAction.handle().await?;
+
+    assert!(AppClient::find(unwanted.id).await?.is_none());
+    for kept in [connected.id, disconnected.id, older, recent.id] {
+        assert!(AppClient::find(kept).await?.is_some());
+    }
     Ok(())
 }

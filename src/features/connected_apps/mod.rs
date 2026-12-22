@@ -7,8 +7,8 @@ mod queries;
 mod redirect_uri;
 
 pub use actions::{
-    AppCredential, ApproveAppAction, DisconnectAllAppsAction, DisconnectAppAction, IssueAppTokensAction,
-    RecordAppUseAction, RegisterAppClientAction,
+    AppCredential, ApproveAppAction, DeleteUnapprovedAppClientsAction, DisconnectAllAppsAction, DisconnectAppAction,
+    IssueAppTokensAction, RecordAppUseAction, RegisterAppClientAction,
 };
 pub use models::{ACCESS_TOKEN_MINUTES, AppClient, AppClientFactory, AppGrant, AppGrantFactory};
 pub use queries::{AppClientQuery, AppGrantByAccessTokenQuery, ConnectedApp, ConnectedAppListQuery};
