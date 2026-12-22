@@ -92,3 +92,26 @@ fn refuse() -> laravel::Result<Value> {
 fn key(token: Uuid) -> String {
     format!("mcp-confirmation:{token}")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_token_is_only_good_for_its_own_tool() -> laravel::Result<()> {
+        let app = crate::testing::environment().create();
+        app.scope(async || {
+            let owner = Some(str::uuid());
+            let asked = request("delete_role", owner, json!({}), "Delete it.".into()).await?;
+            let token = &asked[CONFIRMATION_TOKEN];
+
+            let other = redeem("delete_user", owner, &json!({}), token, async || Ok(json!({}))).await;
+            assert!(other.is_err());
+
+            let own = redeem("delete_role", owner, &json!({}), token, async || Ok(json!({}))).await?;
+            assert_eq!(own["confirmed"], true);
+            Ok(())
+        })
+        .await
+    }
+}

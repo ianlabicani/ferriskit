@@ -37,8 +37,6 @@ pub const APP: Server<Member> = Server {
         Registered::signed_in::<access_control::ListPermissions>(),
         Registered::signed_in::<access_control::CreateRole>(),
         Registered::signed_in::<access_control::DeleteRole>(),
-        Registered::signed_in::<access_control::SyncUserRoles>(),
-        Registered::signed_in::<access_control::SyncRolePermissions>(),
     ],
 };
 

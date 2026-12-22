@@ -46,7 +46,7 @@ async fn a_client_connects_and_lists_the_tools(app: Application) -> laravel::Res
         .assert_status(202);
 
     let listed = send(&app, &token, "tools/list", json!({})).await;
-    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 9);
+    assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 7);
     Ok(())
 }
 

@@ -320,6 +320,7 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **The MCP server is the app's own code**, not the framework's: upstream PR #1142 is still open, and the part a tool server needs is small. It speaks Streamable HTTP without sessions or server-sent events. When the framework ships its own, replace `src/http/mcp/server.rs` and keep the tools.
 - **Clients sign in through OAuth, or with an API token** when they cannot. ShipKit's personal tokens and app tokens are both Passport's; here they are two features, so an app's token never opens the API.
 - **`/mcp` needs a verified email**, as the pages do; ShipKit's does not.
+- **No tool changes who holds a role or what a role allows** (the user's decision, after the security review). ShipKit has both tools. An app answers its own confirmation, so one that a super admin connected, or text it read, could have made someone else a super admin for good.
 - **A confirmation is a row in the cache**, bound to the user, tool, and exact arguments. ShipKit encrypts the same facts into the token.
 - **The channel is in the log context**, set by one middleware, where ShipKit passes a `Channel` through every Action. The framework adds the context to every line, so the Actions keep their signatures.
 - **Domains:** on the app's own domain the sidebar's Home link leads to the dashboard, because `/` redirects there.

@@ -20,6 +20,8 @@ Take the acting user from `caller.actor`, never from the arguments. Give the inp
 
 `EFFECT` is `Reads`, `Writes` for a harmless change, or `Consequential` for one that costs money, cannot be undone, or affects someone else. A consequential tool first returns a summary and a `confirmation_token`; only the call with the token acts, once, within ten minutes, for the same user and arguments. Write `summary` to name what will change. Return `None` from it only for a call that is harmless after all.
 
+The confirmation shows that the client saw the summary, not that a person agreed: the client can send it back itself. So no tool changes what outlasts the client's own access: who holds a role, what a role allows, an email, or a password. Those stay on the site. **Checked** by `no_tool_changes_who_may_do_what`, which lists every tool.
+
 Pending confirmations live in the cache, so an app on more than one server needs a shared `CACHE_STORE` (`database` or `redis`).
 
 ## Answer with a resource

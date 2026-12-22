@@ -115,12 +115,3 @@ impl RoleQuery {
         Role::find_or_fail(id).await
     }
 }
-
-/// One user to assign roles to, or a 404.
-pub struct RoleHolderQuery;
-
-impl RoleHolderQuery {
-    pub async fn handle(&self, id: Uuid) -> laravel::Result<User> {
-        User::find_or_fail(id).await
-    }
-}

@@ -1,4 +1,5 @@
-//! Roles, permissions, and who holds them. The canonical tools; see `.ai/rules/mcp.md`.
+//! Roles, permissions, and who holds them, to read. Which role a user holds, and what a role allows, are
+//! changed only on the site. The canonical tools; see `.ai/rules/mcp.md`.
 
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -8,21 +9,15 @@ use serde_json::{Value, json};
 
 use super::{Effect, Member, Tool};
 use crate::features::access_control::{
-    AssignablePermissionListQuery, AssignableRoleListQuery, CreateRoleAction, DeleteRoleAction, Permission,
-    PermissionListQuery, PermissionPolicy, Role, RoleHolderQuery, RoleListQuery, RolePolicy, RoleQuery,
-    SyncRolePermissionsAction, SyncUserRolesAction, UserRoleListQuery,
+    CreateRoleAction, DeleteRoleAction, PermissionListQuery, PermissionPolicy, Role, RoleListQuery, RolePolicy,
+    RoleQuery, UserRoleListQuery,
 };
 use crate::http::resources::mcp::{
-    DeletedRole, HeldRoles, Named, PageInfo, PermissionList, PermissionRecord, RoleGrants, RoleList, RoleRecord,
-    UserList, UserRecord,
+    DeletedRole, Named, PageInfo, PermissionList, PermissionRecord, RoleList, RoleRecord, UserList, UserRecord,
 };
 
 fn id(description: &str) -> Value {
     json!({ "type": "string", "format": "uuid", "description": description })
-}
-
-fn ids(description: &str) -> Value {
-    json!({ "type": "array", "items": { "type": "string", "format": "uuid" }, "description": description })
 }
 
 fn page_and_search(search: &str) -> Value {
@@ -49,16 +44,6 @@ fn named_list() -> Value {
         "type": "array",
         "items": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" } } },
     })
-}
-
-/// "a, b", or "none".
-fn names<'a>(names: impl Iterator<Item = &'a str>) -> String {
-    let names: Vec<&str> = names.collect();
-    if names.is_empty() {
-        "none".to_string()
-    } else {
-        names.join(", ")
-    }
 }
 
 #[derive(Deserialize, Validate)]
@@ -297,137 +282,5 @@ impl Tool for DeleteRole {
         };
         DeleteRoleAction.handle(role).await?;
         Ok(deleted)
-    }
-}
-
-#[derive(Deserialize, Validate)]
-pub struct SyncUserRolesInput {
-    user_id: Uuid,
-    #[validate(present, bail, max_items(100), distinct, each(exists(Role::id)))]
-    role_ids: Vec<Uuid>,
-}
-
-pub struct SyncUserRoles;
-
-impl Tool for SyncUserRoles {
-    type Caller = Member;
-    type Input = SyncUserRolesInput;
-    type Output = HeldRoles;
-
-    const NAME: &'static str = "sync_user_roles";
-    const TITLE: &'static str = "Sync user roles";
-    const DESCRIPTION: &'static str = "Replace the roles a user holds with exactly the given role_ids. Asks for \
-        confirmation first. Requires permission to assign roles.";
-    const EFFECT: Effect = Effect::Consequential;
-    const REQUIRED: &'static [&'static str] = &["user_id", "role_ids"];
-
-    fn input() -> Value {
-        json!({
-            "user_id": id("The id of the user to update, from list_users."),
-            "role_ids": ids("Every role the user should hold, from list_roles; [] removes them all."),
-        })
-    }
-
-    fn output() -> Value {
-        json!({ "user_id": { "type": "string" }, "user_name": { "type": "string" }, "roles": named_list() })
-    }
-
-    async fn authorize(caller: &Member) -> laravel::Result<()> {
-        caller.actor.user().authorize(RolePolicy::assign_to_users, ()).await
-    }
-
-    async fn summary(_: &Member, input: &SyncUserRolesInput) -> laravel::Result<Option<String>> {
-        let user = RoleHolderQuery.handle(input.user_id).await?;
-        let roles = chosen_roles(&input.role_ids).await?;
-        let roles = names(roles.iter().map(|role| role.name.as_str()));
-        Ok(Some(format!(
-            "Set the roles of {} ({}) to: {roles}.",
-            user.name, user.email
-        )))
-    }
-
-    async fn handle(caller: &Member, input: SyncUserRolesInput) -> laravel::Result<HeldRoles> {
-        let user = RoleHolderQuery.handle(input.user_id).await?;
-        SyncUserRolesAction
-            .handle(&caller.actor, &user, &input.role_ids)
-            .await?;
-        Ok(HeldRoles {
-            user_id: user.id,
-            user_name: user.name.clone(),
-            roles: chosen_roles(&input.role_ids).await?.iter().map(Named::from).collect(),
-        })
-    }
-}
-
-async fn chosen_roles(ids: &[Uuid]) -> laravel::Result<Vec<Role>> {
-    let mut roles = AssignableRoleListQuery.handle().await?;
-    roles.retain(|role| ids.contains(&role.id));
-    Ok(roles)
-}
-
-#[derive(Deserialize, Validate)]
-pub struct SyncRolePermissionsInput {
-    role_id: Uuid,
-    #[validate(present, bail, max_items(200), distinct, each(exists(Permission::id)))]
-    permission_ids: Vec<Uuid>,
-}
-
-pub struct SyncRolePermissions;
-
-impl Tool for SyncRolePermissions {
-    type Caller = Member;
-    type Input = SyncRolePermissionsInput;
-    type Output = RoleGrants;
-
-    const NAME: &'static str = "sync_role_permissions";
-    const TITLE: &'static str = "Sync role permissions";
-    const DESCRIPTION: &'static str = "Replace the permissions a role grants with exactly the given permission_ids; a \
-        protected role always keeps its protected permissions. Asks for confirmation first. Requires permission to \
-        assign permissions.";
-    const EFFECT: Effect = Effect::Consequential;
-    const REQUIRED: &'static [&'static str] = &["role_id", "permission_ids"];
-
-    fn input() -> Value {
-        json!({
-            "role_id": id("The id of the role to update, from list_roles."),
-            "permission_ids": ids("Every permission the role should grant, from list_permissions; [] removes them all."),
-        })
-    }
-
-    fn output() -> Value {
-        json!({ "role_id": { "type": "string" }, "role_name": { "type": "string" }, "permissions": named_list() })
-    }
-
-    async fn authorize(caller: &Member) -> laravel::Result<()> {
-        caller.actor.user().authorize(RolePolicy::assign_permissions, ()).await
-    }
-
-    async fn summary(_: &Member, input: &SyncRolePermissionsInput) -> laravel::Result<Option<String>> {
-        let role = RoleQuery.handle(input.role_id).await?;
-        let permissions = AssignablePermissionListQuery.handle(&role).await?.assignable;
-        let chosen = permissions
-            .iter()
-            .filter(|permission| input.permission_ids.contains(&permission.id));
-        let chosen = names(chosen.map(|permission| permission.name.as_str()));
-        Ok(Some(format!(
-            "Set the permissions of the role \"{}\" to: {chosen}.",
-            role.name
-        )))
-    }
-
-    async fn handle(_: &Member, input: SyncRolePermissionsInput) -> laravel::Result<RoleGrants> {
-        let role = RoleQuery.handle(input.role_id).await?;
-        SyncRolePermissionsAction.handle(&role, &input.permission_ids).await?;
-        let now = AssignablePermissionListQuery.handle(&role).await?;
-        Ok(RoleGrants {
-            role_id: role.id,
-            role_name: role.name.clone(),
-            permissions: now
-                .assignable
-                .iter()
-                .filter(|permission| now.granted.contains(&permission.id))
-                .map(Named::from)
-                .collect(),
-        })
     }
 }

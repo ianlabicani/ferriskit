@@ -1,12 +1,11 @@
+use app::features::access_control::Role;
 use app::features::access_control::SystemPermission::{AssignPermissions, AssignRoles, ManagePermissions, ManageRoles};
-use app::features::access_control::{Permission, Role};
 use app::models::User;
 use laravel::mail;
-use laravel::model::create;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-use crate::support::{member, ok, refused};
+use crate::support::{member, ok, refused, send};
 
 async fn confirmed(app: &Application, token: &str, tool: &str, mut arguments: Value) -> Value {
     let asked = ok(app, token, tool, arguments.clone()).await;
@@ -29,8 +28,6 @@ async fn a_user_without_permissions_can_use_only_their_profile(app: Application)
         ("list_permissions", json!({})),
         ("create_role", json!({ "name": "editor" })),
         ("delete_role", json!({ "role_id": id })),
-        ("sync_user_roles", json!({ "user_id": id, "role_ids": [] })),
-        ("sync_role_permissions", json!({ "role_id": id, "permission_ids": [] })),
     ] {
         assert_eq!(
             refused(&app, &token, tool, arguments).await,
@@ -62,22 +59,17 @@ async fn the_lists_page_search_and_filter(app: Application) -> laravel::Result<(
 }
 
 #[laravel::test]
-async fn roles_are_created_granted_assigned_and_deleted(app: Application) -> laravel::Result<()> {
-    let (_, token) = member(&[ManageRoles, AssignPermissions, AssignRoles]).await?;
-    let permission = create!(Permission { name: "edit posts" }).await?;
+async fn roles_are_created_and_deleted(app: Application) -> laravel::Result<()> {
+    let (_, token) = member(&[ManageRoles]).await?;
     let ana = User::factory().create().await?;
 
-    let role = ok(&app, &token, "create_role", json!({ "name": "editor" })).await;
-    let granted = json!({ "role_id": role["id"], "permission_ids": [permission.id] });
-    let grants = confirmed(&app, &token, "sync_role_permissions", granted).await;
-    assert_eq!(grants["permissions"][0]["name"], "edit posts");
-
-    let assigned = json!({ "user_id": ana.id, "role_ids": [role["id"]] });
-    let held = confirmed(&app, &token, "sync_user_roles", assigned).await;
-    assert_eq!(held["roles"][0]["name"], "editor");
+    let made = ok(&app, &token, "create_role", json!({ "name": "editor" })).await;
+    let role = Role::first_where(Role::name.eq("editor")).await?.unwrap();
+    assert_eq!(made["id"], json!(role.id));
+    ana.roles().sync([role.id]).await?;
 
     // The Action's own rule, in its own words.
-    let delete = json!({ "role_id": role["id"] });
+    let delete = json!({ "role_id": role.id });
     let mut again = delete.clone();
     again["confirmation_token"] = ok(&app, &token, "delete_role", delete.clone()).await["confirmation_token"].take();
     assert_eq!(
@@ -85,15 +77,37 @@ async fn roles_are_created_granted_assigned_and_deleted(app: Application) -> lar
         "This role is assigned to users; remove it from them first."
     );
 
-    confirmed(
-        &app,
-        &token,
-        "sync_user_roles",
-        json!({ "user_id": ana.id, "role_ids": [] }),
-    )
-    .await;
+    ana.roles().sync(Vec::<laravel::str::Uuid>::new()).await?;
     let deleted = confirmed(&app, &token, "delete_role", delete).await;
     assert_eq!(deleted["deleted_role_name"], "editor");
+    Ok(())
+}
+
+/// An app confirms its own calls, so with either tool it could make its owner's helper a super admin for good.
+#[laravel::test]
+async fn no_tool_changes_who_may_do_what(app: Application) -> laravel::Result<()> {
+    let (_, token) = member(&[ManageRoles, AssignPermissions, AssignRoles]).await?;
+
+    let listed = send(&app, &token, "tools/list", json!({})).await;
+
+    let names: Vec<&str> = listed["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "show_my_profile",
+            "update_my_profile",
+            "list_roles",
+            "list_users",
+            "list_permissions",
+            "create_role",
+            "delete_role",
+        ]
+    );
     Ok(())
 }
 

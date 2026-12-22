@@ -164,17 +164,3 @@ pub struct DeletedRole {
     pub deleted_role_id: Uuid,
     pub deleted_role_name: String,
 }
-
-#[derive(Serialize)]
-pub struct HeldRoles {
-    pub user_id: Uuid,
-    pub user_name: String,
-    pub roles: Vec<Named>,
-}
-
-#[derive(Serialize)]
-pub struct RoleGrants {
-    pub role_id: Uuid,
-    pub role_name: String,
-    pub permissions: Vec<Named>,
-}
