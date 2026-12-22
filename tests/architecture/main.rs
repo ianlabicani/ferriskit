@@ -5,6 +5,7 @@ mod delivery;
 mod delivery_fixtures;
 mod flags;
 mod layout;
+mod migrations;
 mod models;
 mod props;
 mod use_cases;
@@ -283,6 +284,15 @@ fn features_are_laid_out_by_kind_and_know_no_http() {
     let violations: Vec<Violation> = rust_files("src")
         .iter()
         .flat_map(|(file, source)| layout::check(file, source))
+        .collect();
+    report(&violations);
+}
+
+#[test]
+fn cascades_have_a_recorded_reason() {
+    let violations: Vec<Violation> = rust_files("database/migrations")
+        .iter()
+        .flat_map(|(file, source)| migrations::check(file, source))
         .collect();
     report(&violations);
 }

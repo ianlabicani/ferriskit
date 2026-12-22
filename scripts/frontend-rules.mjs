@@ -30,6 +30,9 @@ const THEME_EXCEPTIONS = new Map([
     ['resources/js/pages/Dev/Mailbox/Show.tsx', 'an email is drawn on the white a mail client gives it'],
 ]);
 
+/** The array methods a page could look a permission up with. */
+const LIST_CHECKS = new Set(['includes', 'indexOf', 'some', 'every', 'find', 'findIndex', 'filter']);
+
 const TEXT_CONTROLS = new Set(['Input', 'PasswordInput', 'Textarea', 'InputOTP', 'FileDropzone']);
 
 /** Every hand-written file below resources/js, except the shadcn primitives, fixtures, and tests. */
@@ -112,6 +115,27 @@ function bareFileInputs(parsed) {
         .map((element) => `${parsed.at(element)}: a bare file input; use FileDropzone from @/components/file-dropzone`);
 }
 
+/** A page that looks a permission up by name repeats the policy's rule, and misses it when it changes. */
+function permissionNames(parsed) {
+    const fix = 'send the page an ability its policy answered, such as can.update, and read that';
+    const shared = parsed.nodes.filter(
+        (node) => ts.isPropertyAccessExpression(node) && /\bauth\??\.permissions$/.test(node.getText()),
+    );
+    const lookups = parsed.nodes.filter((node) => {
+        if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return false;
+        const list = node.expression.expression;
+        const [wanted] = node.arguments;
+        if (!LIST_CHECKS.has(node.expression.name.text) || !wanted) return false;
+
+        return (
+            (/\bpermissions$/.test(list.getText()) && /['"`]/.test(wanted.getText())) ||
+            (ts.isArrayLiteralExpression(list) && /\bpermission(\.name)?$/.test(wanted.getText()))
+        );
+    });
+
+    return [...shared, ...lookups].map((node) => `${parsed.at(node)}: decides by a permission's name; ${fix}`);
+}
+
 /** A form that starts from saved values is an edit form, so its save button waits for a change. */
 function submitsUnchanged(parsed) {
     const edits = calls(parsed, 'useForm')[0] ?? parsed.nodes.find((n) => isElement(n) && attribute(n, 'defaultValue'));
@@ -135,7 +159,7 @@ function losesChanges(parsed) {
         : [];
 }
 
-export const rules = { offTheme, unlinkedFields, bareFileInputs, submitsUnchanged, losesChanges };
+export const rules = { offTheme, unlinkedFields, bareFileInputs, submitsUnchanged, losesChanges, permissionNames };
 
 /** The least contrast (WCAG 2.2: 4.5 for text, 3 for a focus ring) of each token on what it sits on.
  * @type {[token: string, surfaces: string[], minimum: number][]}

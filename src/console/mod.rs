@@ -4,6 +4,7 @@ mod flag;
 mod generate_routes;
 mod generate_types;
 mod git;
+mod init;
 mod inspire;
 mod make;
 mod review;

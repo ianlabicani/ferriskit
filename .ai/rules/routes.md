@@ -11,7 +11,7 @@ Signed-in routes sit in a group under `Authenticate`; the login routes under `Re
 
 ## Name URLs for the resource, never the audience
 
-`/settings/roles`, not `/admin/roles`. What protects a page is the route's authentication, the handler's policy, and the abilities the page gets.
+`/settings/roles`, not `/admin/roles`. What protects a page is the route's authentication, the handler's policy, and the abilities the page gets. **Checked**, for routes and page folders, by `routes_and_pages_are_named_for_the_resource_not_the_audience`; add your project's own role names to its list.
 
 ## Point routes at handlers and regenerate
 

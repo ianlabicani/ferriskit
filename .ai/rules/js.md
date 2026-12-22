@@ -34,7 +34,7 @@ Logic in `resources/js/lib` has a `{name}.test.ts` beside it, run by `node --tes
 
 ## Gate controls on server abilities
 
-Show a control only when its ability is true: `can.create`, `can.update`, `auth.can.viewRoles`. Never derive access from roles or permission names in the browser; the server sends what it decided.
+Show a control only when its ability is true: `can.create`, `can.update`, `auth.can.viewRoles`. Never derive access from roles or permission names in the browser; the server sends what it decided. **Checked** by `permissionNames` in `scripts/frontend-rules.mjs`.
 
 ## Save stays disabled until the form changes
 

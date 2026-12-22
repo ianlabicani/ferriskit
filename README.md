@@ -1,34 +1,46 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FerrisKit
 
-## About Laravel
+A starter kit for [Laravel for Rust](https://laravel.com/rust/docs), shaped so coding agents can work in it unsupervised and be trusted. It is the Rust counterpart of ShipKit, for Laravel PHP. Everything here is your app's own code: there is no package to update.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+## What is in it
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+- **Accounts:** sign up, log in, email verification, password reset, profile, API tokens.
+- **Access control:** roles and permissions that guard their own rules, with pages to manage them.
+- **A JSON API** at `/api/v1`, signed in with bearer tokens.
+- **A frontend** on Inertia, React, TypeScript, Tailwind, and shadcn/ui, with types and route helpers generated from the Rust code.
+- **Checks that teach:** every rule an agent could break has a check that fails and names the fix. `.ai/rules/enforcement.md` lists them.
+- **A way to ship:** small commits on `main`, feature flags, and a review of every push by a fresh agent session.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Start a project
 
-## Learning Laravel
+You need Rust, Node 22 or later, and Postgres.
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+```shell
+cp .env.example .env
+npm install
+cargo run -- init --name "Acme Shop"
+cargo run -- key:generate
+createdb acme_shop
+cargo run -- migrate:fresh --seed
+npm run dev
+```
 
-## Code of Conduct
+`init` prints nothing you can't read in `git diff`. The seeder creates `admin@example.com` with the password `password`, for local use only; production needs `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Work on it
 
-## Security Vulnerabilities
+| Command | What it does |
+| --- | --- |
+| `cargo run -- check` | Every check CI runs, one JSON line per tool |
+| `cargo run -- make:feature Billing` | A new feature; `make:action` and `make:query` add to it |
+| `cargo run -- ship` | Rebase, check, push, and review |
+| `cargo run -- doctor` | Check the GitHub settings and tools the workflow relies on |
+| `cargo run -- flag` | Switch a feature flag on or off |
 
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+With the `laravel` CLI installed, `laravel check` is the same as `cargo run -- check`.
+
+Agents start from `AGENTS.md`. The spec is `docs/spec.md`, and the reasons behind it are in `docs/decisions.md`.
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+[MIT](https://opensource.org/licenses/MIT), as is Laravel for Rust, which this kit is built from.

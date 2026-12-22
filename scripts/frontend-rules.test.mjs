@@ -58,3 +58,21 @@ await test('contrast below the minimum, or a colour it cannot read, is refused',
     );
     assert.match(contrastViolations(css.replace(/--ring: [^;]+;/, '--ring: red;')).join('\n'), /--ring is missing/);
 });
+
+await test('a permission looked up by name is refused, and an ability or a form value is not', () => {
+    for (const source of [
+        "auth.permissions.includes('manage roles resource')",
+        'user?.permissions?.some((p) => p.name === "publish posts")',
+        "['manage roles resource', 'assign roles'].includes(permission)",
+        'if (auth.permissions.length) {}',
+    ]) {
+        assert.notEqual(check('permissionNames', source).length, 0, source);
+    }
+    for (const source of [
+        '<>{can.update && <EditRoleDialog role={role} />}</>',
+        'form.data.permissions.includes(permissionId)',
+        'permissions.map((permission) => permission.name)',
+    ]) {
+        assert.deepEqual(check('permissionNames', source), [], source);
+    }
+});

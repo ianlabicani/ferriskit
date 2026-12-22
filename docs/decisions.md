@@ -298,6 +298,7 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 - **`check:weakened` protects what `enforcement.md` names**, files, folders, and test functions, where ShipKit's looks for test class names.
 - **A flag needs a second value.** Laravel Rust, like Pennant, changes only the values it already stored, so a user checked later would miss a flag switched on for everyone. `released` holds those names, and each flag asks it.
 - **`make:action` and `make:query` are new.** ShipKit scaffolds only the feature. A scaffolded use case panics with `todo!` and its test fails, so an unwritten one cannot ship.
+- **`init`** names a new project: `.env`, `.env.example`, the package, and the database, as ShipKit's does. ShipKit's `verify` has no counterpart: the architecture tests run with every `cargo test`, so nothing has to check that they are registered.
 - **Left out:** ShipKit's `approval_bypass_actors`, and its commands that install agent files, which FerrisKit commits.
 
 **A test without `refresh_database` now has no database.** While writing the flag tests, `environment()` turned out to connect to the database in `.env`. The inserts failed on an old column type, so nothing was written, but on a current database they would have succeeded. `environment()` now names a database that does not exist until the test calls `on_database`.

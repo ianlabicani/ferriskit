@@ -19,4 +19,4 @@ Code already running meets the new schema when the migration runs. Add before yo
 
 ## Give guarded tables safe foreign keys
 
-Cascade a delete only from a parent whose `deleting` hook already enforces what the child rows protect (`.ai/rules/domain.md`). Otherwise use `restrict_on_delete()`.
+Cascade a delete only from a parent whose `deleting` hook already enforces what the child rows protect (`.ai/rules/domain.md`). Otherwise use `restrict_on_delete()`. **Checked** by `cascades_have_a_recorded_reason`: a cascade is recorded with its reason in `tests/architecture/migrations.rs`.

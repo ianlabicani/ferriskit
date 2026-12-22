@@ -168,3 +168,34 @@ fn spans_are_told_apart() {
     assert!(is_path("src/app.rs") && !is_path("src/features/*/actions.rs") && !is_path("docs/spec.md"));
     assert!(is_check("models_are_keyed_by_uuid") && !is_check("lock_for_update"));
 }
+
+/// The model and effort each agent may use: `AGENTS.md`, "Sub-agents".
+#[test]
+fn every_agent_pins_a_model_and_an_effort_in_its_range() {
+    let agents = files_under(".claude/agents", &["md"]);
+    assert!(!agents.is_empty());
+    for path in agents {
+        let agent = fs::read_to_string(&path).unwrap();
+        let setting = |key: &str| {
+            agent
+                .lines()
+                .find_map(|line| line.strip_prefix(&format!("{key}: ")))
+                .unwrap_or_default()
+                .to_string()
+        };
+        let efforts: &[&str] = match setting("model").as_str() {
+            "haiku" => &["medium", "high", "xhigh"],
+            "sonnet" => &["low", "medium", "high"],
+            "opus" => &["low", "medium"],
+            "fable" => &["low", "medium", "high", "xhigh"],
+            _ => &[],
+        };
+        assert!(
+            efforts.contains(&setting("effort").as_str()),
+            "{} pins model `{}` at effort `{}`",
+            path.display(),
+            setting("model"),
+            setting("effort")
+        );
+    }
+}

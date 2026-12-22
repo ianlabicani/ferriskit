@@ -21,7 +21,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | No raw form or table elements outside `components/ui` | oxlint `react/forbid-elements` in `vite.config.ts`, proven by `scripts/lint-rules.test.mjs` on `resources/js/__lint_fixtures__/` |
 | Pages at most 200 lines, other frontend files at most 400 | oxlint `max-lines` in `vite.config.ts`, proven the same way |
 | Frontend logic behaves | `node --test` (`npm test`), the `frontend-tests` step of `check` |
-| UI gates on server abilities | Review only (`.ai/rules/js.md`); the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
+| UI gates on server abilities | `permissionNames` in `scripts/frontend-rules.mjs`, proven by `scripts/frontend-rules.test.mjs`; the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
 | Colours come from the theme; no gradient text; no `transition-all` | `offTheme` in `scripts/frontend-rules.mjs`, run on the app and proven on snippets by `scripts/frontend-rules.test.mjs` (`npm test`) |
 | Theme text is readable (4.5:1) and focus rings visible (3:1), light and dark | `contrastViolations`, proven the same way |
 | A named text control is tied to its error | `unlinkedFields`, proven the same way |
@@ -36,10 +36,10 @@ Each rule an agent could break is paired with the check that fails when it is br
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |
 | A super admin remains under concurrent writes | `tests/access_control_concurrency.rs` (Postgres, real commits); fails without the row lock |
 | A domain error maps to a field | `tests/access_control/errors.rs`; over HTTP, `role_pages.rs` (redirect back with the field, 422 JSON) |
-| A handler authorizes before it calls an Action or Query, and calls at most one | `handlers_authorize_then_call_one_use_case` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); API resources too, with exceptions only through `ALLOWED_SECRETS`; guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
+| A handler authorizes before it calls an Action or Query, and calls at most one | `handlers_authorize_then_call_one_use_case` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | An `index` handler sends `PaginationProps` | the same check |
 | A policy decides by permission, never by role name (`Role::name`, `SUPER_ADMIN`, string literals) | `policies_decide_by_permission`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
-| Props hold no model and no field named like a secret (`password`, `token`, `secret`, `remember`) | `props_hold_no_models_or_secrets`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
+| Props and API resources hold no model and no field named like a secret (`password`, `token`, `secret`, `remember`) | `props_hold_no_models_or_secrets`, with exceptions only through `ALLOWED_SECRETS`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | Every `DomainError` is rendered with `domain_error::<T>` in `src/app.rs` | `domain_errors_are_rendered`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | A feature's rule file names every Action, Query, and error variant | `feature_rule_files_are_complete`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | Every response carries the browser security headers; production adds HSTS and a strong password rule | `tests/production.rs` |
@@ -48,5 +48,8 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Nothing red, uncommitted, or conflicting is pushed; every push is reviewed | `laravel ship`, proven in `tests/workflow/ship.rs` and `tests/workflow/review.rs` |
 | A flag starts off, is named for its function, and is tested | `flags_start_off_and_are_tested` in `tests/architecture/main.rs`, proven in `tests/architecture/flags.rs`; the switching itself in `tests/flags.rs` |
 | A test without `refresh_database` never reaches the database in `.env` | `a_test_without_its_own_database_reaches_none` in `tests/production.rs` |
+| Routes and page folders are named for the resource, not the audience | `tests/audience_naming.rs` |
+| A foreign key cascades only with a recorded reason | `cascades_have_a_recorded_reason` in `tests/architecture/main.rs`, proven in `tests/architecture/migrations.rs` |
+| Every sub-agent pins a model and an effort in its range | `tests/agent_docs.rs` |
 | Agent guidance names only paths and checks that exist; every rule file is indexed; every skill is listed | `tests/agent_docs.rs` |
 | Other secrets and rules kept to their places | Review only until the remaining checks in `docs/spec.md` section 4.9 land |
