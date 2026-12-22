@@ -227,7 +227,7 @@ AccessControl is on screen. There is a minimal login and logout, a dashboard, an
 - **Mostly built in.** Laravel Rust 0.3 provides the password-reset broker (`Passwords<User>`, `passwords.md`), signed verification links (`EmailVerification<User>`, `verification.md`), and `Auth::update_password`, which logs out the user's other sessions (`authentication.md`). The users table already has `email_verified_at` and `remember_token`, so M4 needs no migration.
 - **There is no `register` page kind** (the kinds are `login`, `home`, `reset_password`, `verification_notice`, `verify_email`).
 - **The `log` mailer is the local default;** there is no SMTP mailer.
-- **Framework-owned writes stay in the framework.** `Passwords::reset`, `EmailVerification::verify`, and `Auth::update_password` write the user themselves. Wrapping each in an Action would only forward the call, so handlers call them directly. Every other account write is an Action in `src/features/accounts/`.
+- **Framework-owned writes stay in the framework.** `Passwords::reset`, `EmailVerification::verify`, and `Auth::update_password` write the user themselves. Wrapping each in an Action would only forward the call, so handlers call them directly (reversed on 2026-12-22, see "From the security review": they write by id, so each needs a lock). Every other account write is an Action in `src/features/accounts/`.
 
 ## 2026-12-09: M4 report
 
@@ -363,6 +363,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **A token cannot make another over the API** (the user's decision). `POST /api/v1/tokens` let a stolen token renew itself for good. A client logs in; a script's token is made on the site.
 - **Resetting a password and ending what the old one let in are one transaction.** They were listeners of the framework's `PasswordReset`, whose errors are only logged, so a reset could look finished while tokens lived on. If it fails now, the password is unchanged and the user sees an error.
 - **Owners are emailed about security changes** (the user's decision), one email with one line for each kind. An API login is left out, because an email for every login would soon go unread. The old address of a changed email is asked to reply, so `MAIL_FROM_ADDRESS` must be one somebody reads.
+- **The framework's password and verification writes are called by Actions,** which lock the user and look again first. A request begun before a reset could otherwise put the old password back, and an old link could verify a new address. A request that lost that race gets a 401 or 403, not an explanation, because only an intruder or an unlucky double submit sees it.
 - **Ending a reset link names the framework's cache key,** because `Passwords` has no call for it. A test fails if an upgrade changes the key.
 - **One lock for every change to who may do what:** the super-admin role's row, which removing a super admin already took. Such changes are rare, and one lock cannot deadlock as several could.
 - **Sessions are encrypted in code, not by a setting,** so no server can be left without it.

@@ -62,9 +62,11 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
-    let user = UpdateProfileAction.handle(&actor, &input.name, &input.email).await?;
+    // The same test that let the password be left out.
+    let email = Some(input.email.as_str()).filter(|email| *email != actor.user().email);
+    let user = UpdateProfileAction.handle(&actor, &input.name, email).await?;
 
-    if user.email != actor.user().email {
+    if email.is_some() {
         verification.send_link(&user).await?;
     }
     inertia::flash("toast", Toast::success("Profile saved."))?;

@@ -299,3 +299,28 @@ async fn a_setup_started_in_another_browser_is_neither_shown_nor_finished(app: A
     assert_ne!(own.secret, planted.secret);
     Ok(())
 }
+
+/// It would put the old password back, and lock the owner out behind the intruder's app.
+#[laravel::test]
+async fn it_does_not_turn_on_when_the_password_was_reset_meanwhile(app: Application) -> laravel::Result<()> {
+    let checked = User::factory().create().await?;
+    let (session, waiting) = started(&app, &checked).await?;
+    let mut user = checked.clone();
+    laravel::model::update!(user {
+        password: laravel::hash::make("the-owners-choice").await?
+    })
+    .await?;
+
+    app.put("/settings/two-factor")
+        .from("/settings/two-factor")
+        .acting_as(&checked)
+        .with_cookies_from(&session)
+        .form([("code", code_now(&waiting)), ("password", "password".to_string())])
+        .await
+        .assert_unauthorized();
+
+    let user = User::find_or_fail(user.id).await?;
+    assert!(laravel::hash::check("the-owners-choice", user.password.as_str()).await);
+    assert!(!authenticator_of(&user).await?.unwrap().is_on());
+    Ok(())
+}

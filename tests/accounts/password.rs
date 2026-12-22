@@ -113,3 +113,24 @@ async fn password_changes_are_throttled(app: Application) -> laravel::Result<()>
         .assert_status(429);
     Ok(())
 }
+
+/// A request that checked the old password just before a reset must not undo it.
+#[laravel::test]
+async fn a_password_reset_meanwhile_is_not_overwritten(app: Application) -> laravel::Result<()> {
+    let checked = User::factory().create().await?;
+    let mut user = checked.clone();
+    laravel::model::update!(user {
+        password: laravel::hash::make("the-owners-choice").await?
+    })
+    .await?;
+
+    app.put(PASSWORD)
+        .from(PASSWORD)
+        .acting_as(&checked)
+        .form(change("password", "an-intruders-choice", "an-intruders-choice"))
+        .await
+        .assert_unauthorized();
+
+    assert!(has_password(&user, "the-owners-choice").await?);
+    Ok(())
+}

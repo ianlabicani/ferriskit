@@ -31,7 +31,7 @@ pub async fn store(actor: Actor, Valid(input): Valid<StoreRole>) -> laravel::Res
 
 A handler a guest reaches has no user to authorize, so it is refused by the check above unless `ALLOWED_WITHOUT_AUTHORIZE` in `tests/architecture/delivery.rs` names its file, function, and reason. Today those are `registrations::store`, `password_resets::update`, whose emailed token is its authorization, their API counterparts with `sessions::store`, which checks the password, and both `two_factor_challenges::store`, which follow it. Before adding one, ask whether the route belongs behind `Authenticate`; a signed-in handler always has a policy to ask. Guest routes sit under `RedirectIfAuthenticated` with a `Throttle`.
 
-Handlers that call a framework-owned write (`Passwords::reset`, `EmailVerification::verify`, `Auth::update_password`) call it directly: an Action would only forward the call (`.ai/rules/features/accounts.md`).
+A framework-owned write (`Passwords::reset`, `EmailVerification::verify`, `Auth::update_password`) writes by id, whatever changed since the request began, so an Action calls it, under a lock on the user (`.ai/rules/features/accounts.md`).
 
 ## Stay resource-shaped
 

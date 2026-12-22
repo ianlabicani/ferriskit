@@ -104,7 +104,7 @@ impl Hooks for Permission {
 /// Makes changes to who may do what wait for each other, by locking the super-admin role's row until the
 /// transaction ends, so that each one sees what the one before it committed. Read nothing it decides on
 /// before calling it. `None` before the bootstrap has run.
-pub(super) async fn lock_grants() -> laravel::Result<Option<Role>> {
+pub async fn lock_grants() -> laravel::Result<Option<Role>> {
     Role::query()
         .filter(Role::name.eq(SUPER_ADMIN))
         .lock_for_update()

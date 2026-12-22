@@ -1,3 +1,4 @@
+use laravel::OrAbort;
 use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::model::{create, update};
@@ -52,7 +53,8 @@ impl StartTwoFactorAction {
 
 /// Turns two-factor on, with the authenticator `setup` names, once the actor proves their app shows the right codes, and ends what the
 /// password alone had let in: their other browsers, and all that `PasswordNoLongerEnough` ends. Returns
-/// the recovery codes, for the handler to show once.
+/// the recovery codes, for the handler to show once; a 401 when the password has changed since the actor
+/// was loaded, or this would put the old one back.
 pub struct ConfirmTwoFactorAction;
 
 impl ConfirmTwoFactorAction {
@@ -67,7 +69,7 @@ impl ConfirmTwoFactorAction {
         let user = actor.user().clone();
         let codes = db::transaction(async |_| {
             // Whoever is being given a token now waits here, or already has one to revoke.
-            User::query().lock_for_update().find_or_fail(user.id).await?;
+            user.lock_unless_password_changed().await?.or_abort(401)?;
             let mut authenticator = locked(user.id).await?.ok_or(TwoFactorError::NotStarted)?;
             if authenticator.is_on() {
                 return Err(TwoFactorError::AlreadyOn.into());

@@ -243,7 +243,7 @@ Built in M2: `src/features/access_control/`, rule file `.ai/rules/features/acces
 
 ### Accounts (built in M4)
 
-A user's own account, on what Laravel Rust provides: open registration (`RegisterUserAction`), password reset (`Passwords<User>`), required email verification (`EmailVerification<User>`, `RequireVerifiedEmail` on the dashboard and every settings page but the profile), and two settings pages, Profile (`UpdateProfileAction`, `DeleteAccountAction`, `UserPolicy`) and Password (`Auth::update_password`). Sensitive forms ask for the current password. Code in `src/features/accounts/`, rule file `.ai/rules/features/accounts.md`, tests in `tests/accounts/`. `registrations::store` is the handler check's one guest entry.
+A user's own account, on what Laravel Rust provides: open registration (`RegisterUserAction`), password reset (`Passwords<User>`), required email verification (`EmailVerification<User>`, `RequireVerifiedEmail` on the dashboard and every settings page but the profile), and two settings pages, Profile (`UpdateProfileAction`, `DeleteAccountAction`, `UserPolicy`) and Password (`ChangePasswordAction`). Sensitive forms ask for the current password. Code in `src/features/accounts/`, rule file `.ai/rules/features/accounts.md`, tests in `tests/accounts/`. `registrations::store` is the handler check's one guest entry.
 
 ### Two-factor (built 2026-12-22)
 

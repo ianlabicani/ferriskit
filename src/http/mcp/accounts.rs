@@ -89,8 +89,7 @@ impl Tool for UpdateMyProfile {
     }
 
     async fn handle(caller: &Member, input: ProfileInput) -> laravel::Result<Profile> {
-        let email = &caller.actor.user().email;
-        let user = UpdateProfileAction.handle(&caller.actor, &input.name, email).await?;
+        let user = UpdateProfileAction.handle(&caller.actor, &input.name, None).await?;
         Ok(Profile::from(&user))
     }
 }

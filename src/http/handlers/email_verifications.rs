@@ -5,6 +5,8 @@ use laravel::auth::{EmailVerification, MustVerifyEmail};
 use laravel::inertia;
 use laravel::prelude::*;
 
+use crate::features::access_control::Actor;
+use crate::features::accounts::{UserPolicy, VerifyEmailAction};
 use crate::http::handlers::dashboard;
 use crate::http::props::VerifyEmailProps;
 use crate::models::User;
@@ -32,8 +34,10 @@ pub async fn store(
 }
 
 #[laravel::auth::page(verify_email)]
-pub async fn verify(verification: EmailVerification<User>) -> laravel::Result<Redirect> {
-    verification.verify().await?;
+pub async fn verify(actor: Actor, verification: EmailVerification<User>) -> laravel::Result<Redirect> {
+    actor.user().authorize(UserPolicy::update, actor.user()).await?;
+
+    VerifyEmailAction.handle(&actor, &verification).await?;
 
     Ok(Redirect::intended(dashboard::show, ()).with("status", "Your email is verified."))
 }

@@ -108,3 +108,20 @@ async fn unverified_users_are_sent_to_the_notice(app: Application) -> laravel::R
     }
     Ok(())
 }
+
+/// The link proves only the address it was sent to, even when the email changes as it is opened.
+#[laravel::test]
+async fn an_old_link_never_verifies_a_new_address(app: Application) -> laravel::Result<()> {
+    let loaded = User::factory().unverified().create().await?;
+    let link = link_for(&app, &loaded).await?;
+    let mut user = loaded.clone();
+    laravel::model::update!(user {
+        email: "not-mine@example.com"
+    })
+    .await?;
+
+    app.get(&link).acting_as(&loaded).await.assert_forbidden();
+
+    assert!(User::find_or_fail(user.id).await?.email_verified_at.is_none());
+    Ok(())
+}

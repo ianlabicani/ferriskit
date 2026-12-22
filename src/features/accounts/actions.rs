@@ -1,6 +1,6 @@
 use laravel::OrAbort;
-use laravel::auth::Passwords;
 use laravel::auth::events::{EmailVerified, LoginFailed};
+use laravel::auth::{Auth, EmailVerification, Passwords};
 use laravel::hash::{self, Password};
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -12,7 +12,7 @@ use super::api_login::ApiLoginChallenge;
 use super::models::ApiToken;
 use crate::config::api_tokens::ApiTokens;
 use crate::events::PasswordNoLongerEnough;
-use crate::features::access_control::Actor;
+use crate::features::access_control::{Actor, lock_grants};
 use crate::features::two_factor::{AuthenticatorQuery, PassTwoFactorChallengeAction, TwoFactorAnswer};
 use crate::mail::{SecurityChange, tell};
 use crate::models::User;
@@ -26,27 +26,29 @@ impl RegisterUserAction {
     }
 }
 
-/// The actor's name and email. A new email is unverified until its link is opened.
+/// The actor's name and, when `email` is given, their email, which is unverified until its link is opened.
+/// A rename gives none, because the address it was loaded with may be older than the account's. A 401 when
+/// the actor's password has changed since they were loaded.
 pub struct UpdateProfileAction;
 
 impl UpdateProfileAction {
-    pub async fn handle(&self, actor: &Actor, name: &str, email: &str) -> laravel::Result<User> {
+    pub async fn handle(&self, actor: &Actor, name: &str, email: Option<&str>) -> laravel::Result<User> {
         let user = db::transaction(async |_| {
             // Read again, because an update writes only what differs from the copy it starts from, and
             // the old address may have been verified since the actor was loaded.
-            let mut user = User::query().lock_for_update().find_or_fail(actor.user().id).await?;
-            if user.email == email {
+            let mut user = actor.user().lock_unless_password_changed().await?.or_abort(401)?;
+            let Some(email) = email.filter(|email| *email != user.email) else {
                 update!(user { name }).await?;
-            } else {
-                let before = user.clone();
-                update!(user {
-                    name,
-                    email,
-                    email_verified_at: None::<Timestamp>
-                })
-                .await?;
-                tell(&before, SecurityChange::EmailChanged).await?;
-            }
+                return Ok(user);
+            };
+            let before = user.clone();
+            update!(user {
+                name,
+                email,
+                email_verified_at: None::<Timestamp>
+            })
+            .await?;
+            tell(&before, SecurityChange::EmailChanged).await?;
             Ok::<_, laravel::Error>(user)
         })
         .await?;
@@ -85,26 +87,58 @@ impl ResetPasswordAction {
     }
 }
 
-/// Ends the user's unused reset link, which would otherwise outlive a password they just changed. The
-/// framework has no call for this, so it names the framework's cache key; the test in
-/// `tests/accounts/password_reset.rs` fails if an upgrade changes it.
-pub struct EndResetLinkAction;
+/// Sets the password the actor chose after giving the current one, signs out their other browsers, and
+/// ends an unused reset link. A 401 when the password has changed since the actor was loaded, so that a
+/// reset is never undone.
+pub struct ChangePasswordAction;
 
-impl EndResetLinkAction {
-    pub async fn handle(&self, actor: &Actor) -> laravel::Result<()> {
+impl ChangePasswordAction {
+    pub async fn handle(&self, actor: &Actor, auth: &Auth<User>, password: &Password) -> laravel::Result<()> {
+        // The framework has no call for this, so it names the framework's cache key; the test in
+        // `tests/accounts/password_reset.rs` fails if an upgrade changes it. First, so that a link used at
+        // this moment cannot replace the new password, and outside the transaction, because a reset locks
+        // the link before the user.
         cache::forget(&format!("password_reset:web:{}", actor.user().id)).await?;
+        db::transaction(async |_| {
+            actor.user().lock_unless_password_changed().await?.or_abort(401)?;
+            auth.update_password(password).await?;
+            tell(actor.user(), SecurityChange::PasswordChanged).await
+        })
+        .await?;
+        tracing::info!(user.id = %actor.user().id, "Password changed");
         Ok(())
     }
 }
 
+/// Marks the actor's email verified, for the signed link they opened. A 403 when the email has changed
+/// since the actor was loaded, because the link proves only the old one.
+pub struct VerifyEmailAction;
+
+impl VerifyEmailAction {
+    pub async fn handle(&self, actor: &Actor, verification: &EmailVerification<User>) -> laravel::Result<()> {
+        db::transaction(async |_| {
+            let user = User::query().lock_for_update().find(actor.user().id).await?;
+            user.filter(|user| user.email == actor.user().email).or_abort(403)?;
+            verification.verify().await?;
+            Ok::<_, laravel::Error>(())
+        })
+        .await
+    }
+}
+
 /// Closes the actor's account. The `deleting` hook refuses a protected account and the last super
-/// admin; its lock needs this transaction.
+/// admin; its lock needs this transaction, and is taken before the user's, as everywhere. A 401 when the
+/// actor's password has changed since they were loaded.
 pub struct DeleteAccountAction;
 
 impl DeleteAccountAction {
     pub async fn handle(&self, actor: &Actor) -> laravel::Result<()> {
-        let user = actor.user().clone();
-        db::transaction(async |_| user.delete().await).await
+        db::transaction(async |_| {
+            lock_grants().await?;
+            let user = actor.user().lock_unless_password_changed().await?.or_abort(401)?;
+            user.delete().await
+        })
+        .await
     }
 }
 

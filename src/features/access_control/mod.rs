@@ -16,7 +16,7 @@ pub use actor::Actor;
 pub use errors::AccessControlError;
 pub use models::{
     Permission, PermissionFactory, Role, RoleFactory, ensure_protection_is_bootstrapped,
-    ensure_protection_is_unchanged, ensure_super_admin_remains_without,
+    ensure_protection_is_unchanged, ensure_super_admin_remains_without, lock_grants,
 };
 pub use policies::{PermissionPolicy, RolePolicy, has_permission};
 pub use queries::{

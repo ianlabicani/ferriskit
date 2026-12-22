@@ -327,11 +327,69 @@ async fn a_new_email_is_unverified_even_if_the_old_one_was_verified_meanwhile(
     .await?;
 
     UpdateProfileAction
-        .handle(&Actor::trusted(loaded), "Ada", "someone-else@example.com")
+        .handle(&Actor::trusted(loaded), "Ada", Some("someone-else@example.com"))
         .await?;
 
     let user = User::find_or_fail(made.id).await?;
     assert_eq!(user.email, "someone-else@example.com");
     assert!(user.email_verified_at.is_none());
+    Ok(())
+}
+
+/// The email a rename was sent with may be older than one the owner has set since.
+#[laravel::test]
+async fn a_rename_never_brings_an_old_email_back(app: Application) -> laravel::Result<()> {
+    let loaded = User::factory().create().await?;
+    let mut user = loaded.clone();
+    laravel::model::update!(user {
+        email: "new@example.com"
+    })
+    .await?;
+
+    app.patch("/settings/profile")
+        .from("/settings/profile")
+        .acting_as(&loaded)
+        .form([("name", "Renamed"), ("email", loaded.email.as_str())])
+        .await
+        .assert_redirect_to("/settings/profile");
+
+    let user = User::find_or_fail(user.id).await?;
+    assert_eq!(
+        (user.name.as_str(), user.email.as_str()),
+        ("Renamed", "new@example.com")
+    );
+    Ok(())
+}
+
+/// An intruder's request must not outrun the owner's reset, or the reset link would then go to them.
+#[laravel::test]
+async fn a_profile_or_account_is_left_alone_when_the_password_was_reset_meanwhile(
+    app: Application,
+) -> laravel::Result<()> {
+    let checked = User::factory().create().await?;
+    let mut user = checked.clone();
+    laravel::model::update!(user {
+        password: laravel::hash::make("the-owners-choice").await?
+    })
+    .await?;
+
+    app.patch("/settings/profile")
+        .from("/settings/profile")
+        .acting_as(&checked)
+        .form([
+            ("name", "Ada"),
+            ("email", "intruder@example.com"),
+            ("password", "password"),
+        ])
+        .await
+        .assert_unauthorized();
+    app.delete("/settings/profile")
+        .from("/settings/profile")
+        .acting_as(&checked)
+        .form([("password", "password")])
+        .await
+        .assert_unauthorized();
+
+    assert_eq!(User::find_or_fail(user.id).await?.email, checked.email);
     Ok(())
 }

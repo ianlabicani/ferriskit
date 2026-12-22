@@ -8,9 +8,10 @@ mod policies;
 mod queries;
 
 pub use actions::{
-    ApiLogin, CompleteApiLoginAction, CreateApiTokenAction, DeleteAccountAction, DeleteExpiredApiTokensAction,
-    EndResetLinkAction, LoginApiUserAction, RecordApiTokenUseAction, RegisterApiUserAction, RegisterUserAction,
-    ResetPasswordAction, RevokeAllApiTokensAction, RevokeApiTokenAction, UpdateProfileAction,
+    ApiLogin, ChangePasswordAction, CompleteApiLoginAction, CreateApiTokenAction, DeleteAccountAction,
+    DeleteExpiredApiTokensAction, LoginApiUserAction, RecordApiTokenUseAction, RegisterApiUserAction,
+    RegisterUserAction, ResetPasswordAction, RevokeAllApiTokensAction, RevokeApiTokenAction, UpdateProfileAction,
+    VerifyEmailAction,
 };
 pub use api_login::ApiLoginChallenge;
 pub use models::{ApiToken, ApiTokenFactory};

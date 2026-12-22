@@ -28,9 +28,11 @@ async fn a_changed_email_is_told_to_the_old_address(_app: Application) -> larave
     let old = user.email.clone();
     let actor = Actor::trusted(user);
 
-    UpdateProfileAction.handle(&actor, "Ada", &old).await?;
+    UpdateProfileAction.handle(&actor, "Ada", Some(&old)).await?;
     assert!(told(&mail, &old).is_empty(), "a rename is not news");
-    UpdateProfileAction.handle(&actor, "Ada", "new@example.com").await?;
+    UpdateProfileAction
+        .handle(&actor, "Ada", Some("new@example.com"))
+        .await?;
 
     assert_eq!(told(&mail, &old), [SecurityChange::EmailChanged]);
     assert!(told(&mail, "new@example.com").is_empty());
@@ -43,7 +45,7 @@ async fn an_address_nobody_verified_is_told_nothing(_app: Application) -> larave
     let user = User::factory().unverified().create().await?;
 
     UpdateProfileAction
-        .handle(&Actor::trusted(user), "Ada", "new@example.com")
+        .handle(&Actor::trusted(user), "Ada", Some("new@example.com"))
         .await?;
 
     mail.assert_queued_times::<SecurityAlert>(0);
