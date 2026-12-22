@@ -1,8 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
-import { InputError } from '@/components/input-error';
+import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { store } from '@/routes/password_resets';
 import { create as login } from '@/routes/sessions';
@@ -13,11 +12,9 @@ export default function ForgotPassword() {
             <Form action={store()} className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" name="email" type="email" autoComplete="email" required autoFocus />
-                            <InputError message={errors.email} />
-                        </div>
+                        <FormField name="email" label="Email" error={errors.email}>
+                            {(control) => <Input {...control} type="email" autoComplete="email" required autoFocus />}
+                        </FormField>
                         <Button type="submit" disabled={processing}>
                             Email me a reset link
                         </Button>

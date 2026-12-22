@@ -3,6 +3,7 @@ import { createInertiaApp, router } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { focusFirstErrorAfterSubmit } from '@/lib/focus-first-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings-layout';
 
@@ -32,6 +33,7 @@ void createInertiaApp({
 });
 
 initializeTheme();
+focusFirstErrorAfterSubmit();
 
 if (import.meta.env.DEV && typeof document !== 'undefined') {
     document.addEventListener('laravel:restarted', (event) => {

@@ -12,6 +12,7 @@ Before planning or editing, find the rows whose globs match the file's path and 
 | `src/routes/**` | `.ai/rules/routes.md` |
 | `tests/**` | `.ai/rules/tests.md` |
 | `resources/js/**`, `vite.config.ts`, `scripts/**` | `.ai/rules/js.md` |
+| `resources/js/**`, `resources/css/**` | `.ai/rules/design.md` |
 | `src/features/**`, `src/models/**`, `src/errors.rs` | `.ai/rules/domain.md` |
 | `src/features/*/queries.rs` | `.ai/rules/queries.md` |
 | `src/features/*/models.rs`, `src/models/**` | `.ai/rules/factories.md` |

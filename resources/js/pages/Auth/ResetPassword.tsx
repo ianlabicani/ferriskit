@@ -1,8 +1,8 @@
 import { Form, usePage } from '@inertiajs/react';
-import { InputError } from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { update } from '@/routes/password_resets';
 import type { ResetPasswordProps } from '@/types/generated';
@@ -20,33 +20,21 @@ export default function ResetPassword({ email }: ResetPasswordProps) {
             >
                 {({ errors, processing }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" autoComplete="username" value={email} readOnly />
-                            <InputError message={errors.email} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">New password</Label>
-                            <Input
-                                id="password"
-                                name="password"
-                                type="password"
-                                autoComplete="new-password"
-                                required
-                                autoFocus
-                            />
-                            <InputError message={errors.password} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">Confirm password</Label>
-                            <Input
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                type="password"
-                                autoComplete="new-password"
-                                required
-                            />
-                        </div>
+                        <FormField name="email" label="Email" error={errors.email}>
+                            {(control) => (
+                                <Input {...control} type="email" autoComplete="username" value={email} readOnly />
+                            )}
+                        </FormField>
+                        <FormField name="password" label="New password" error={errors.password}>
+                            {(control) => <PasswordInput {...control} autoComplete="new-password" required autoFocus />}
+                        </FormField>
+                        <FormField
+                            name="password_confirmation"
+                            label="Confirm password"
+                            error={errors.password_confirmation}
+                        >
+                            {(control) => <PasswordInput {...control} autoComplete="new-password" required />}
+                        </FormField>
                         <Button type="submit" disabled={processing}>
                             Reset password
                         </Button>

@@ -3,6 +3,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { SkipLink } from '@/components/skip-link';
 import type { BreadcrumbItem } from '@/types/navigation';
 
 /**
@@ -18,8 +19,9 @@ export default function AppLayout({
 }) {
     return (
         <AppShell>
+            <SkipLink />
             <AppSidebar />
-            <AppContent className="min-w-0 overflow-x-clip">
+            <AppContent id="main-content" tabIndex={-1} className="min-w-0 overflow-x-clip">
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 {children}
             </AppContent>

@@ -3,7 +3,7 @@ import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { show as dashboard } from '@/routes/dashboard';
 
 const card = 'relative overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border';
-const pattern = 'absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20';
+const pattern = 'absolute inset-0 size-full stroke-foreground/20';
 
 export default function Dashboard() {
     const { auth } = usePage().props;

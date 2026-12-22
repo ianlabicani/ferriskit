@@ -1,9 +1,9 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
-import { InputError } from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { UnsavedChanges } from '@/components/unsaved-changes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { store as resendVerification } from '@/routes/email_verifications';
 import { edit, update } from '@/routes/settings/profile';
 import type { ProfileEditProps } from '@/types/generated';
@@ -16,26 +16,29 @@ export default function Profile({ can }: ProfileEditProps) {
         <div className="flex flex-col gap-6">
             <Head title="Profile" />
             <Heading variant="small" title="Profile information" description="Update your name and email address." />
-            <Form action={update()} options={{ preserveScroll: true }} className="flex max-w-md flex-col gap-4">
+            <Form
+                action={update()}
+                options={{ preserveScroll: true }}
+                setDefaultsOnSuccess
+                className="flex max-w-md flex-col gap-4"
+            >
                 {({ errors, processing, isDirty }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input id="name" name="name" defaultValue={name} autoComplete="name" required />
-                            <InputError message={errors.name} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                name="email"
-                                type="email"
-                                defaultValue={email}
-                                autoComplete="username"
-                                required
-                            />
-                            <InputError message={errors.email} />
-                        </div>
+                        <UnsavedChanges when={isDirty && !processing} />
+                        <FormField name="name" label="Name" error={errors.name}>
+                            {(control) => <Input {...control} defaultValue={name} autoComplete="name" required />}
+                        </FormField>
+                        <FormField name="email" label="Email" error={errors.email}>
+                            {(control) => (
+                                <Input
+                                    {...control}
+                                    type="email"
+                                    defaultValue={email}
+                                    autoComplete="username"
+                                    required
+                                />
+                            )}
+                        </FormField>
                         <Button type="submit" className="self-start" disabled={processing || !isDirty}>
                             Save
                         </Button>

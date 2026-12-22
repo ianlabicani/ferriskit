@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
-import { InputError } from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -15,27 +16,21 @@ export default function Login() {
             <Form action={store()} resetOnError={['password']} className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" name="email" type="email" autoComplete="email" required autoFocus />
-                            <InputError message={errors.email} />
-                        </div>
-                        <div className="grid gap-2">
-                            <div className="flex items-center justify-between">
-                                <Label htmlFor="password">Password</Label>
+                        <FormField name="email" label="Email" error={errors.email}>
+                            {(control) => <Input {...control} type="email" autoComplete="email" required autoFocus />}
+                        </FormField>
+                        <FormField
+                            name="password"
+                            label="Password"
+                            error={errors.password}
+                            labelAside={
                                 <Link href={forgotPassword()} className="text-sm underline">
                                     Forgot password?
                                 </Link>
-                            </div>
-                            <Input
-                                id="password"
-                                name="password"
-                                type="password"
-                                autoComplete="current-password"
-                                required
-                            />
-                            <InputError message={errors.password} />
-                        </div>
+                            }
+                        >
+                            {(control) => <PasswordInput {...control} autoComplete="current-password" required />}
+                        </FormField>
                         <div className="flex items-center gap-2">
                             <Checkbox id="remember" name="remember" value="1" />
                             <Label htmlFor="remember">Remember me</Label>

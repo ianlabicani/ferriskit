@@ -1,5 +1,7 @@
 import { Form } from '@inertiajs/react';
+import { FormField } from '@/components/form-field';
 import { InputError } from '@/components/input-error';
+import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -11,8 +13,6 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { destroy } from '@/routes/settings/profile';
 
 /** Closes the account after the current password. A refusal (`roles`, `user`) shows in the dialog. */
@@ -34,17 +34,9 @@ export function DeleteAccountDialog() {
                                     This removes your account for good. Enter your password to confirm.
                                 </DialogDescription>
                             </DialogHeader>
-                            <div className="grid gap-2">
-                                <Label htmlFor="delete-password">Password</Label>
-                                <Input
-                                    id="delete-password"
-                                    name="password"
-                                    type="password"
-                                    autoComplete="current-password"
-                                    required
-                                />
-                                <InputError message={errors.password} />
-                            </div>
+                            <FormField id="delete-password" name="password" label="Password" error={errors.password}>
+                                {(control) => <PasswordInput {...control} autoComplete="current-password" required />}
+                            </FormField>
                             <InputError message={errors.roles ?? errors.user} />
                             <DialogFooter>
                                 <DialogClose asChild>

@@ -38,7 +38,15 @@ Show a control only when its ability is true: `can.create`, `can.update`, `auth.
 
 ## Save stays disabled until the form changes
 
-Every edit form disables its submit button until `isDirty` (`<Form>`'s render prop or `useForm().isDirty`) and while `processing`. Review only.
+Every edit form disables its submit button until `isDirty` (`<Form>`'s render prop or `useForm().isDirty`) and while `processing`. A form that stays on screen after saving sets `setDefaultsOnSuccess`, or Save stays enabled. **Checked** by `submitsUnchanged` in `scripts/frontend-rules.mjs`: a file with a `useForm`, or a `<Form>` with a `defaultValue`, must read `isDirty`.
+
+## Ask before unsaved changes are lost
+
+A form that tracks `isDirty` renders `<UnsavedChanges when={isDirty && !processing} />` inside it, which asks before a link, a refresh, or closing the tab discards the changes. In a dialog, give the `Dialog` `onOpenChange` and `UnsavedChanges` `track`, both from `useUnsavedChanges(setOpen)`. The browser's Back button is not covered: Inertia has no event to stop it. **Checked** by `losesChanges`.
+
+## Pick files with `FileDropzone`
+
+`FileDropzone` adds drag and drop, paste, previews, and refusals a person can read; never use a bare `<Input type="file">`. The server still validates the file. **Checked** by `bareFileInputs`.
 
 ## Reuse the list components
 

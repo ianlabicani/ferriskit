@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import Heading from '@/components/heading';
 import { InputError } from '@/components/input-error';
+import { UnsavedChanges } from '@/components/unsaved-changes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -39,6 +40,7 @@ export default function RolePermissions({ role, permissionIds, permissions }: Ro
                 }}
                 className="flex flex-col gap-4"
             >
+                <UnsavedChanges when={form.isDirty && !form.processing} />
                 <Table>
                     <TableBody>
                         {permissions.map((permission) => (

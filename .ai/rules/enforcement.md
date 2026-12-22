@@ -21,7 +21,12 @@ Each rule an agent could break is paired with the check that fails when it is br
 | No raw form or table elements outside `components/ui` | oxlint `react/forbid-elements` in `vite.config.ts`, proven by `scripts/lint-rules.test.mjs` on `resources/js/__lint_fixtures__/` |
 | Pages at most 200 lines, other frontend files at most 400 | oxlint `max-lines` in `vite.config.ts`, proven the same way |
 | Frontend logic behaves | `node --test` (`npm test`), the `frontend-tests` step of `check` |
-| UI gates on server abilities; save disabled until dirty | Review only (`.ai/rules/js.md`); the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
+| UI gates on server abilities | Review only (`.ai/rules/js.md`); the abilities themselves are pinned by each page's props snapshot in `tests/access_control/snapshots/` |
+| Colours come from the theme; no gradient text; no `transition-all` | `offTheme` in `scripts/frontend-rules.mjs`, run on the app and proven on snippets by `scripts/frontend-rules.test.mjs` (`npm test`) |
+| Theme text is readable (4.5:1) and focus rings visible (3:1), light and dark | `contrastViolations`, proven the same way |
+| A named text control is tied to its error | `unlinkedFields`, proven the same way |
+| Files are picked with `FileDropzone` | `bareFileInputs`, proven the same way |
+| An edit form's save waits for a change; a changed form asks before it is lost | `submitsUnchanged`, `losesChanges`, proven the same way |
 | Models are written only in a feature's `actions.rs` (factories exempt); a Query never writes; no bulk writes on a model anywhere; no `Actor::trusted` in `src/http/` | `models_are_written_only_through_actions` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/writes/` |
 | Every model is keyed by a UUID | `models_are_keyed_by_uuid` in `tests/architecture/main.rs`, proven in `tests/architecture/models.rs` |
 | Each AccessControl invariant | Its test in `tests/access_control/` (`invariants.rs`, `actions.rs`, `bootstrap.rs`), each shown failing before its rule existed |

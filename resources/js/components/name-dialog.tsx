@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
-import { InputError } from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { UnsavedChanges } from '@/components/unsaved-changes';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -12,7 +13,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import type { RouteDefinition } from '@/lib/route';
 
 /** Creates a named record, or renames one: the same form with a different action and starting name. */
@@ -30,23 +31,23 @@ export function NameDialog({
     trigger: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const { onOpenChange, track } = useUnsavedChanges(setOpen);
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>{trigger}</DialogTrigger>
             <DialogContent>
                 <Form action={action} onSuccess={() => setOpen(false)} resetOnSuccess className="flex flex-col gap-4">
                     {({ errors, processing, isDirty }) => (
                         <>
+                            <UnsavedChanges when={isDirty && !processing} onChange={track} />
                             <DialogHeader>
                                 <DialogTitle>{title}</DialogTitle>
                                 <DialogDescription>{description}</DialogDescription>
                             </DialogHeader>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-                                <Input id="name" name="name" defaultValue={name} required autoFocus />
-                                <InputError message={errors.name} />
-                            </div>
+                            <FormField name="name" label="Name" error={errors.name}>
+                                {(control) => <Input {...control} defaultValue={name} required autoFocus />}
+                            </FormField>
                             <DialogFooter>
                                 <Button type="submit" disabled={processing || !isDirty}>
                                     Save

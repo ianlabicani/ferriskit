@@ -27,7 +27,7 @@ export function AppearanceToggle() {
                 <SidebarMenuItem>
                     <SidebarMenuButton
                         tooltip={{ children: `Theme: ${label}` }}
-                        onClick={() => updateAppearance(next.value)}
+                        onClick={(event) => updateAppearance(next.value, event)}
                     >
                         <Icon />
                         <span>Theme: {label}</span>
@@ -38,7 +38,7 @@ export function AppearanceToggle() {
     }
 
     return (
-        <div className="flex gap-0.5 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800" role="group" aria-label="Theme">
+        <div className="flex gap-0.5 rounded-lg bg-muted p-1" role="group" aria-label="Theme">
             {choices.map(({ value, label, icon: Icon }) => (
                 <Button
                     key={value}
@@ -46,12 +46,12 @@ export function AppearanceToggle() {
                     variant="ghost"
                     size="sm"
                     aria-pressed={appearance === value}
-                    onClick={() => updateAppearance(value)}
+                    onClick={(event) => updateAppearance(value, event)}
                     className={cn(
                         'h-auto min-w-0 flex-1 gap-0 rounded-md px-1 py-1.5 font-normal transition-colors',
                         appearance === value
-                            ? 'bg-white shadow-xs dark:bg-neutral-700 dark:text-neutral-100'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60',
+                            ? 'bg-background text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
                     )}
                 >
                     <Icon className="size-4" />

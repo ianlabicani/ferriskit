@@ -1,8 +1,8 @@
 import { Form, Link } from '@inertiajs/react';
-import { InputError } from '@/components/input-error';
+import { FormField } from '@/components/form-field';
+import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { store } from '@/routes/registrations';
 import { create as login } from '@/routes/sessions';
@@ -13,31 +13,22 @@ export default function Register() {
             <Form action={store()} resetOnError={['password', 'password_confirmation']} className="flex flex-col gap-4">
                 {({ errors, processing }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input id="name" name="name" autoComplete="name" required autoFocus />
-                            <InputError message={errors.name} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" name="email" type="email" autoComplete="email" required />
-                            <InputError message={errors.email} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
-                            <Input id="password" name="password" type="password" autoComplete="new-password" required />
-                            <InputError message={errors.password} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="password_confirmation">Confirm password</Label>
-                            <Input
-                                id="password_confirmation"
-                                name="password_confirmation"
-                                type="password"
-                                autoComplete="new-password"
-                                required
-                            />
-                        </div>
+                        <FormField name="name" label="Name" error={errors.name}>
+                            {(control) => <Input {...control} autoComplete="name" required autoFocus />}
+                        </FormField>
+                        <FormField name="email" label="Email" error={errors.email}>
+                            {(control) => <Input {...control} type="email" autoComplete="email" required />}
+                        </FormField>
+                        <FormField name="password" label="Password" error={errors.password}>
+                            {(control) => <PasswordInput {...control} autoComplete="new-password" required />}
+                        </FormField>
+                        <FormField
+                            name="password_confirmation"
+                            label="Confirm password"
+                            error={errors.password_confirmation}
+                        >
+                            {(control) => <PasswordInput {...control} autoComplete="new-password" required />}
+                        </FormField>
                         <Button type="submit" disabled={processing}>
                             Create account
                         </Button>

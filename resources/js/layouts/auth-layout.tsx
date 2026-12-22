@@ -22,7 +22,11 @@ export function AuthLayout({
                     <CardDescription>{description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
-                    {status && <p className="text-sm font-medium text-green-600">{status}</p>}
+                    {status && (
+                        <p role="status" className="text-sm font-medium text-success">
+                            {status}
+                        </p>
+                    )}
                     {children}
                 </CardContent>
             </Card>

@@ -4,7 +4,12 @@ import { cn } from '@/lib/utils';
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
     return (
-        <div data-slot="table-container" className="relative w-full overflow-x-auto">
+        <div
+            data-slot="table-container"
+            // Focusable, so the arrow keys can scroll a table wider than the screen.
+            tabIndex={0}
+            className="relative w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        >
             <table data-slot="table" className={cn('w-full caption-bottom text-sm', className)} {...props} />
         </div>
     );

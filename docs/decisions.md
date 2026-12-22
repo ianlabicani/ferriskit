@@ -273,3 +273,21 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 
 **Verified** in the browser as the admin and as a user whose role grants only `assign roles`: collapse survives a reload, the theme applies and persists, the user menu works, breadcrumbs (including "Roles › super-admin"), the Settings nav's gating and highlight, and the mobile sheet; no console errors.
 
+
+## 2026-12-22: Laravel Rust 0.4.0 and the ShipKit port
+
+**Decided (user).** Take Laravel Rust's updates, and bring over everything good in PHP ShipKit.
+
+**Laravel Rust 0.4.0.** The upgrade also took the starter's own changes: the new Welcome page, the updated skills, `.npmrc` with `ignore-scripts`, Dependabot. Left out: the starter's `ai-sdk` skill and `APP_LOCALE` settings, which the 0.4.0 docs do not describe, and its renamed session, cache, and job migrations, which would break an existing database. "Remember me" cookies from before the upgrade stop working, so those users log in again.
+
+**Every model is keyed by a UUID**, as in ShipKit. The create migrations changed, so a database made before this needs `migrate:fresh`, which erases it.
+
+**Resetting a password verifies the email**, because the emailed link proves the address.
+
+**Security headers, a strong production password rule, and a slow-query log** (`SLOW_QUERIES_MS`, 500 by default) are ported. The headers and password rule are tested in `tests/production.rs`; nothing tests the slow-query log. ShipKit's lazy-loading guard needs no port: Laravel Rust never lazy-loads.
+
+**The interface** takes ShipKit's theme tokens, `FormField`, `PasswordInput`, `FileDropzone`, `CopyButton`, `SkipLink`, the unsaved-changes guard, focus on the first invalid field, the theme reveal, and an error page with words for each status.
+
+- **The design checks read the syntax tree** (`scripts/frontend-rules.mjs`, with the `typescript` package the app already has), where ShipKit's match text. So a comment or an attribute in another order cannot fool them.
+- **Profile's Save now disables after saving** (`setDefaultsOnSuccess`), which settles an item left open in the M4 report.
+- **Walked in the browser** on a separate database: the login error and its focus, the 404 page, Profile and role dialogs with unsaved changes, role permissions, and the light theme. The pane asks for reduced motion, so the theme's reveal animation was not seen running.
