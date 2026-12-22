@@ -92,6 +92,35 @@ void test('a link asks before it leaves a changed page, until the changes are sa
     assert.equal(page.asked, 1);
 });
 
+void test('a new email asks for the password, and saving it leaves nothing unsaved', async () => {
+    const page = await openPage();
+    // An account of its own, because the other tests sign in with the seeded one's email.
+    await page.goto('/register');
+    await page.fill('#name', 'Ada');
+    await page.fill('#email', 'ada@example.com');
+    await page.fill('#password', 'password');
+    await page.fill('#password_confirmation', 'password');
+    await page.click('Create account');
+    await page.at('/verify-email');
+    await page.goto('/settings/profile');
+    await page.fill('#name', 'Ada Byron');
+    assert.equal(await page.run(() => document.querySelector('#password')), null);
+
+    await page.fill('#email', 'ada.byron@example.com');
+    await page.until(() => document.querySelector('#password'));
+    await page.fill('#password', 'wrong-password');
+    await page.click('Save');
+    await page.see('The password is incorrect.');
+
+    await page.fill('#password', 'password');
+    await page.click('Save');
+    await page.see('Profile saved.');
+    await page.gone('#password');
+    await page.click('Password');
+    await page.at('/verify-email');
+    assert.equal(page.asked, 0);
+});
+
 void test('an API token is shown once, works, and stops when revoked', async () => {
     const page = await openPage();
     await page.login();

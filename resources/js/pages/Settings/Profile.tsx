@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Form, Head, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { FormField } from '@/components/form-field';
+import { PasswordInput } from '@/components/password-input';
 import { UnsavedChanges } from '@/components/unsaved-changes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +13,8 @@ import { DeleteAccountDialog } from './partials/delete-account-dialog';
 
 export default function Profile({ can }: ProfileEditProps) {
     const { name, email, emailVerified } = usePage().props.auth.user!;
+    const [typedEmail, setTypedEmail] = useState(email);
+    const emailChanged = typedEmail.trim().toLowerCase() !== email;
 
     return (
         <div className="flex flex-col gap-6">
@@ -19,6 +23,7 @@ export default function Profile({ can }: ProfileEditProps) {
             <Form
                 action={update()}
                 options={{ preserveScroll: true }}
+                resetOnError={['password']}
                 setDefaultsOnSuccess
                 className="flex max-w-md flex-col gap-4"
             >
@@ -34,11 +39,22 @@ export default function Profile({ can }: ProfileEditProps) {
                                     {...control}
                                     type="email"
                                     defaultValue={email}
+                                    onChange={(event) => setTypedEmail(event.target.value)}
                                     autoComplete="username"
                                     required
                                 />
                             )}
                         </FormField>
+                        {emailChanged && (
+                            <FormField
+                                name="password"
+                                label="Current password"
+                                hint="Needed to change your email."
+                                error={errors.password}
+                            >
+                                {(control) => <PasswordInput {...control} autoComplete="current-password" required />}
+                            </FormField>
+                        )}
                         <Button type="submit" className="self-start" disabled={processing || !isDirty}>
                             Save
                         </Button>

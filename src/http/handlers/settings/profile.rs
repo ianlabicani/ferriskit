@@ -4,6 +4,7 @@ use laravel::auth::{Auth, EmailVerification};
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page};
 use laravel::prelude::*;
+use laravel::validation::{Rule, Rules};
 
 use crate::features::access_control::Actor;
 use crate::features::accounts::{DeleteAccountAction, UpdateProfileAction, UserPolicy};
@@ -11,13 +12,26 @@ use crate::http::props::{ProfileAbilities, ProfileEditProps, Toast};
 use crate::models::User;
 
 #[laravel::input]
-#[validate(authenticated)]
+#[validate(authenticated, rules = Self::rules)]
 pub struct UpdateProfile {
     #[validate(required, max_length(255))]
     name: String,
     #[transform(lowercase)]
     #[validate(required, email, max_length(255), unique(User::email, ignore = user))]
     email: String,
+    #[validate(current_password)]
+    password: Option<Password>,
+}
+
+impl UpdateProfile {
+    /// A new email can reset the password, so an open browser is not enough to set one.
+    async fn rules(&self, request: &Request, rules: Rules) -> laravel::Result<Rules> {
+        let user: Option<User> = request.user().await?;
+        if user.is_some_and(|user| user.email == self.email) {
+            return Ok(rules);
+        }
+        Ok(rules.field("password", [Rule::required()]))
+    }
 }
 
 #[laravel::input]

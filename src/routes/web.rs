@@ -89,8 +89,10 @@ fn app_routes(route: &mut Router) {
 
         // Reachable unverified, so a mistyped email can be fixed or the account closed.
         route.get("/settings/profile", profile::edit);
-        route.patch("/settings/profile", profile::update);
-        // It checks the password, so it is as open to guessing as confirming it is.
+        // Both check the password, so they are as open to guessing as confirming it is.
+        route
+            .patch("/settings/profile", profile::update)
+            .middleware(Throttle::per_minute(6).bucket("password-confirmation"));
         route
             .delete("/settings/profile", profile::destroy)
             .middleware(Throttle::per_minute(6).bucket("password-confirmation"));

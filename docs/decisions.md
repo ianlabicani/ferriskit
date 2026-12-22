@@ -349,6 +349,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **A password reset asks for the code too**, because it signs the user in. Whoever reads the user's email still needs the phone.
 - **Tries are counted per account, not per IP**, as in ShipKit. Someone who knows the password can therefore hold up the owner's sign-in for a minute at a time; counting per IP would let them guess from many.
 - **The password is confirmed on a page of its own** (`/confirm-password`), for three hours, as in Laravel. The Password page keeps asking inside its form.
+- **A new email asks for the current password in the profile form** (2026-12-22, from the security review), only once the email differs. The confirmation page would lose what was typed, and a rename is not worth a password.
 
 ## Passkeys (2026-12-22)
 

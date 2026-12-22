@@ -58,7 +58,11 @@ async fn an_unverified_user_can_still_fix_their_email(app: Application) -> larav
     app.patch(PROFILE)
         .from(PROFILE)
         .acting_as(&user)
-        .form([("name", user.name.as_str()), ("email", "fixed@example.com")])
+        .form([
+            ("name", user.name.as_str()),
+            ("email", "fixed@example.com"),
+            ("password", "password"),
+        ])
         .await
         .assert_redirect_back_without_errors();
     mail.assert_queued_where::<VerificationEmail>(|queued| queued.has_to("fixed@example.com"));
@@ -92,7 +96,11 @@ async fn a_new_email_must_be_verified_again(app: Application) -> laravel::Result
     app.patch(PROFILE)
         .from(PROFILE)
         .acting_as(&user)
-        .form([("name", user.name.as_str()), ("email", "New@Example.com")])
+        .form([
+            ("name", user.name.as_str()),
+            ("email", "New@Example.com"),
+            ("password", "password"),
+        ])
         .await
         .assert_redirect_back_without_errors();
 
@@ -104,6 +112,30 @@ async fn a_new_email_must_be_verified_again(app: Application) -> laravel::Result
 }
 
 #[laravel::test]
+async fn a_new_email_needs_the_current_password(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let user = User::factory().create().await?;
+
+    for password in ["", "wrong-password"] {
+        app.patch(PROFILE)
+            .from(PROFILE)
+            .acting_as(&user)
+            .form([
+                ("name", "Grace Hopper"),
+                ("email", "new@example.com"),
+                ("password", password),
+            ])
+            .await
+            .assert_redirect_back_with_errors(&["password"]);
+    }
+
+    let kept = User::find_or_fail(user.id).await?;
+    assert_eq!((kept.name, kept.email), (user.name, user.email));
+    mail.assert_nothing_sent();
+    Ok(())
+}
+
+#[laravel::test]
 async fn another_accounts_email_is_refused(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let other = User::factory().create().await?;
@@ -111,7 +143,11 @@ async fn another_accounts_email_is_refused(app: Application) -> laravel::Result<
     app.patch(PROFILE)
         .from(PROFILE)
         .acting_as(&user)
-        .form([("name", user.name.as_str()), ("email", other.email.as_str())])
+        .form([
+            ("name", user.name.as_str()),
+            ("email", other.email.as_str()),
+            ("password", "password"),
+        ])
         .await
         .assert_redirect_back_with_errors(&["email"]);
     Ok(())
@@ -251,6 +287,24 @@ async fn guessing_the_password_through_account_deletion_is_throttled(app: Applic
         app.delete(PROFILE)
             .acting_as(&user)
             .form([("password", "wrong-password")])
+    };
+    for _ in 0..6 {
+        guess().await;
+    }
+
+    guess().await.assert_status(429);
+    Ok(())
+}
+
+#[laravel::test]
+async fn guessing_the_password_through_a_new_email_is_throttled(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let guess = || {
+        app.patch(PROFILE).acting_as(&user).form([
+            ("name", user.name.as_str()),
+            ("email", "new@example.com"),
+            ("password", "wrong-password"),
+        ])
     };
     for _ in 0..6 {
         guess().await;
