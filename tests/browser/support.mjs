@@ -18,6 +18,8 @@ export const DATABASE =
     `postgres://postgres@127.0.0.1/ferriskit_browser${WORKTREE === null ? '' : `_${WORKTREE}`}`;
 export const URL_BASE = `http://localhost:${PORT}`;
 const TIMEOUT = 10_000;
+/** A CI machine that has never run Chrome can take longer than a page may. */
+const CHROME_TIMEOUT = 60_000;
 const CHROMES = [
     process.env.CHROME_PATH,
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -49,8 +51,8 @@ function laravel(...args) {
     assert.equal(run.status, 0, `${args.join(' ')} failed:\n${run.stdout}${run.stderr}`);
 }
 
-async function until(what, check) {
-    const deadline = Date.now() + TIMEOUT;
+async function until(what, check, timeout = TIMEOUT) {
+    const deadline = Date.now() + timeout;
     for (;;) {
         const value = await check();
         if (value) {
@@ -117,7 +119,13 @@ before(
         );
         let log = '';
         chrome.stderr.on('data', (chunk) => (log += chunk));
-        const address = await until('Chrome', () => log.match(/DevTools listening on (ws:\S+)/)?.[1]);
+        const address = await until(
+            'Chrome',
+            () => log.match(/DevTools listening on (ws:\S+)/)?.[1],
+            CHROME_TIMEOUT,
+        ).catch((error) => {
+            throw new Error(`Chrome did not start. It said:\n${log}`, { cause: error });
+        });
         socket = new WebSocket(address);
         socket.addEventListener('message', receive);
         await new Promise((resolve, reject) => {
