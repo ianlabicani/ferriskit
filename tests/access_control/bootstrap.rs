@@ -2,6 +2,7 @@ use app::features::access_control::{
     AccessControlError, BootstrapAccessControlAction, Permission, Role, SUPER_ADMIN, SystemPermission,
 };
 use app::models::User;
+use laravel::config::app::Environment;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -82,13 +83,22 @@ async fn the_seeder_bootstraps_once_from_config(app: Application) -> laravel::Re
 }
 
 #[test]
-fn production_requires_explicit_credentials() {
+fn only_a_developers_machine_has_a_known_password() {
     let admin = app::config::access_control::SuperAdmin {
         name: "Root".into(),
         email: None,
         password: None,
     };
 
-    assert!(admin.credentials(true).is_err());
-    assert_eq!(admin.credentials(false).unwrap(), ("admin@example.com", "password"));
+    for public in [
+        Environment::Production,
+        Environment::Staging,
+        Environment::Other("preview".into()),
+    ] {
+        assert!(admin.credentials(&public).is_err(), "{public:?}");
+    }
+    assert_eq!(
+        admin.credentials(&Environment::Local).unwrap(),
+        ("admin@example.com", "password")
+    );
 }

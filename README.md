@@ -25,7 +25,7 @@ cargo run -- migrate:fresh --seed
 npm run dev
 ```
 
-`init` prints nothing you can't read in `git diff`. The seeder creates `admin@example.com` with the password `password`, for local use only; production needs `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`.
+`init` prints nothing you can't read in `git diff`. The seeder creates `admin@example.com` with the password `password`, for local use only; everywhere else, staging included, needs `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`.
 
 ## Work on it
 
