@@ -11,6 +11,7 @@
         "ssr": "node bootstrap/ssr/app.js",
         "types:check": "tsc --noEmit",
         "test": "node --test 'resources/js/**/*.test.ts' 'scripts/**/*.test.mjs'",
+        "test:browser": "vp build && node --test --test-isolation=none 'tests/browser/*.test.mjs'",
         "check": "vp check",
         "check:fix": "vp check --fix"
     },

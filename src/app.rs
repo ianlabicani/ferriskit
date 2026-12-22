@@ -9,6 +9,7 @@ use crate::config::slow_queries::SlowQueries;
 use crate::errors::{domain_error, expired_page};
 use crate::features::access_control::AccessControlError;
 use crate::features::mailbox::{self, MailboxTransport};
+use crate::http::fonts::font_tags;
 use crate::http::middleware::{HandleInertiaRequests, add_security_headers, record_channel};
 use crate::models::User;
 use crate::routes;
@@ -47,6 +48,13 @@ pub fn configure() -> ApplicationBuilder {
                 .routes(move |route| routes::mcp::routes(route, &mcp))
                 .channels(routes::channels::routes)
                 .health("/up");
+        })
+        .with_views(|views, config| {
+            let app = config.app.clone();
+            views.minijinja(move |environment| {
+                let app = app.clone();
+                environment.add_function("fonts", move || font_tags(&app));
+            });
         })
         .with_errors(|errors, _| {
             errors.render(domain_error::<AccessControlError>);

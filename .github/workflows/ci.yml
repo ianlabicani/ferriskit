@@ -148,11 +148,57 @@ jobs:
             - name: Build assets
               run: npm run build
 
+    browser:
+        name: Browser
+        runs-on: ubuntu-latest
+        services:
+            postgres:
+                image: postgres:18-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: ferriskit_browser
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            BROWSER_DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/ferriskit_browser
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+
+            - name: Install dependencies
+              run: npm ci
+
+            # APP_KEY signs the sessions and tokens...
+            - name: Make a key
+              run: cargo run -q -- key:generate
+
+            # The runner's image has Google Chrome...
+            - name: Browser tests
+              run: npm run test:browser
+
     # Turn off push to deploy on the host, so a push reaches production only after every check passed
     # on that exact commit. Without the secret this job deploys nothing.
     deploy:
         name: Deploy
-        needs: [rust, flags-on, frontend]
+        needs: [rust, flags-on, frontend, browser]
         if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', vars.WORKFLOW_TRUNK || 'main')
         runs-on: ubuntu-latest
         env:

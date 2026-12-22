@@ -29,6 +29,10 @@ An app built with `app::testing::configure()` runs in a rolled-back copy of the 
 
 Before a behaviour change, show its test failing (remove the route or the rule, run, restore). An architecture check is proven on fixtures in `tests/architecture/fixtures/` and broken once on purpose in the real source.
 
+## Test in a browser what only a browser does
+
+`npm run test:browser` builds the assets and drives an installed Chrome (`CHROME_PATH` to name another) through `tests/browser/`, with the app on port 8002 and the database `ferriskit_browser`, which it empties. A new page must be listed in `pages.test.mjs`. Keep focus, dialogs, drag and drop, and layout here; test everything else in Rust. `laravel check` leaves it out, because it takes a minute and needs Chrome; CI runs it.
+
 ## Run the narrowest test, then everything
 
 `cargo nextest run --test access_control role_pages` while iterating; `laravel check` before every commit.

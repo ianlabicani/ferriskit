@@ -16,5 +16,5 @@
         },
         "allowImportingTsExtensions": true
     },
-    "include": ["resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts"]
+    "include": ["tests/browser/**/*.tsx", "resources/js/**/*.ts", "resources/js/**/*.tsx", "vite.config.ts"]
 }

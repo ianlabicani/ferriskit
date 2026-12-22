@@ -1,3 +1,4 @@
+pub mod fonts;
 pub mod guards;
 pub mod handlers;
 pub mod login_limit;

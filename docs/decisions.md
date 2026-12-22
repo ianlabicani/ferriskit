@@ -315,7 +315,7 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **Login failures are counted together** for the web and the API, by email and IP.
 - **Not ported, because each needs something first:** two-factor (TOTP and QR codes need crates), passkeys (WebAuthn needs a crate; laravel/rust-framework#409 is closed), and OAuth connected apps (no OAuth server in the framework).
 
-## MCP, channels, domains, and emails (2026-12-22)
+## MCP, channels, domains, emails, and browser tests (2026-12-22)
 
 - **The MCP server is the app's own code**, not the framework's: upstream PR #1142 is still open, and the part a tool server needs is small. It speaks Streamable HTTP without sessions or server-sent events. When the framework ships its own, replace `src/http/mcp/server.rs` and keep the tools.
 - **Clients sign in with an API token.** ShipKit's sign in through OAuth, which waits for an OAuth server, so clients that only support OAuth cannot connect. ShipKit's scopes and per-client identity wait with it.
@@ -324,3 +324,5 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **The channel is in the log context**, set by one middleware, where ShipKit passes a `Channel` through every Action. The framework adds the context to every line, so the Actions keep their signatures.
 - **Domains:** on the app's own domain the sidebar's Home link leads to the dashboard, because `/` redirects there.
 - **Account emails** are the app's copies in `resources/views/vendor/laravel/auth/`. The subjects are the framework's.
+- **The app serves its own fonts.** The starter's page linked `fonts.bunny.net`, and a stalled request there held up every page; the browser tests found it. Vite now fetches Instrument Sans while building, as ShipKit's does, and `fonts()` (`src/http/fonts.rs`) prints the tags, because the framework has no `@fonts`. A build therefore needs the network once; `node_modules/.cache` serves the next ones.
+- **Browser tests drive Chrome with Node alone**, so Playwright is not a dependency. They have no accessibility audit: ShipKit's comes with Pest's browser plugin, and here would need the `axe-core` package.

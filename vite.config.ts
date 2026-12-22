@@ -2,6 +2,7 @@ import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
+import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 function primitive(element: string, component: string, file: string) {
@@ -64,6 +65,8 @@ export default defineConfig(({ isSsrBuild }) => ({
             input: 'resources/js/app.tsx',
             refresh: ['resources/views/**'],
             detectTls: false,
+            // Fetched while building and served by the app; `fonts()` in app.html prints their tags.
+            fonts: [bunny('Instrument Sans', { weights: [400, 500, 600], optimizedFallbacks: false })],
         }),
         inertia(),
         react(),
