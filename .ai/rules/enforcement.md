@@ -34,4 +34,6 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Props hold no model and no field named like a secret (`password`, `token`, `secret`, `remember`) | `props_hold_no_models_or_secrets`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | Every `DomainError` is rendered with `domain_error::<T>` in `src/app.rs` | `domain_errors_are_rendered`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
 | A feature's rule file names every Action, Query, and error variant | `feature_rule_files_are_complete`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
+| Every response carries the browser security headers; production adds HSTS and a strong password rule | `tests/production.rs` |
+| No lazy-loaded relationship (an N+1 query) | The framework: relationships load only through `with` (`docs/model-relationships.md`) |
 | Other secrets and rules kept to their places | Review only until the remaining checks in `docs/spec.md` section 4.9 land |
