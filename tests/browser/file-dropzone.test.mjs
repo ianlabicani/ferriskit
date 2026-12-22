@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
+import { accessibilityProblems } from './accessibility.mjs';
 import { openPage } from './support.mjs';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -126,4 +127,15 @@ void test('it says where a file will land, and ignores one that misses', async (
 
     assert.equal(await give(page, 'drop', 'h1', [['a.png', 'image/png', 10]]), true);
     assert.deepEqual(await submitted(page), []);
+});
+
+void test('it is accessible with a file and a refusal showing', async () => {
+    const page = await open();
+    await give(page, 'drop', '#photo', [
+        ['good.png', 'image/png', 10],
+        ['notes.txt', 'text/plain', 10],
+    ]);
+    await page.see('notes.txt was not added');
+
+    assert.deepEqual(await accessibilityProblems(page), []);
 });

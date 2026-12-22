@@ -14,11 +14,13 @@ export function AuthLayout({
     const { status } = usePage().props;
 
     return (
-        <div className="flex min-h-svh items-center justify-center bg-muted p-6">
+        <main className="flex min-h-svh items-center justify-center bg-muted p-6">
             <Head title={title} />
             <Card className="w-full max-w-sm">
                 <CardHeader>
-                    <CardTitle>{title}</CardTitle>
+                    <CardTitle>
+                        <h1>{title}</h1>
+                    </CardTitle>
                     <CardDescription>{description}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
@@ -30,6 +32,6 @@ export function AuthLayout({
                     {children}
                 </CardContent>
             </Card>
-        </div>
+        </main>
     );
 }

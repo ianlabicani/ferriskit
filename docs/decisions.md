@@ -325,7 +325,7 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **Domains:** on the app's own domain the sidebar's Home link leads to the dashboard, because `/` redirects there.
 - **Account emails** are the app's copies in `resources/views/vendor/laravel/auth/`. The subjects are the framework's.
 - **The app serves its own fonts.** The starter's page linked `fonts.bunny.net`, and a stalled request there held up every page; the browser tests found it. Vite now fetches Instrument Sans while building, as ShipKit's does, and `fonts()` (`src/http/fonts.rs`) prints the tags, because the framework has no `@fonts`. A build therefore needs the network once; `node_modules/.cache` serves the next ones.
-- **Browser tests drive Chrome with Node alone**, so Playwright is not a dependency. They have no accessibility audit: ShipKit's comes with Pest's browser plugin, and here would need the `axe-core` package.
+- **Browser tests drive Chrome with Node alone**, so Playwright is not a dependency. ShipKit's accessibility audit comes with Pest's browser plugin, which runs `axe-core`. Here `tests/browser/accessibility.mjs` checks the commonest faults with Chrome's own accessibility tree, and nothing installed. `axe-core` has far more rules, chiefly about ARIA attributes; adding it is the user's decision.
 
 ## An OAuth server for connected apps (2026-12-22)
 

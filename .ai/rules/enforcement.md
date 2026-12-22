@@ -37,7 +37,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | An MCP result matches its output schema | `ok` in `tests/mcp/support.rs` |
 | A change is logged with the channel it came through | `tests/mcp/logging.rs` |
 | Each page answers only on its own domain when the domains are split | `tests/domains.rs` |
-| Every page opens on a phone in both themes, with no script error, sideways scroll, or request to another site | `tests/browser/pages.test.mjs` (`npm run test:browser`, its own CI job) |
+| Every page opens on a phone in both themes, with no script error, sideways scroll, request to another site, or accessibility problem a browser can see | `tests/browser/pages.test.mjs`, with `accessibility.mjs` (`npm run test:browser`, its own CI job) |
 | Every model is keyed by a UUID | `models_are_keyed_by_uuid` in `tests/architecture/main.rs`, proven in `tests/architecture/models.rs` |
 | Each AccessControl invariant | Its test in `tests/access_control/` (`invariants.rs`, `actions.rs`, `bootstrap.rs`), each shown failing before its rule existed |
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |

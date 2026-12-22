@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { test } from 'node:test';
+import { accessibilityProblems } from './accessibility.mjs';
 import { authorizeUrl, register } from './oauth.mjs';
 import { openPage } from './support.mjs';
 import { openConfirmed, startSetup, turnOff, turnOn } from './two-factor.mjs';
@@ -94,7 +95,7 @@ void test('every page is listed, so a new one is opened in a browser too', () =>
 
 for (const theme of ['light', 'dark']) {
     for (const [component, reach] of Object.entries(PAGES)) {
-        void test(`${component} opens on a phone in the ${theme} theme, with no error and no sideways scroll`, async () => {
+        void test(`${component} opens on a phone in the ${theme} theme, with no error, sideways scroll, or accessibility problem`, async () => {
             const page = await openPage({ width: 375, height: 812, theme });
             const url = await reach(page);
             page.problems = [];
@@ -115,6 +116,7 @@ for (const theme of ['light', 'dark']) {
             // The browser itself reports the 404 the error page is served with.
             page.problems = page.problems.filter((problem) => component !== 'Error' || !problem.includes('404'));
             page.assertNoProblems();
+            assert.deepEqual(await accessibilityProblems(page), []);
         });
     }
 }

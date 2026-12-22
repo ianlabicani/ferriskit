@@ -11,6 +11,7 @@ export default function Dashboard() {
     return (
         <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
             <Head title="Dashboard" />
+            <h1 className="sr-only">Dashboard</h1>
             <p className="text-sm text-muted-foreground">Signed in as {auth.user?.name}.</p>
             <div className="grid auto-rows-min gap-4 md:grid-cols-3">
                 {[1, 2, 3].map((tile) => (
