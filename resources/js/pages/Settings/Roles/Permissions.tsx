@@ -52,7 +52,12 @@ export default function RolePermissions({ role, permissionIds, permissions }: Ro
                                         disabled={locked(permission.isProtected)}
                                         onCheckedChange={(checked) => toggle(permission.id, checked === true)}
                                     />
-                                    <Label htmlFor={`permission-${permission.id}`}>{permission.name}</Label>
+                                    <Label
+                                        htmlFor={`permission-${permission.id}`}
+                                        className="peer-disabled:opacity-100"
+                                    >
+                                        {permission.name}
+                                    </Label>
                                     {locked(permission.isProtected) && (
                                         <Badge variant="secondary">Always granted</Badge>
                                     )}
