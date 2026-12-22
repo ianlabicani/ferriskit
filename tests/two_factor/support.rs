@@ -43,6 +43,19 @@ pub async fn confirmed(app: &Application, user: &User) -> TestResponse {
         .await
 }
 
+/// Starts setting two-factor up in the browser `confirmed` answered, and returns what the page then shows.
+pub async fn started(app: &Application, user: &User) -> laravel::Result<(TestResponse, Authenticator)> {
+    let session = confirmed(app, user).await;
+    let started = app
+        .post("/settings/two-factor")
+        .from("/settings/two-factor")
+        .acting_as(user)
+        .with_cookies_from(&session)
+        .await;
+    let waiting = authenticator_of(user).await?.unwrap();
+    Ok((started, waiting))
+}
+
 pub async fn authenticator_of(user: &User) -> laravel::Result<Option<Authenticator>> {
     Authenticator::query()
         .filter(Authenticator::user_id.eq(user.id))

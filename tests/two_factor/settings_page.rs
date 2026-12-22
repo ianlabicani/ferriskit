@@ -8,7 +8,7 @@ use laravel::db;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
-use crate::support::{authenticator_of, code_now, confirmed, log_in, protected_user, wrong_code};
+use crate::support::{authenticator_of, code_now, confirmed, log_in, protected_user, started, wrong_code};
 
 const PAGE: &str = "/settings/two-factor";
 
@@ -58,9 +58,8 @@ async fn the_page_shows_what_to_scan_until_the_app_is_confirmed(app: Application
 
 #[laravel::test]
 async fn the_right_code_turns_it_on_and_shows_the_recovery_codes_once(app: Application) -> laravel::Result<()> {
-    let waiting = Authenticator::factory().waiting().create().await?;
-    let user = User::find_or_fail(waiting.user_id).await?;
-    let session = confirmed(&app, &user).await;
+    let user = User::factory().create().await?;
+    let (session, waiting) = started(&app, &user).await?;
 
     let turned_on = app
         .put(PAGE)
@@ -97,9 +96,8 @@ async fn the_right_code_turns_it_on_and_shows_the_recovery_codes_once(app: Appli
 
 #[laravel::test]
 async fn a_wrong_code_leaves_it_off(app: Application) -> laravel::Result<()> {
-    let waiting = Authenticator::factory().waiting().create().await?;
-    let user = User::find_or_fail(waiting.user_id).await?;
-    let session = confirmed(&app, &user).await;
+    let user = User::factory().create().await?;
+    let (session, waiting) = started(&app, &user).await?;
 
     app.put(PAGE)
         .from(PAGE)
@@ -132,9 +130,8 @@ async fn starting_again_never_replaces_an_authenticator_that_is_on(app: Applicat
 
 #[laravel::test]
 async fn starting_again_replaces_a_setup_nobody_confirmed(app: Application) -> laravel::Result<()> {
-    let waiting = Authenticator::factory().waiting().create().await?;
-    let user = User::find_or_fail(waiting.user_id).await?;
-    let session = confirmed(&app, &user).await;
+    let user = User::factory().create().await?;
+    let (session, waiting) = started(&app, &user).await?;
 
     app.post(PAGE)
         .from(PAGE)
@@ -221,8 +218,7 @@ async fn the_database_holds_neither_the_secret_nor_the_recovery_codes(app: Appli
 /// Whoever got in with the password alone must not stay in.
 #[laravel::test]
 async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Result<()> {
-    let waiting = Authenticator::factory().waiting().create().await?;
-    let user = User::find_or_fail(waiting.user_id).await?;
+    let user = User::factory().create().await?;
     create!(ApiToken::factory() { user_id: user.id }).await?;
     create!(AppGrant::factory() { user_id: user.id }).await?;
     create!(Passkey::factory() { user_id: user.id }).await?;
@@ -234,6 +230,8 @@ async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Res
         .with_cookies_from(&here)
         .form([("password", "password")])
         .await;
+    let here = app.post(PAGE).from(PAGE).with_cookies_from(&here).await;
+    let waiting = authenticator_of(&user).await?.unwrap();
 
     let turned_on = app
         .put(PAGE)
@@ -258,9 +256,8 @@ async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Res
 
 #[laravel::test]
 async fn turning_it_on_needs_the_password(app: Application) -> laravel::Result<()> {
-    let waiting = Authenticator::factory().waiting().create().await?;
-    let user = User::find_or_fail(waiting.user_id).await?;
-    let session = confirmed(&app, &user).await;
+    let user = User::factory().create().await?;
+    let (session, waiting) = started(&app, &user).await?;
 
     app.put(PAGE)
         .from(PAGE)
@@ -271,5 +268,29 @@ async fn turning_it_on_needs_the_password(app: Application) -> laravel::Result<(
         .assert_redirect_back_with_errors(&["password"]);
 
     assert!(!authenticator_of(&user).await?.unwrap().is_on());
+    Ok(())
+}
+
+/// Whoever knows the password could start a setup, keep its key, and leave it for the owner to finish.
+#[laravel::test]
+async fn a_setup_started_in_another_browser_is_neither_shown_nor_finished(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let (_, planted) = started(&app, &user).await?;
+    let here = confirmed(&app, &user).await;
+
+    let page = app.get(PAGE).acting_as(&user).with_cookies_from(&here).await;
+    let page = page.assert_inertia();
+    assert_eq!(page.page().props["setup"], serde_json::Value::Null);
+    app.put(PAGE)
+        .from(PAGE)
+        .acting_as(&user)
+        .with_cookies_from(&here)
+        .form([("code", code_now(&planted)), ("password", "password".to_string())])
+        .await
+        .assert_redirect_back_with_errors(&["code"]);
+    assert!(!authenticator_of(&user).await?.unwrap().is_on());
+
+    let (_, own) = started(&app, &user).await?;
+    assert_ne!(own.secret, planted.secret);
     Ok(())
 }

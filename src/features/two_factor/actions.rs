@@ -47,7 +47,7 @@ impl StartTwoFactorAction {
     }
 }
 
-/// Turns two-factor on once the actor proves their app shows the right codes, and ends what the
+/// Turns two-factor on, with the authenticator `setup` names, once the actor proves their app shows the right codes, and ends what the
 /// password alone had let in: their other browsers, and all that `PasswordNoLongerEnough` ends. Returns
 /// the recovery codes, for the handler to show once.
 pub struct ConfirmTwoFactorAction;
@@ -57,6 +57,7 @@ impl ConfirmTwoFactorAction {
         &self,
         actor: &Actor,
         auth: &Auth<User>,
+        setup: Option<Uuid>,
         code: &str,
         password: &Password,
     ) -> laravel::Result<Vec<String>> {
@@ -64,9 +65,12 @@ impl ConfirmTwoFactorAction {
         let codes = db::transaction(async |_| {
             // Whoever is being given a token now waits here, or already has one to revoke.
             User::query().lock_for_update().find_or_fail(user.id).await?;
-            let mut authenticator = locked(actor.user().id).await?.ok_or(TwoFactorError::NotStarted)?;
+            let mut authenticator = locked(user.id).await?.ok_or(TwoFactorError::NotStarted)?;
             if authenticator.is_on() {
                 return Err(TwoFactorError::AlreadyOn.into());
+            }
+            if setup != Some(authenticator.id) {
+                return Err(TwoFactorError::NotStarted.into());
             }
             let step = authenticator.accepts(code).ok_or(TwoFactorError::CodeIsWrong)?;
             let codes = new_recovery_codes();

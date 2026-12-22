@@ -345,7 +345,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **The code generator is the app's own** (`totp.rs`, about 40 lines), tested against RFC 6238's vectors, rather than a TOTP crate.
 - **An authenticator has its own table**, not columns on `users`, so nothing that loads a user carries a secret.
 - **Recovery codes are shown once**, like API tokens, and a used one is gone. ShipKit shows them again at any time and replaces a used one. Here the page says how many are left and makes new ones.
-- **Setup happens on the page**, not in a dialog, and survives a reload until it is confirmed or cancelled.
+- **Setup happens on the page**, not in a dialog, and survives a reload in the same browser until it is confirmed or cancelled. Another browser starts its own.
 - **A password reset asks for the code too**, because it signs the user in. Whoever reads the user's email still needs the phone.
 - **Tries are counted per account, not per IP**, as in ShipKit. Someone who knows the password can therefore hold up the owner's sign-in for a minute at a time; counting per IP would let them guess from many.
 - **The password is confirmed on a page of its own** (`/confirm-password`), for three hours, as in Laravel. The Password page keeps asking inside its form.
