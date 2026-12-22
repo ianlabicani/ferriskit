@@ -142,6 +142,8 @@ after(async () => {
         const gone = new Promise((resolve) => chrome.once('exit', resolve));
         chrome.kill();
         await gone;
+        // Chrome may have started its updater, which outlives it, holds this pipe, and would keep Node waiting.
+        chrome.stderr.destroy();
         rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
     }
     socket?.close();
