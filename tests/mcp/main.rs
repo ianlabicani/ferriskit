@@ -4,6 +4,8 @@
 mod confirmation;
 mod definitions;
 mod logging;
+mod prompts;
 mod protocol;
+mod resources;
 mod support;
 mod tools;

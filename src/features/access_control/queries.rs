@@ -115,3 +115,16 @@ impl RoleQuery {
         Role::find_or_fail(id).await
     }
 }
+
+/// One role with its permissions loaded, or a 404.
+pub struct RoleWithPermissionsQuery;
+
+impl RoleWithPermissionsQuery {
+    pub async fn handle(&self, id: Uuid) -> laravel::Result<Role> {
+        Role::query()
+            .filter(Role::id.eq(id))
+            .with(Role::permissions)
+            .first_or_fail()
+            .await
+    }
+}

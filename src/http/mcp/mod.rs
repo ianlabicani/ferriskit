@@ -4,6 +4,8 @@ mod access_control;
 mod accounts;
 mod app_info;
 mod confirmation;
+mod prompt;
+mod resource;
 mod server;
 mod tool;
 
@@ -12,6 +14,8 @@ use serde_json::Value;
 
 use crate::features::access_control::Actor;
 
+pub use prompt::{Offered, Prompt};
+pub use resource::{Listed, Readable, Resource};
 pub use server::Server;
 pub use tool::{Effect, Registered, Tool};
 
@@ -38,6 +42,8 @@ pub const APP: Server<Member> = Server {
         Registered::signed_in::<access_control::CreateRole>(),
         Registered::signed_in::<access_control::DeleteRole>(),
     ],
+    resources: &[Readable::signed_in::<access_control::RoleResource>()],
+    prompts: &[Offered::signed_in::<access_control::ReviewAccess>()],
 };
 
 /// Read-only public facts, for clients with no account.
@@ -46,6 +52,8 @@ pub const PUBLIC: Server<Guest> = Server {
         cannot see or change anyone's account. To act as a signed-in user, connect the address that \
         show_app_info returns as signed_in_server_url.",
     tools: &[Registered::public::<app_info::ShowAppInfo>()],
+    resources: &[],
+    prompts: &[],
 };
 
 pub async fn app_server(actor: Actor, Json(message): Json<Value>) -> laravel::Result<Response> {

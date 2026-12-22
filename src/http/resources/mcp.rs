@@ -101,6 +101,28 @@ impl From<&Role> for RoleRecord {
     }
 }
 
+/// A role with its permissions by name, which the Query must have loaded.
+#[derive(Serialize)]
+pub struct RoleDetails {
+    pub id: Uuid,
+    pub name: String,
+    pub is_protected: bool,
+    pub permissions: Vec<Named>,
+}
+
+impl From<&Role> for RoleDetails {
+    fn from(role: &Role) -> Self {
+        let mut permissions: Vec<Named> = role.permissions.iter().map(Named::from).collect();
+        permissions.sort_by(|one, other| one.name.cmp(&other.name));
+        Self {
+            id: role.id,
+            name: role.name.clone(),
+            is_protected: role.is_protected,
+            permissions,
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub struct PermissionList {
     pub permissions: Vec<PermissionRecord>,

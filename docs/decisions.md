@@ -318,6 +318,7 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 ## MCP, channels, domains, emails, and browser tests (2026-12-22)
 
 - **The MCP server is the app's own code**, not the framework's: upstream PR #1142 is still open, and the part a tool server needs is small. It speaks Streamable HTTP without sessions or server-sent events. When the framework ships its own, replace `src/http/mcp/server.rs` and keep the tools.
+- **Resources and prompts** (the user's decision, 2026-12-22): one of each, `app://roles/{id}` and `review_access`. A role's permissions need `assign permissions`, as on the site, though `list_roles` shows how many there are to anyone who may view roles. Each role is listed as well as the template, because not every client fills in a template. Left out: public resources, subscriptions, streaming, files, and prompt arguments, until something needs them.
 - **`make:mcp-tool` scaffolds a `Consequential` tool**, so one whose effect nobody considered asks for confirmation instead of acting at once. It writes only signed-in tools; a public one is rare enough to write by hand.
 - **Clients sign in through OAuth, or with an API token** when they cannot. ShipKit's personal tokens and app tokens are both Passport's; here they are two features, so an app's token never opens the API.
 - **`/mcp` needs a verified email**, as the pages do; ShipKit's does not.

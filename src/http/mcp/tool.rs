@@ -54,7 +54,7 @@ pub trait Tool: Send + Sync + 'static {
     fn handle(caller: &Self::Caller, input: Self::Input) -> impl Future<Output = laravel::Result<Self::Output>> + Send;
 }
 
-type Running<'a> = Pin<Box<dyn Future<Output = laravel::Result<Value>> + Send + 'a>>;
+pub(super) type Running<'a, T = Value> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send + 'a>>;
 
 /// A tool in a server's list.
 pub struct Registered<C: 'static> {

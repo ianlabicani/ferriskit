@@ -34,6 +34,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | An MCP tool authorizes first, a consequential one waits for its confirmation, a public one only reads | The `Tool` trait and `Registered::public` (compile errors); `tests/mcp/` |
 | An app's code and refresh token work once, for that app alone, and a used one disconnects it | `tests/connected_apps/exchanging.rs`, `tests/connected_apps_concurrency.rs` |
 | A user is sent on only to an address the app registered | `tests/connected_apps/authorizing.rs`, the unit tests of `RedirectUri` |
+| An MCP resource or prompt authorizes first, and its refusal does not say whether a record exists | The `Resource` and `Prompt` traits (compile errors); `tests/mcp/resources.rs`, `tests/mcp/prompts.rs` |
 | An MCP result matches its output schema | `ok` in `tests/mcp/support.rs` |
 | A change is logged with the channel it came through | `tests/mcp/logging.rs` |
 | Each page answers only on its own domain when the domains are split | `tests/domains.rs` |

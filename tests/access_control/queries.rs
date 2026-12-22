@@ -1,10 +1,25 @@
 use app::features::access_control::{
     AssignablePermissionListQuery, AssignableRoleListQuery, Permission, PermissionListQuery, Role, RoleListQuery,
-    UserRoleListQuery,
+    RoleWithPermissionsQuery, UserRoleListQuery,
 };
 use app::models::User;
 use laravel::model::create;
 use laravel::testing::prelude::*;
+
+#[laravel::test]
+async fn a_role_comes_with_its_permissions(_app: Application) -> laravel::Result<()> {
+    let role = create!(Role { name: "editor" }).await?;
+    let publish = create!(Permission { name: "publish posts" }).await?;
+    create!(Permission { name: "delete posts" }).await?;
+    role.permissions().sync([publish.id]).await?;
+
+    let found = RoleWithPermissionsQuery.handle(role.id).await?;
+
+    let granted = found.permissions.try_loaded().expect("loaded");
+    assert_eq!(granted.iter().map(|each| each.id).collect::<Vec<_>>(), [publish.id]);
+    assert!(RoleWithPermissionsQuery.handle(publish.id).await.is_err());
+    Ok(())
+}
 
 #[laravel::test]
 async fn roles_are_searched_counted_and_paged_by_name(_app: Application) -> laravel::Result<()> {

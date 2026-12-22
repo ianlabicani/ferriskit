@@ -10,7 +10,7 @@ use laravel::console::{Console, command};
 
 use super::git::run;
 
-/// A tool named SendInvoice, which `mcp_tool` renames. The tests here compile it.
+/// A tool named SendInvoice, which `mcp_tool` renames. The tests here compile it and its result.
 const TOOL_STUB: &str = include_str!("stubs/mcp_tool.rs");
 const RESULT_STUB: &str = include_str!("stubs/mcp_result.rs");
 const TEST_STUB: &str = include_str!("stubs/mcp_test.rs");

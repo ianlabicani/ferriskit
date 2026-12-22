@@ -35,7 +35,9 @@ async fn a_client_connects_and_lists_the_tools(app: Application) -> laravel::Res
 
     let hello = send(&app, &token, "initialize", json!({ "protocolVersion": "2025-06-18" })).await;
     assert_eq!(hello["result"]["protocolVersion"], "2025-06-18");
-    assert!(hello["result"]["capabilities"]["tools"].is_object());
+    for capability in ["tools", "resources", "prompts"] {
+        assert!(hello["result"]["capabilities"][capability].is_object(), "{capability}");
+    }
     let newer = send(&app, &token, "initialize", json!({ "protocolVersion": "2099-01-01" })).await;
     assert_eq!(newer["result"]["protocolVersion"], "2025-11-25");
 
@@ -55,7 +57,7 @@ async fn what_the_server_does_not_know_is_a_protocol_error(app: Application) -> 
     let (_, token) = member(&[]).await?;
 
     assert_eq!(
-        send(&app, &token, "prompts/list", json!({})).await["error"]["code"],
+        send(&app, &token, "completion/complete", json!({})).await["error"]["code"],
         -32601
     );
     let unknown = send(&app, &token, "tools/call", json!({ "name": "nope" })).await;
@@ -92,6 +94,13 @@ async fn create_editor_twice(app: &Application, token: &str) {
 
 #[laravel::test]
 async fn anyone_may_use_the_public_server(app: Application) {
+    let hello: Value = app
+        .post("/mcp/public")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize" }))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(hello["result"]["capabilities"], json!({ "tools": {} }));
     let answer: Value = app
         .post("/mcp/public")
         .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "show_app_info" } }))
