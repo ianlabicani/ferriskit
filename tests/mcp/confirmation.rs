@@ -1,5 +1,5 @@
 use app::features::access_control::Role;
-use app::features::access_control::SystemPermission::ManageRoles;
+use app::features::access_control::SystemPermission::{AssignRoles, ManageRoles};
 use app::features::accounts::ApiToken;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -36,7 +36,7 @@ async fn the_first_call_only_asks_and_the_confirmed_one_acts_once(app: Applicati
 
 #[laravel::test]
 async fn a_token_is_only_good_for_its_own_call(app: Application) -> laravel::Result<()> {
-    let (user, token) = member(&[ManageRoles]).await?;
+    let (user, token) = member(&[ManageRoles, AssignRoles]).await?;
     let role = create!(Role { name: "editor" }).await?;
     let other = create!(Role { name: "author" }).await?;
     let asked = ok(&app, &token, DELETE, json!({ "role_id": role.id })).await;
@@ -46,8 +46,8 @@ async fn a_token_is_only_good_for_its_own_call(app: Application) -> laravel::Res
     for (tool, arguments) in [
         (DELETE, delete(&other, confirmation)),
         (
-            "update_my_profile",
-            json!({ "name": "Ana", "email": user.email, "confirmation_token": confirmation }),
+            "sync_user_roles",
+            json!({ "user_id": user.id, "role_ids": [], "confirmation_token": confirmation }),
         ),
         (DELETE, delete(&role, &json!("made-up"))),
         (DELETE, delete(&role, &json!(role.id))),

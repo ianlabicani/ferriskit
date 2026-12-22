@@ -7,12 +7,10 @@ mod confirmation;
 mod server;
 mod tool;
 
-use laravel::auth::EmailVerification;
 use laravel::prelude::*;
 use serde_json::Value;
 
 use crate::features::access_control::Actor;
-use crate::models::User;
 
 pub use server::Server;
 pub use tool::{Effect, Registered, Tool};
@@ -20,7 +18,6 @@ pub use tool::{Effect, Registered, Tool};
 /// Who calls the signed-in server's tools.
 pub struct Member {
     pub actor: Actor,
-    pub verification: EmailVerification<User>,
 }
 
 /// Who calls the public server's tools: anyone.
@@ -53,13 +50,9 @@ pub const PUBLIC: Server<Guest> = Server {
     tools: &[Registered::public::<app_info::ShowAppInfo>()],
 };
 
-pub async fn app_server(
-    actor: Actor,
-    verification: EmailVerification<User>,
-    Json(message): Json<Value>,
-) -> laravel::Result<Response> {
+pub async fn app_server(actor: Actor, Json(message): Json<Value>) -> laravel::Result<Response> {
     let owner = Some(actor.user().id);
-    APP.answer(&Member { actor, verification }, owner, message).await
+    APP.answer(&Member { actor }, owner, message).await
 }
 
 pub async fn public_server(Json(message): Json<Value>) -> laravel::Result<Response> {

@@ -31,6 +31,8 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | Only the owner updates or deletes an account, and a protected account is never deleted | `UserPolicy` (identity checks, the one exception `.ai/rules/policies.md` allows) |
 | A password reset verifies an unverified address, because only its owner could open the emailed link; a verified one keeps its time | `VerifyResetEmailAction` |
 | A changed email is unverified until its new link is opened; a rename keeps verification | `UpdateProfileAction`; the handler sends the link |
+| No connected app or API token can change the email, since that would let it reset the password | `update_my_profile` takes only a name (`tests/mcp/tools.rs`) |
+| Every page that checks the password limits the guesses, deleting the account included | `Throttle` in `src/routes/web.rs` |
 | Closing an account needs the current password; a refusal leaves the user signed in to read it | `DeleteAccountAction` deletes before the handler logs out; the `User` `deleting` hook refuses the protected account and the last super admin |
 | The profile page is reachable unverified, so a mistyped email can be fixed or the account closed | `src/routes/web.rs` |
 | Framework-owned writes stay in the framework: the password reset, email verification, and a password change | `Passwords::reset`, `EmailVerification::verify`, `Auth::update_password`, called from handlers |

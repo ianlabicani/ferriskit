@@ -243,3 +243,19 @@ async fn the_profile_page_keeps_the_shared_app_name(app: Application) -> laravel
         .equals("name", app_name);
     Ok(())
 }
+
+#[laravel::test]
+async fn guessing_the_password_through_account_deletion_is_throttled(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let guess = || {
+        app.delete(PROFILE)
+            .acting_as(&user)
+            .form([("password", "wrong-password")])
+    };
+    for _ in 0..6 {
+        guess().await;
+    }
+
+    guess().await.assert_status(429);
+    Ok(())
+}

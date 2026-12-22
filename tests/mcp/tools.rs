@@ -97,38 +97,18 @@ async fn roles_are_created_granted_assigned_and_deleted(app: Application) -> lar
     Ok(())
 }
 
+/// Whoever changes the email can reset the password, and a client confirms its own calls.
 #[laravel::test]
-async fn a_name_changes_at_once_and_an_email_after_confirmation(app: Application) -> laravel::Result<()> {
+async fn a_name_changes_at_once_and_an_email_never(app: Application) -> laravel::Result<()> {
     let mail = mail::fake();
     let (user, token) = member(&[]).await?;
 
-    let renamed = ok(
-        &app,
-        &token,
-        "update_my_profile",
-        json!({ "name": "Ana", "email": user.email }),
-    )
-    .await;
-    assert_eq!(renamed["name"], "Ana");
+    let changed = json!({ "name": "Ana", "email": "new@example.com" });
+    let profile = ok(&app, &token, "update_my_profile", changed).await;
+
+    assert_eq!(profile["name"], "Ana");
+    assert_eq!(profile["email"], user.email);
+    assert_eq!(profile["email_verified"], true);
     mail.assert_queued_times::<laravel::auth::VerificationEmail>(0);
-
-    let changed = json!({ "name": "Ana", "email": "New@example.com" });
-    let profile = confirmed(&app, &token, "update_my_profile", changed).await;
-    assert_eq!(profile["email"], "new@example.com");
-    assert_eq!(profile["email_verified"], false);
-    mail.assert_queued::<laravel::auth::VerificationEmail>();
-    Ok(())
-}
-
-#[laravel::test]
-async fn another_accounts_email_is_refused(app: Application) -> laravel::Result<()> {
-    let (_, token) = member(&[]).await?;
-    let ana = User::factory().create().await?;
-
-    let mut taken = json!({ "name": "Ana", "email": ana.email });
-    taken["confirmation_token"] =
-        ok(&app, &token, "update_my_profile", taken.clone()).await["confirmation_token"].take();
-    let why = refused(&app, &token, "update_my_profile", taken).await;
-    assert!(why.starts_with("email: Another account"), "{why}");
     Ok(())
 }

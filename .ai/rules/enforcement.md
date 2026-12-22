@@ -43,7 +43,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | A super admin always remains | Property test `tests/access_control/last_super_admin.rs` (proptest) |
 | A super admin remains under concurrent writes | `tests/access_control_concurrency.rs` (Postgres, real commits); fails without the row lock |
 | A domain error maps to a field | `tests/access_control/errors.rs`; over HTTP, `role_pages.rs` (redirect back with the field, 422 JSON) |
-| A handler authorizes before it calls an Action or Query, and calls at most one | `handlers_authorize_then_call_one_use_case` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `handlers_guest.rs` |
+| A handler authorizes before it calls an Action or Query, and calls at most one | `handlers_authorize_then_call_one_use_case` in `tests/architecture/main.rs`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`); guest handlers only through `ALLOWED_WITHOUT_AUTHORIZE`, proven on `tests/architecture/fixtures/delivery/handlers_guest.rs` |
 | An `index` handler sends `PaginationProps` | the same check |
 | A policy decides by permission, never by role name (`Role::name`, `SUPER_ADMIN`, string literals) | `policies_decide_by_permission`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
 | Props and API resources hold no model and no field named like a secret (`password`, `token`, `secret`, `remember`) | `props_hold_no_models_or_secrets`, with exceptions only through `ALLOWED_SECRETS`, proven on fixtures in `tests/architecture/fixtures/delivery/` (`delivery_fixtures.rs`) |
