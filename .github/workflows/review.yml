@@ -1,0 +1,110 @@
+name: Review
+
+# Reviews a push or a pull request when the repository variable SHIP_REVIEW is "ci". Otherwise
+# `laravel ship` reviews locally, and this does nothing.
+
+on:
+    push:
+        # Static branch names only: change it with WORKFLOW_TRUNK...
+        branches: [main]
+    pull_request:
+        branches: [main]
+        types: [opened, synchronize, reopened]
+    workflow_dispatch:
+        inputs:
+            range:
+                description: 'Commit range to review, such as abc1234..def5678'
+                required: true
+                type: string
+            issue:
+                description: 'Spec issue number'
+                required: false
+                type: string
+
+permissions:
+    contents: read
+    issues: write
+    pull-requests: write
+    statuses: write
+
+jobs:
+    review:
+        name: Review
+        # Never give a fork's pull request the review keys; maintainers review those locally...
+        if: >-
+            github.event_name == 'workflow_dispatch' ||
+            (vars.SHIP_REVIEW == 'ci' && (github.event_name == 'push' ||
+            github.event.pull_request.head.repo.full_name == github.repository))
+        runs-on: ubuntu-latest
+        env:
+            APP_ENV: testing
+            ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+            OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+            GH_TOKEN: ${{ github.token }}
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            REVIEW_RUNNER: ${{ vars.REVIEW_RUNNER || 'codex' }}
+            REVIEW_FALLBACK: ${{ vars.REVIEW_FALLBACK || 'claude' }}
+        steps:
+            - name: Choose what to review
+              id: target
+              env:
+                  EVENT: ${{ github.event_name }}
+                  BEFORE: ${{ github.event.before }}
+                  HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+                  INPUT_RANGE: ${{ inputs.range }}
+              run: |
+                  if [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+                    echo "::error::Set the ANTHROPIC_API_KEY or OPENAI_API_KEY secret to review here."
+                    exit 1
+                  fi
+                  if [ "$EVENT" = "workflow_dispatch" ]; then
+                    echo "range=$INPUT_RANGE" >> "$GITHUB_OUTPUT"
+                    echo "run=true" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                  done=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD/statuses" --jq '[.[] | select(.context == "ferriskit/review")] | length')
+                  if [ "$done" != "0" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+                    echo "::notice::$HEAD was already reviewed, or there is nothing before it to compare with."
+                    exit 0
+                  fi
+                  echo "range=$BEFORE..$HEAD" >> "$GITHUB_OUTPUT"
+                  echo "run=true" >> "$GITHUB_OUTPUT"
+
+            - uses: actions/checkout@v7
+              if: steps.target.outputs.run == 'true'
+              with:
+                  persist-credentials: false
+                  fetch-depth: 0
+
+            - uses: dtolnay/rust-toolchain@stable
+              if: steps.target.outputs.run == 'true'
+
+            - uses: Swatinem/rust-cache@v2
+              if: steps.target.outputs.run == 'true'
+
+            - uses: actions/setup-node@v7
+              if: steps.target.outputs.run == 'true'
+              with:
+                  node-version: 24
+
+            - name: Install the runners that have a key
+              if: steps.target.outputs.run == 'true'
+              run: |
+                  if [ -n "$OPENAI_API_KEY" ]; then npm install -g @openai/codex; fi
+                  if [ -n "$ANTHROPIC_API_KEY" ]; then npm install -g @anthropic-ai/claude-code; fi
+
+            - name: Review
+              if: steps.target.outputs.run == 'true'
+              env:
+                  RANGE: ${{ steps.target.outputs.range }}
+                  PR: ${{ github.event.pull_request.number }}
+                  ISSUE: ${{ inputs.issue }}
+              run: |
+                  if [ -n "$PR" ]; then
+                    cargo run -q -- review --pr="$PR" --publish
+                  elif [ -n "$ISSUE" ]; then
+                    cargo run -q -- review "$RANGE" --issue="$ISSUE" --publish
+                  else
+                    cargo run -q -- review "$RANGE" --publish
+                  fi

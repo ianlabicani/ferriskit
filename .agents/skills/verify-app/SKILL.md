@@ -9,8 +9,14 @@ Tests prove the server's answers. This walk proves the pages use them: links, di
 
 ## Start it
 
-1. `laravel migrate:fresh --seed` resets the **local** database and seeds the super admin. Locally that is `admin@example.com` / `password` (`src/config/access_control.rs`; production refuses to seed without `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`). Never run it against a database you didn't create for development.
-2. If `npm run dev` is already running (something listens on port 8000), use it: it rebuilds on every change. Otherwise `npm run build`, then start the `ferriskit` configuration in `.claude/launch.json` with the browser pane's `preview_start`. The app links to `APP_URL` (port 8000), so don't serve a second copy on another port.
+The walk has its own database, `ferriskit_verify`, and port 8001, so it never touches the developer's data or their running server.
+
+1. Create the database once: `psql postgres://postgres@127.0.0.1/postgres -c 'CREATE DATABASE ferriskit_verify'`. If Postgres needs other credentials, change the `ferriskit-verify` configuration in `.claude/launch.json` to match, without committing them.
+2. `DATABASE_URL=postgres://postgres@127.0.0.1/ferriskit_verify cargo run -- migrate:fresh --seed` empties it and seeds the super admin, `admin@example.com` / `password`. Read the URL twice: `migrate:fresh` drops every table of the database it names.
+3. `npm run build`, with no `public/hot` file left by a stopped `npm run dev`; it points pages at a Vite server that isn't there.
+4. Start the `ferriskit-verify` configuration with the browser pane's `preview_start`. Without that tool, export the configuration's `env` and run `cargo run -- serve --port 8001`.
+
+Email goes to `/dev/mailbox`, where its links can be clicked. Stop the server when done.
 
 ## Walk it
 
@@ -24,13 +30,20 @@ Sign in at `/login`, and wait for the dashboard before opening another URL: a na
 
 For the shell: collapse the sidebar with the header's toggle and reload (it stays collapsed); switch light, dark, and system in the sidebar footer and reload (no light flash in dark); open the user menu (Settings, Log out); check the breadcrumbs and the Settings nav's highlight; at mobile width (`resize_window` preset `mobile`, then `desktop`) the sidebar opens as a sheet.
 
-For accounts (open a private window or log out first; the local mailer is `log`, so links appear in the `npm run dev` output, readable with `preview_logs` or the user's terminal):
+For accounts (log out first; emails are in `/dev/mailbox`):
 
-- **Register** at `/register` with a new address: you land on the verification notice. Copy the `/verify-email/{id}/{hash}` link from the log and open it: the dashboard, with "Your email is verified."
-- **Forgot password** from the login page: the status message shows. Open the `/reset-password/{token}` link from the log, set a new password: you are signed in. Log out and back in with it.
-- **Profile** (Settings in the sidebar footer): rename (toast, still verified); change the email (it becomes unverified and `/dashboard` sends you to the notice); verify again from the log.
+- **Register** at `/register` with a new address: you land on the verification notice. Open the link in its email: the dashboard, with "Your email is verified."
+- **Forgot password** from the login page: the status message shows. Open the link in its email, set a new password: you are signed in. Log out and back in with it.
+- **Profile** (Settings in the sidebar footer): rename (toast, still verified); change the email (it becomes unverified and `/dashboard` sends you to the notice); verify again from its email.
 - **Password** (the nav on Profile): a wrong current password shows its error; a right one shows a toast.
 - **Delete account**: a wrong password shows its error; the right one signs you out at `/`. As the admin, the Delete account button is absent (the protected account).
+
+## Prove it
+
+- Drive the route a user hits, never a test-only endpoint or an Action.
+- Show the action and what it left behind: the page after a reload, or the row in `ferriskit_verify`.
+- For a business rule, show the refusal on its field and the record unchanged.
+- Login allows 5 attempts a minute for one address, so sign in once per account.
 
 ## Report
 

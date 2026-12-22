@@ -15,7 +15,7 @@ FerrisKit's canonical feature: copy its shape for a new one. Code in `src/featur
 - **Role**, **Permission**: `roles` and `permissions`, each with a unique `name` and `is_protected`.
 - **Role permission**, **role assignment**: the join rows `permission_role` and `role_user`. Users get permissions only through roles.
 - **Protected record**: a role, permission, or user with `is_protected`, created only by `BootstrapAccessControlAction`.
-- **System permission**: `SystemPermission` (`manage roles resource`, `manage permissions resource`, `assign permissions`, `assign roles`). **Super admin**: a holder of the protected `super-admin` role (`SUPER_ADMIN`). There is no bypass: a super admin holds exactly the role's permissions.
+- **System permission**: `SystemPermission` (`manage roles resource`, `manage permissions resource`, `assign permissions`, `assign roles`). **Super admin**: a holder of the protected `super-admin` role (`SUPER_ADMIN`). There is no bypass: a super admin holds exactly the role's permissions. Only a permission without which nobody could recover or change who may do what is a system permission. Viewing an audit log or exporting a report is an ordinary permission: its own feature's seeder creates it and grants it to `super-admin`.
 - **Actor**: `Actor`, the user an Action acts for (`.ai/rules/actions.md`).
 
 ## Invariants

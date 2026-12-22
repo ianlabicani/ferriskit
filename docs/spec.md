@@ -206,9 +206,11 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 | --- | --- | --- |
 | `grilling` (**M0**), `domain-modeling`, `to-spec`, `to-tickets`, `writing-for-agents`, `retro`, `correct`, `handoff` | `diagnosing-bugs`, `review-diff` | `implement`, `new-feature`, `verify-app`, `upgrade` (FerrisKit's layer only), `pennant-development` (→ feature flags) |
 
+**Ported (M5):** all of them except `upgrade` and `pennant-development`, which the starter's `upgrading-laravel-rust` and `.ai/rules/flags.md` cover. The AI-client parts wait for MCP (section 8). `tests/agent_docs.rs` keeps the guidance true.
+
 Keep Laravel Rust's eight starter skills; FerrisKit's sit on top. They are committed files; there is no install command.
 
-**Rules** (from PHP `packages/shipkit-core/resources/rules/*.md`): `actions` (**M0**), `queries`, `domain`, `migrations`, `factories`, `seeders` (**M2**), `controllers` (handlers), `requests`, `responses`, `policies`, `routes`, `tests`, `js`, `flags`, `branches`, `general`, `enums`, `mcp`. Rewrite each for Rust. Keep `.ai/rules/index.md` and `.ai/rules/enforcement.md`.
+**Rules** (from PHP `packages/shipkit-core/resources/rules/*.md`): `actions` (**M0**), `queries`, `domain`, `migrations`, `factories`, `seeders` (**M2**), `controllers` (handlers), `requests`, `responses`, `policies`, `routes`, `tests`, `js`, `flags`, `branches`, `general`, `enums`, `mcp`. Rewrite each for Rust. **Ported**, with `requests` in `inputs`, `responses` in `props`, `controllers` in `handlers`, `general` in `branches`, and `enums` in the AccessControl rules; `mcp` waits for MCP. Keep `.ai/rules/index.md` and `.ai/rules/enforcement.md`.
 
 **AGENTS.md:** the starter's content plus FerrisKit's section.
 

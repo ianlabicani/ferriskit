@@ -46,9 +46,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
-- `grilling` — Stress-test a plan, decision, or idea a round of questions at a time (FerrisKit).
-- `review-diff` — Review a range of commits on two axes, the rules and the spec (FerrisKit).
-- `verify-app` — Start the app, sign in as the seeded admin in the browser pane, and walk the pages a change touches (FerrisKit).
+- FerrisKit's own, by situation, are listed under "Skills by situation" below.
 
 # FerrisKit
 
@@ -79,13 +77,26 @@ Before planning or editing a file, read the rule files `.ai/rules/index.md` maps
 - Read the installed Laravel Rust docs for every API you use (`writing-laravel-rust-apps`); cite the doc when a decision depends on it.
 - Keep `docs/spec.md` and `docs/decisions.md` current in the same change.
 
+## Before building a feature
+
+New user-facing behaviour, or work that adds a business term, an invariant, or a table, is planned first when there is no ticket: read the code it touches, settle its scope, vocabulary, and invariants with the user, and present a plan. Build it once they accept. Bug fixes, refactors, copy, and small changes to existing behaviour go straight to work.
+
+## When a decision needs a person
+
+A new dependency, an unclear ticket, or a ticket breakdown is the user's to decide. Ask when they are present. In an unattended run, write the question as a comment on the ticket, relabel it `ready-for-human` (`.ai/issue-tracker.md`), and take the next `ready-for-agent` ticket.
+
 ## Skills by situation
 
-- Stress-testing a plan or decision: `grilling`.
-- Reviewing commits: `review-diff`.
+- A new area of the app with its own vocabulary: `new-feature`.
+- Shaping a feature's language and rules: `domain-modeling`. Stress-testing a plan or decision: `grilling`.
+- A bug, or something slow: `diagnosing-bugs`.
 - After changing a page, a handler, or shared props: `verify-app`.
-- Everything else: the Laravel Rust skills listed above. More FerrisKit skills are ported in later milestones.
+- Reviewing commits: `review-diff`.
+- Work too large for one session, tracked in GitHub Issues: `to-spec`, then `to-tickets`, then `implement`.
+- The same correction twice: `correct`. After a session: `retro`. Passing work on: `handoff`.
+- Writing a skill, a rule, or this file: `writing-for-agents`.
+- Everything else: the Laravel Rust skills listed above.
 
 ## Sub-agents
 
-Pass `model` and `effort` explicitly. haiku for searches and mechanical edits; sonnet for implementation; opus for review, planning, and tricky debugging. Never `max`.
+Pass `model` and `effort` explicitly. haiku for searches and mechanical edits (`explorer`); sonnet for implementation; opus for review (`standards-reviewer`, `spec-reviewer`), planning, and tricky debugging. Never `max`. The agents' definitions in `.claude/agents/` pin both.

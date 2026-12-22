@@ -27,8 +27,14 @@ Fixing it comes before anything else. Revert the commit (`git revert <sha>`), sh
 
 `laravel review` runs two fresh, read-only sessions that did not write the code: one checks the rules, the other the spec. `ship` files what they find as one GitHub issue labelled `review` and sets the `ferriskit/review` status on the commit. Before new work, fix your open `review` issues, `fix-first` findings before any other, and close each from the commit that fixes it ("Fixes #90"), keeping the ticket's "Refs #41" beside it. `laravel review:audit` fails for a trunk commit nobody reviewed.
 
+To review in GitHub Actions instead, set `SHIP_REVIEW=ci` both in `.env` and as a repository variable, with an `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` secret (`.github/workflows/review.yml`). Set the repository variable `REVIEW_AUDIT=true` to run the audit on every push and daily.
+
 The review sends the diff and the files it reads to the runner's provider. Set `SHIP_REVIEW=later` for a repository whose code may not leave the machine.
 
 ## Pull requests
 
 For someone who cannot push to the trunk, and for a team that sets `WORKFLOW_REQUIRE_APPROVAL=true`: `laravel ship --pr` pushes the topic branch and opens or updates its pull request, and `laravel review --pr=<number> --publish` comments the findings on it. Review a fork's pull request locally; CI never gives a fork the review keys.
+
+## Releases
+
+A release is a tag on the trunk, `vMAJOR.MINOR.PATCH`, cut by the maintainer. Nothing needs merging to release: the trunk is always what would ship.

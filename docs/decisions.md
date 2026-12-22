@@ -301,3 +301,5 @@ The account lifecycle is on screen: register, verify the email, forgot and reset
 - **Left out:** ShipKit's `approval_bypass_actors`, and its commands that install agent files, which FerrisKit commits.
 
 **A test without `refresh_database` now has no database.** While writing the flag tests, `environment()` turned out to connect to the database in `.env`. The inserts failed on an old column type, so nothing was written, but on a current database they would have succeeded. `environment()` now names a database that does not exist until the test calls `on_database`.
+
+**Skills, sub-agents, and CI** are ported: ten more skills, three sub-agent definitions, the review and review-audit workflows, a run of the suite with every flag on, `check:weakened` in CI, and a deploy job that calls a deploy hook only after every check passed. The audit runs only once a project sets `REVIEW_AUDIT=true`, because a repository that has never used `ship` would fail it on every push. `tests/agent_docs.rs` fails when guidance names a path or a check that does not exist; ShipKit has a similar test for its skills. `verify-app` now walks its own database on its own port.

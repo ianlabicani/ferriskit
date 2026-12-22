@@ -46,4 +46,5 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Nothing red, uncommitted, or conflicting is pushed; every push is reviewed | `laravel ship`, proven in `tests/workflow/ship.rs` and `tests/workflow/review.rs` |
 | A flag starts off, is named for its function, and is tested | `flags_start_off_and_are_tested` in `tests/architecture/main.rs`, proven in `tests/architecture/flags.rs`; the switching itself in `tests/flags.rs` |
 | A test without `refresh_database` never reaches the database in `.env` | `a_test_without_its_own_database_reaches_none` in `tests/production.rs` |
+| Agent guidance names only paths and checks that exist; every rule file is indexed; every skill is listed | `tests/agent_docs.rs` |
 | Other secrets and rules kept to their places | Review only until the remaining checks in `docs/spec.md` section 4.9 land |

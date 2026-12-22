@@ -1,0 +1,52 @@
+name: Review audit
+
+# Fails when a commit on the trunk was never reviewed: the one before each push, and the latest daily.
+
+on:
+    push:
+        # Static branch names only: change it with WORKFLOW_TRUNK...
+        branches: [main]
+    schedule:
+        - cron: '17 17 * * *'
+    workflow_dispatch:
+        inputs:
+            commit:
+                description: 'Commit to audit; the trunk by default'
+                required: false
+                type: string
+
+permissions:
+    contents: read
+    statuses: read
+
+jobs:
+    audit:
+        name: Audit
+        # A project turns this on once it reviews with `laravel ship`...
+        if: github.event_name == 'workflow_dispatch' || vars.REVIEW_AUDIT == 'true'
+        runs-on: ubuntu-latest
+        env:
+            APP_ENV: testing
+            GH_TOKEN: ${{ github.token }}
+            CARGO_INCREMENTAL: 0
+            CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
+            WORKFLOW_TRUNK: ${{ vars.WORKFLOW_TRUNK || 'main' }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+                  fetch-depth: 0
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+
+            - name: Audit the review status
+              env:
+                  COMMIT: ${{ inputs.commit || github.event.before }}
+              run: |
+                  if [ "$COMMIT" = "0000000000000000000000000000000000000000" ]; then
+                    echo "::notice::The first push has nothing before it to audit."
+                    exit 0
+                  fi
+                  cargo run -q -- review:audit "${COMMIT:-origin/$WORKFLOW_TRUNK}"

@@ -22,7 +22,7 @@ pub struct RoleIndexProps {
 - Derive `Serialize` and `ts_rs::TS`; name a page's props `{Page}Props`.
 - List every field the page receives. Never send a model itself: a new column would leak to the browser without anyone deciding to. Build a row `From<&Model>` instead. Never send a field named like a secret (`password`, `token`, `secret`, `remember`). **Checked** by `props_hold_no_models_or_secrets`.
 - Dates are `Timestamp`, which serializes as RFC 3339; mark the field `#[ts(type = "string")]` (`"string | null"` for an `Option`). Forgetting it is a compile error.
-- Ids are `u64` and leave as plain numbers (`typescript()` maps large ints to `number`).
+- Ids are `Uuid` and arrive as strings. A count is a number (`typescript()` maps large ints to `number`).
 
 ## Export every props type and regenerate
 

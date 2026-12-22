@@ -21,3 +21,7 @@ A `#[laravel::query]` field with a fallback drops a value that doesn't decode or
 ## Never let input decide who acts or who owns
 
 The actor comes from `Actor`, never from a field. An Action sets an owner from the actor it is given.
+
+## Validate every upload's type and size
+
+An upload's input checks the file's type and size (Laravel Rust `validation.md`), with the same limits the page's `FileDropzone` states. The browser's check only saves the user a wasted upload; anyone can skip it.
