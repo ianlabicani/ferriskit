@@ -44,7 +44,9 @@ fn app_routes(route: &mut Router) {
             .middleware(Throttle::per_minute(30).bucket("login"));
 
         route.get("/two-factor-challenge", two_factor_challenges::create);
-        route.post("/two-factor-challenge", two_factor_challenges::store);
+        route
+            .post("/two-factor-challenge", two_factor_challenges::store)
+            .middleware(Throttle::per_minute(30).bucket("login"));
 
         route
             .middleware(Throttle::per_minute(10).bucket("passkey"))

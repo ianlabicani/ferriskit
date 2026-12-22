@@ -5,6 +5,7 @@ use laravel::validation::PasswordRule;
 use laravel::{Application, db, inertia, model};
 
 use crate::config::domains::Domains;
+use crate::config::proxies::Proxies;
 use crate::config::slow_queries::SlowQueries;
 use crate::errors::{domain_error, expired_page};
 use crate::features::access_control::AccessControlError;
@@ -23,6 +24,8 @@ pub fn configure() -> ApplicationBuilder {
         .with_migrations(migrations())
         .with_schema(laravel::db::schema!("database/schema"))
         .with_config(|config, _| {
+            // Set here, not in `.env`, so no server can be left without it.
+            config.session.encrypt = true;
             // The dev mailbox stores email instead of sending it, so it exists only locally.
             if mailbox::is_enabled(config) {
                 config.mail.add_mailer("mailbox", MailerConfig::custom("mailbox"));
@@ -68,6 +71,12 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, config| {
             if let Some((public, app)) = config.section::<Domains>().split() {
                 middleware.trust_hosts([public, app]);
+            }
+            // Left alone when none are named, because Laravel Cloud's proxy is trusted by default. A
+            // mistyped one stops the app from starting.
+            let proxies = config.section::<Proxies>().trusted();
+            if !proxies.is_empty() {
+                middleware.trust_proxies(proxies);
             }
             middleware.append(add_security_headers);
             middleware.append(record_channel);

@@ -4,8 +4,9 @@ use laravel::auth::events::{EmailVerified, LoginFailed};
 use laravel::hash::{self, Password};
 use laravel::model::{create, update};
 use laravel::str::Uuid;
+use laravel::stream::TryStreamExt;
 use laravel::time::{Timestamp, ToSpan};
-use laravel::{db, event};
+use laravel::{cache, db, event};
 
 use super::api_login::ApiLoginChallenge;
 use super::models::ApiToken;
@@ -81,6 +82,18 @@ impl ResetPasswordAction {
             Ok(user)
         })
         .await
+    }
+}
+
+/// Ends the user's unused reset link, which would otherwise outlive a password they just changed. The
+/// framework has no call for this, so it names the framework's cache key; the test in
+/// `tests/accounts/password_reset.rs` fails if an upgrade changes it.
+pub struct EndResetLinkAction;
+
+impl EndResetLinkAction {
+    pub async fn handle(&self, actor: &Actor) -> laravel::Result<()> {
+        cache::forget(&format!("password_reset:web:{}", actor.user().id)).await?;
+        Ok(())
     }
 }
 
@@ -192,7 +205,9 @@ impl CompleteApiLoginAction {
         let Some(asked) = ApiLoginChallenge::find(challenge).await? else {
             return Ok(None);
         };
-        let user = PassTwoFactorChallengeAction.handle(asked.user, answer).await?;
+        let Some(user) = PassTwoFactorChallengeAction.handle(&asked.proven, answer).await? else {
+            return Ok(None);
+        };
         // Of two right answers sent at once, only the one that ends the challenge goes on.
         if !ApiLoginChallenge::end(challenge).await? {
             return Ok(None);
@@ -263,6 +278,26 @@ impl RecordApiTokenUseAction {
         {
             update!(token { last_used_at: now }).await?;
         }
+        Ok(())
+    }
+}
+
+/// Clears away tokens that ran out, which already sign nobody in.
+pub struct DeleteExpiredApiTokensAction;
+
+impl DeleteExpiredApiTokensAction {
+    pub async fn handle(&self) -> laravel::Result<()> {
+        let mut pages = ApiToken::query()
+            .filter(ApiToken::expires_at.lt(laravel::now()))
+            .chunk_by_id(100);
+        let mut deleted = 0;
+        while let Some(tokens) = pages.try_next().await? {
+            for token in tokens {
+                token.delete().await?;
+                deleted += 1;
+            }
+        }
+        tracing::info!(deleted, "Expired API tokens cleared away");
         Ok(())
     }
 }

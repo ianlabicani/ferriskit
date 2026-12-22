@@ -121,3 +121,20 @@ async fn a_challenge_ends_after_five_minutes(app: Application) -> laravel::Resul
         .assert_invalid(&["challenge_token"]);
     Ok(())
 }
+
+#[laravel::test]
+async fn a_challenge_ends_when_the_password_changes(app: Application) -> laravel::Result<()> {
+    let (mut user, authenticator) = protected_user().await?;
+    let challenge = challenge(&app, &user).await;
+    laravel::model::update!(user {
+        password: laravel::hash::make("brand-new-secret").await?
+    })
+    .await?;
+
+    answer(&app, &challenge, "code", &code_now(&authenticator))
+        .await
+        .assert_invalid(&["challenge_token"]);
+
+    assert_eq!(ApiToken::query().count().await?, 0);
+    Ok(())
+}

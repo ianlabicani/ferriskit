@@ -4,7 +4,9 @@ use app::features::access_control::Actor;
 use app::features::accounts::UpdateProfileAction;
 use app::features::connected_apps::{AppClient, ApproveAppAction};
 use app::features::two_factor::RegenerateRecoveryCodesAction;
-use app::features::two_factor::{Authenticator, PassTwoFactorChallengeAction, TurnOffTwoFactorAction, TwoFactorAnswer};
+use app::features::two_factor::{
+    Authenticator, PassTwoFactorChallengeAction, ProvenPassword, TurnOffTwoFactorAction, TwoFactorAnswer,
+};
 use app::mail::{SecurityAlert, SecurityChange};
 use app::models::User;
 use laravel::auth::ResetPasswordEmail;
@@ -133,7 +135,9 @@ async fn recovery_codes_and_turning_two_factor_off_are_told(_app: Application) -
     let actor = Actor::trusted(user.clone());
 
     let answer = TwoFactorAnswer::RecoveryCode("first-code".into());
-    PassTwoFactorChallengeAction.handle(user.id, &answer).await?;
+    PassTwoFactorChallengeAction
+        .handle(&ProvenPassword::of(&user)?, &answer)
+        .await?;
     RegenerateRecoveryCodesAction.handle(&actor).await?;
     TurnOffTwoFactorAction.handle(&actor).await?;
     // Nothing was on any more.

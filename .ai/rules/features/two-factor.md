@@ -32,7 +32,9 @@ The second step of signing in, for users who turn it on. Code in `src/features/t
 | A setup is shown and finished only in the browser that started it, or whoever knows the password could leave one, with a key they kept, for the owner to finish | the session holds its id (`settings/two_factor.rs`); `ConfirmTwoFactorAction` answers `NotStarted` for another |
 | A code works once, and so does every older one | `Authenticator::last_step` |
 | A recovery code works once (`RecoveryCodeIsWrong`), even sent twice at the same moment | `PassTwoFactorChallengeAction`, which locks the authenticator (`tests/two_factor_concurrency.rs`) |
+| A challenge ends when the password changes, so whoever knew the old one cannot finish with it | `ProvenPassword`, checked under a lock by `PassTwoFactorChallengeAction` |
 | An account's codes may be tried five times a minute, from the site and the API together, however often the password is proven | `PassTwoFactorChallengeAction` counts, so no caller can forget to |
+| Recovery codes, too long to guess, are limited only by address, so nobody can use up the owner's tries | the `login` and `api-login` throttles on the routes |
 | An account's codes may be tried fifty times a day, right ones included; after that only a recovery code or a passkey gets in (`TooManyCodes`) | `PassTwoFactorChallengeAction` |
 | Turning it on ends what the password alone had let in: other browsers, API tokens, connected apps, and passkeys, which the password alone could add. All of it or nothing | `ConfirmTwoFactorAction`: the listeners of `PasswordNoLongerEnough`, then the same password set again, which signs the others out |
 | An API challenge is completed once | `CompleteApiLoginAction` |

@@ -32,11 +32,17 @@ pub async fn store(
     Valid(input): Valid<StoreTwoFactorChallenge>,
 ) -> laravel::Result<Redirect> {
     let Some(pending) = PendingSignIn::of(&session) else {
-        return Ok(redirect!(sessions::create).with("status", "That took too long. Please log in again."));
+        return Ok(log_in_again("That took too long. Please log in again."));
     };
     let answer = TwoFactorAnswer::from_fields(input.code, input.recovery_code);
 
-    let user = PassTwoFactorChallengeAction.handle(pending.user, &answer).await?;
+    let Some(user) = PassTwoFactorChallengeAction.handle(&pending.proven, &answer).await? else {
+        return Ok(log_in_again("Your password was changed. Please log in again."));
+    };
 
     pending.finish(&auth, &session, &user).await
+}
+
+fn log_in_again(status: &str) -> Redirect {
+    redirect!(sessions::create).with("status", status)
 }

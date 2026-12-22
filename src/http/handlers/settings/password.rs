@@ -7,7 +7,7 @@ use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 
 use crate::features::access_control::Actor;
-use crate::features::accounts::UserPolicy;
+use crate::features::accounts::{EndResetLinkAction, UserPolicy};
 use crate::http::props::Toast;
 use crate::mail::{SecurityChange, tell};
 use crate::models::User;
@@ -30,6 +30,8 @@ pub async fn edit(actor: Actor) -> laravel::Result<Page> {
 pub async fn update(actor: Actor, auth: Auth<User>, Valid(input): Valid<UpdatePassword>) -> laravel::Result<Redirect> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
+    // First, so that a link used at this moment cannot replace the new password.
+    EndResetLinkAction.handle(&actor).await?;
     auth.update_password(&input.password).await?;
     tell(actor.user(), SecurityChange::PasswordChanged).await?;
 

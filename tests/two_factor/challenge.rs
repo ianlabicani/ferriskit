@@ -1,9 +1,12 @@
 //! Signing in to the site when two-factor is on.
 
-use app::features::two_factor::{Authenticator, PassTwoFactorChallengeAction, TwoFactorAnswer, TwoFactorError};
+use app::features::two_factor::{
+    Authenticator, PassTwoFactorChallengeAction, ProvenPassword, TwoFactorAnswer, TwoFactorError,
+};
 use app::models::User;
 use laravel::auth::ResetPasswordEmail;
 use laravel::mail;
+use laravel::model::update;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -176,9 +179,13 @@ async fn an_account_gets_fifty_codes_a_day_and_its_owner_a_way_in(app: Applicati
     for _ in 0..50 {
         app.travel(12.seconds());
         let wrong = TwoFactorAnswer::Code(wrong_code(&authenticator));
-        let refused = PassTwoFactorChallengeAction.handle(user.id, &wrong).await;
+        let refused = PassTwoFactorChallengeAction
+            .handle(&ProvenPassword::of(&user)?, &wrong)
+            .await;
         assert_eq!(
-            refused.unwrap_err().downcast_ref::<TwoFactorError>(),
+            refused
+                .expect_err("a wrong code is refused")
+                .downcast_ref::<TwoFactorError>(),
             Some(&TwoFactorError::CodeIsWrong)
         );
     }
@@ -254,6 +261,39 @@ async fn a_password_reset_asks_for_the_code_too(app: Application) -> laravel::Re
     asked.assert_redirect_to(CHALLENGE).assert_guest();
 
     answer(&app, &asked, "code", &code_now(&authenticator))
+        .await
+        .assert_authenticated_as(&user);
+    Ok(())
+}
+
+/// Someone who knew the old password must not finish signing in with it after the owner changed it.
+#[laravel::test]
+async fn a_challenge_ends_when_the_password_changes(app: Application) -> laravel::Result<()> {
+    let (mut user, authenticator) = protected_user().await?;
+    let asked = log_in(&app, &user).await;
+    update!(user {
+        password: laravel::hash::make("brand-new-secret").await?
+    })
+    .await?;
+
+    answer(&app, &asked, "code", &code_now(&authenticator))
+        .await
+        .assert_redirect_to("/login")
+        .assert_guest();
+    Ok(())
+}
+
+/// Whoever knows the password could otherwise keep the owner out by using up the tries.
+#[laravel::test]
+async fn wrong_codes_do_not_use_up_the_owners_recovery_codes(app: Application) -> laravel::Result<()> {
+    let (user, authenticator) = protected_user().await?;
+    let asked = log_in(&app, &user).await;
+    for _ in 0..6 {
+        answer(&app, &asked, "code", &wrong_code(&authenticator)).await;
+        answer(&app, &asked, "recovery_code", "wrong-code").await;
+    }
+
+    answer(&app, &asked, "recovery_code", "first-code")
         .await
         .assert_authenticated_as(&user);
     Ok(())

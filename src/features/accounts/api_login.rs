@@ -1,8 +1,9 @@
 use laravel::cache;
-use laravel::str::{self, Uuid};
+use laravel::str;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
+use crate::features::two_factor::ProvenPassword;
 use crate::models::User;
 
 const MINUTES: i64 = 5;
@@ -16,7 +17,7 @@ pub struct ApiLoginChallenge {
 
 #[derive(Serialize, Deserialize)]
 pub(super) struct Asked {
-    pub user: Uuid,
+    pub proven: ProvenPassword,
     pub device_name: String,
 }
 
@@ -24,7 +25,7 @@ impl ApiLoginChallenge {
     pub(super) async fn start(user: &User, device_name: &str) -> laravel::Result<Self> {
         let token = str::random(40);
         let asked = Asked {
-            user: user.id,
+            proven: ProvenPassword::of(user)?,
             device_name: device_name.to_string(),
         };
         cache::put(&key(&token), &asked, MINUTES.minutes()).await?;

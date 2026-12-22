@@ -43,7 +43,9 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | A user holds 50 tokens at most; a new one replaces the oldest, so ending them all stays quick | `CreateApiTokenAction` |
 | No token is given for a password that changed since it was checked | `User::lock_unless_password_changed`, which every Action that grants lasting access starts with (`tests/accounts_concurrency.rs`) |
 | A bearer token is shown once, when it is created | `IssuedTokenResource`, and the `newApiToken` flash |
-| An expired or revoked token signs nobody in | `ApiTokenByBearerQuery` |
+| An expired or revoked token signs nobody in; expired ones are cleared away | `ApiTokenByBearerQuery`; `DeleteExpiredApiTokensAction`, daily in `src/console/mod.rs` |
+| Changing the password ends an unused reset link | `EndResetLinkAction`, before the change |
+| Stored sessions are encrypted, because they briefly hold a new token or recovery codes | `src/app.rs` sets it, whatever `.env` says |
 | A user sees and revokes only their own tokens; another's looks missing | `ApiTokenListQuery`, `RevokeApiTokenAction` |
 | A password reset, and turning on two-factor, revoke every token, because the password alone had earned them. All of it happens in one transaction or none does | the `at_dispatch` listeners of `PasswordNoLongerEnough` in `src/listeners/mod.rs`. Changing a known password keeps them |
 | The owner is emailed about every change to how the account is signed in to or who acts for it, at a verified address only. A changed email is told to the old one | `tell` (`src/mail.rs`), called in the transaction that makes the change. A new way in, or a change to one, adds a `SecurityChange`. An API login is not told |
@@ -54,7 +56,7 @@ Rotating `APP_KEY` ends every API token, unless the old key stays in `APP_PREVIO
 
 ## Actions
 
-`RegisterUserAction`, `UpdateProfileAction`, `ResetPasswordAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `RecordApiTokenUseAction`.
+`RegisterUserAction`, `UpdateProfileAction`, `ResetPasswordAction`, `EndResetLinkAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `DeleteExpiredApiTokensAction`, `RecordApiTokenUseAction`.
 
 ## Queries
 

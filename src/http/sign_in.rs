@@ -3,11 +3,10 @@
 
 use laravel::auth::Auth;
 use laravel::prelude::*;
-use laravel::str::Uuid;
 use laravel::time::{Timestamp, ToSpan};
 use serde::{Deserialize, Serialize};
 
-use crate::features::two_factor::AuthenticatorQuery;
+use crate::features::two_factor::{AuthenticatorQuery, ProvenPassword};
 use crate::http::handlers::{dashboard, two_factor_challenges};
 use crate::models::User;
 
@@ -17,7 +16,7 @@ const PENDING_MINUTES: i64 = 5;
 /// Someone who proved a password in this session and still owes the code.
 #[derive(Serialize, Deserialize)]
 pub struct PendingSignIn {
-    pub user: Uuid,
+    pub proven: ProvenPassword,
     pub remember: bool,
     ends_at: Timestamp,
 }
@@ -44,7 +43,7 @@ pub async fn sign_in(auth: &Auth<User>, session: &Session, user: &User, remember
     let authenticator = AuthenticatorQuery.handle(user).await?;
     if authenticator.is_some_and(|authenticator| authenticator.is_on()) {
         let pending = PendingSignIn {
-            user: user.id,
+            proven: ProvenPassword::of(user)?,
             remember,
             ends_at: laravel::now().timestamp() + PENDING_MINUTES.minutes(),
         };

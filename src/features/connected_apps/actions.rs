@@ -50,13 +50,25 @@ impl DeleteUnapprovedAppClientsAction {
         let mut deleted = 0;
         while let Some(clients) = pages.try_next().await? {
             for client in clients {
-                client.delete().await?;
-                deleted += 1;
+                deleted += usize::from(forget_unless_approved(client.id).await?);
             }
         }
         tracing::info!(deleted, "Unapproved apps forgotten");
         Ok(())
     }
+}
+
+/// Reads the app again under a lock, since a user may have approved it a moment ago.
+async fn forget_unless_approved(client: Uuid) -> laravel::Result<bool> {
+    db::transaction(async |_| {
+        let client = AppClient::query().lock_for_update().find(client).await?;
+        let Some(client) = client.filter(|client| client.approved_at.is_none()) else {
+            return Ok(false);
+        };
+        client.delete().await?;
+        Ok(true)
+    })
+    .await
 }
 
 /// The most approvals one user holds, so that ending them all stays quick.
@@ -76,13 +88,13 @@ impl ApproveAppAction {
         code_challenge: &str,
     ) -> laravel::Result<Option<AppGrant>> {
         let user = actor.user();
-        let client = AppClient::find(client)
-            .await?
-            .filter(|client| client.may_redirect_to(redirect_uri));
-        let Some(mut client) = client else { return Ok(None) };
-
         let grant = db::transaction(async |_| {
             user.lock_unless_password_changed().await?.or_abort(401)?;
+            // Locked, so the daily clean-up does not forget the app meanwhile.
+            let client = AppClient::query().lock_for_update().find(client).await?;
+            let Some(mut client) = client.filter(|client| client.may_redirect_to(redirect_uri)) else {
+                return Ok(None);
+            };
             let now = Timestamp::from(laravel::now());
             let grants = AppGrant::query()
                 .filter(AppGrant::user_id.eq(user.id))
@@ -102,18 +114,21 @@ impl ApproveAppAction {
             }
             let name = client.name.clone();
             tell(user, SecurityChange::AppConnected { name }).await?;
-            create!(AppGrant {
+            let grant = create!(AppGrant {
                 user_id: user.id,
                 app_client_id: client.id,
                 redirect_uri,
                 code_challenge,
                 expires_at: laravel::now() + CODE_MINUTES.minutes(),
             })
-            .await
+            .await?;
+            Ok::<_, laravel::Error>(Some(grant))
         })
         .await?;
-        tracing::info!(user.id = %user.id, app_client.id = %client.id, "App approved");
-        Ok(Some(grant))
+        if let Some(grant) = &grant {
+            tracing::info!(user.id = %user.id, app_client.id = %grant.app_client_id, "App approved");
+        }
+        Ok(grant)
     }
 }
 
@@ -250,6 +265,26 @@ impl RecordAppUseAction {
         {
             update!(grant { last_used_at: now }).await?;
         }
+        Ok(())
+    }
+}
+
+/// Clears away approvals that ran out, which already let no app in.
+pub struct DeleteEndedAppGrantsAction;
+
+impl DeleteEndedAppGrantsAction {
+    pub async fn handle(&self) -> laravel::Result<()> {
+        let mut pages = AppGrant::query()
+            .filter(AppGrant::expires_at.lt(laravel::now()))
+            .chunk_by_id(100);
+        let mut deleted = 0;
+        while let Some(grants) = pages.try_next().await? {
+            for grant in grants {
+                grant.delete().await?;
+                deleted += 1;
+            }
+        }
+        tracing::info!(deleted, "Ended app approvals cleared away");
         Ok(())
     }
 }

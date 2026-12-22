@@ -174,3 +174,25 @@ async fn a_reset_that_cannot_revoke_the_tokens_changes_nothing(app: Application)
     );
     Ok(())
 }
+
+/// The link may be in a mailbox someone else reads, which is why the owner changed the password.
+#[laravel::test]
+async fn changing_the_password_ends_an_unused_link(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let token = token_for(&app, &user).await;
+    app.put("/settings/password")
+        .from("/settings/password")
+        .acting_as(&user)
+        .form([
+            ("current_password", "password"),
+            ("password", "the-owners-choice"),
+            ("password_confirmation", "the-owners-choice"),
+        ])
+        .await
+        .assert_redirect_to("/settings/password");
+
+    reset(&app, &user, &token).await;
+
+    assert!(has_password(&user, "the-owners-choice").await?);
+    Ok(())
+}

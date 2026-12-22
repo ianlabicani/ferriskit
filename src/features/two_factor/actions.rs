@@ -3,7 +3,8 @@ use laravel::hash::Password;
 use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
 use laravel::str::{self, Uuid};
-use laravel::{db, event};
+use laravel::{crypt, db, event};
+use serde::{Deserialize, Serialize};
 
 use super::errors::TwoFactorError;
 use super::models::Authenticator;
@@ -20,7 +21,8 @@ const RECOVERY_CODES: usize = 8;
 const TRIES: Limit = Limit::per_minute(5);
 
 /// Five a minute is still thousands a day, enough to guess a code within weeks. Recovery codes are too
-/// long to guess, so they are not counted here and stay a way in for the owner.
+/// long to guess, so neither limit counts them, and someone who knows the password cannot use up the
+/// owner's way in. The routes limit how often one address tries.
 const CODES: Limit = Limit::per_day(50);
 
 /// Gives the actor a new secret to add to their authenticator app, in place of one they never
@@ -156,16 +158,39 @@ impl TwoFactorAnswer {
     }
 }
 
-/// Lets in the user whose password was just proven, for a right answer. Each code works once.
+/// Someone who proved a password and still owes the second step. It lasts only as long as that
+/// password, which it holds as the stored hash, encrypted.
+#[derive(Serialize, Deserialize)]
+pub struct ProvenPassword {
+    user: Uuid,
+    hash: String,
+}
+
+impl ProvenPassword {
+    pub fn of(user: &User) -> laravel::Result<Self> {
+        Ok(Self {
+            user: user.id,
+            hash: crypt::encrypt(user.password.as_str())?,
+        })
+    }
+
+    fn is_still(&self, user: &User) -> bool {
+        crypt::decrypt::<String>(&self.hash).is_ok_and(|hash| hash == user.password.as_str())
+    }
+}
+
+/// Lets in the user whose password was just proven, for a right answer. Each code works once. `None`
+/// when the password has changed since.
 pub struct PassTwoFactorChallengeAction;
 
 impl PassTwoFactorChallengeAction {
-    pub async fn handle(&self, user: Uuid, answer: &TwoFactorAnswer) -> laravel::Result<User> {
+    pub async fn handle(&self, proven: &ProvenPassword, answer: &TwoFactorAnswer) -> laravel::Result<Option<User>> {
+        let user = proven.user;
+        let tries = format!("two-factor:{user}");
         // Counted here, so no way in can forget to, and before the transaction, so a refusal doesn't
         // undo the count.
-        let tries = format!("two-factor:{user}");
-        rate_limit::attempt(&tries, TRIES).await??;
         if let TwoFactorAnswer::Code(_) = answer {
+            rate_limit::attempt(&tries, TRIES).await??;
             // Never cleared: the owner signing in must not give a guesser fifty more.
             let codes = format!("two-factor-codes:{user}");
             let allowed = rate_limit::attempt(&codes, CODES).await?;
@@ -173,10 +198,13 @@ impl PassTwoFactorChallengeAction {
         }
 
         let owner = db::transaction(async |_| {
-            let owner = User::find_or_fail(user).await?;
+            let owner = User::query().lock_for_update().find(user).await?;
+            let Some(owner) = owner.filter(|owner| proven.is_still(owner)) else {
+                return Ok(None);
+            };
             // Turned off since the password was checked: there is nothing left to ask.
             let Some(mut authenticator) = locked(user).await?.filter(Authenticator::is_on) else {
-                return Ok(owner);
+                return Ok(Some(owner));
             };
             match answer {
                 TwoFactorAnswer::Code(code) => {
@@ -195,10 +223,12 @@ impl PassTwoFactorChallengeAction {
                     tracing::info!(user.id = %user, "Recovery code used");
                 }
             }
-            Ok::<_, laravel::Error>(owner)
+            Ok::<_, laravel::Error>(Some(owner))
         })
         .await?;
-        rate_limit::clear(&tries).await?;
+        if owner.is_some() {
+            rate_limit::clear(&tries).await?;
+        }
         Ok(owner)
     }
 }

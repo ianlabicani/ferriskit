@@ -152,3 +152,15 @@ async fn another_users_token_looks_missing(app: Application) -> laravel::Result<
     assert!(ApiToken::find(theirs.id).await?.is_some());
     Ok(())
 }
+
+#[laravel::test]
+async fn expired_tokens_are_cleared_away(_app: Application) -> laravel::Result<()> {
+    let expired = ApiToken::factory().expired().create().await?;
+    let working = ApiToken::factory().create().await?;
+
+    app::features::accounts::DeleteExpiredApiTokensAction.handle().await?;
+
+    assert!(ApiToken::find(expired.id).await?.is_none());
+    assert!(ApiToken::find(working.id).await?.is_some());
+    Ok(())
+}

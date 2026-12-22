@@ -4,6 +4,7 @@ mod cors;
 mod database;
 pub mod domains;
 pub mod flags;
+pub mod proxies;
 pub mod services;
 pub mod slow_queries;
 pub mod workflow;

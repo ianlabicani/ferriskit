@@ -101,3 +101,18 @@ async fn an_app_nobody_approved_in_a_week_is_forgotten(app: Application) -> lara
     }
     Ok(())
 }
+
+#[laravel::test]
+async fn approvals_that_ran_out_are_cleared_away(app: Application) -> laravel::Result<()> {
+    let ended = AppGrant::factory().create().await?;
+    app.travel_to(ended.expires_at + 1.minutes());
+    let working = AppGrant::factory().create().await?;
+
+    app::features::connected_apps::DeleteEndedAppGrantsAction
+        .handle()
+        .await?;
+
+    assert!(AppGrant::find(ended.id).await?.is_none());
+    assert!(AppGrant::find(working.id).await?.is_some());
+    Ok(())
+}

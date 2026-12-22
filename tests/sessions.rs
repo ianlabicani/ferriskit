@@ -140,3 +140,42 @@ async fn guests_share_no_user(app: Application) {
         .assert_inertia()
         .equals("auth.user", serde_json::Value::Null);
 }
+
+/// A session briefly holds a new API token and new recovery codes, for the next page to show.
+#[laravel::test]
+async fn stored_sessions_are_encrypted(_app: Application) {
+    assert!(laravel::config().session.encrypt);
+}
+
+fn behind_a_proxy() -> Application {
+    app::testing::configure()
+        .with_envs([("TRUSTED_PROXIES", "127.0.0.1, 10.0.0.0/8")])
+        .create()
+}
+
+async fn sixth_login_from_another_visitor(app: &Application) -> laravel::testing::TestResponse {
+    let log_in = async |visitor: &str| {
+        app.post("/login")
+            .from("/login")
+            .header("X-Forwarded-For", visitor)
+            .form([("email", "ada@example.com"), ("password", "wrong")])
+            .await
+    };
+    for _ in 0..5 {
+        log_in("203.0.113.1").await;
+    }
+    log_in("203.0.113.2").await
+}
+
+#[laravel::test(app = behind_a_proxy)]
+async fn visitors_behind_a_trusted_proxy_are_limited_apart(app: Application) {
+    sixth_login_from_another_visitor(&app)
+        .await
+        .assert_redirect_back_with_errors(&["email"]);
+}
+
+/// Otherwise a guesser would name a new address for every try.
+#[laravel::test]
+async fn a_visitor_cannot_name_their_own_address(app: Application) {
+    sixth_login_from_another_visitor(&app).await.assert_status(429);
+}

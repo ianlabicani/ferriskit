@@ -8,8 +8,8 @@ mod queries;
 mod totp;
 
 pub use actions::{
-    ConfirmTwoFactorAction, PassTwoFactorChallengeAction, RegenerateRecoveryCodesAction, StartTwoFactorAction,
-    TurnOffTwoFactorAction, TwoFactorAnswer,
+    ConfirmTwoFactorAction, PassTwoFactorChallengeAction, ProvenPassword, RegenerateRecoveryCodesAction,
+    StartTwoFactorAction, TurnOffTwoFactorAction, TwoFactorAnswer,
 };
 pub use errors::TwoFactorError;
 pub use models::{Authenticator, AuthenticatorFactory};
