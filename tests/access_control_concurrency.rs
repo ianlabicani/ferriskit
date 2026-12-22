@@ -3,6 +3,7 @@
 //! `#[laravel::test]` runs everything in one uncommitted transaction, so this test uses its own
 //! database and real commits.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -41,11 +42,10 @@ fn app_on(database: &'static str) -> Application {
     on_database(app::testing::environment(), database).create()
 }
 
-async fn super_admin_holders() -> laravel::Result<Vec<Uuid>> {
+async fn super_admin_holders() -> laravel::Result<BTreeSet<Uuid>> {
     let role = Role::query().filter(Role::name.eq(SUPER_ADMIN)).first_or_fail().await?;
-    let mut ids: Vec<Uuid> = role.users().get().await?.iter().map(|user| user.id).collect();
-    ids.sort();
-    Ok(ids)
+
+    Ok(role.users().get().await?.iter().map(|user| user.id).collect())
 }
 
 #[tokio::test]
@@ -89,7 +89,11 @@ async fn the_last_super_admin_survives_concurrent_removals() -> laravel::Result<
                     .handle(&actor, &contender, &[super_admin.id])
                     .await?;
                 SyncUserRolesAction.handle(&actor, &survivor, &[]).await?;
-                assert_eq!(super_admin_holders().await?, [holder.id, contender.id], "{case}: setup");
+                assert_eq!(
+                    super_admin_holders().await?,
+                    BTreeSet::from([holder.id, contender.id]),
+                    "{case}: setup"
+                );
 
                 let (locked, release) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
                 let holding = task::spawn({
@@ -131,7 +135,7 @@ async fn the_last_super_admin_survives_concurrent_removals() -> laravel::Result<
                 );
                 assert_eq!(
                     super_admin_holders().await?,
-                    [contender.id],
+                    BTreeSet::from([contender.id]),
                     "{case}: one super admin remains"
                 );
                 survivor = contender;
