@@ -1,6 +1,6 @@
 # FerrisKit: specification
 
-> Facts about Laravel Rust were verified on 2026-12-08 against `laravel-rust` 0.2 (framework commit `eb0a7ab`) and the `laravel/rust` starter, rechecked on 2026-12-09 against the installed 0.2.0 crate, and rechecked again after the upgrade to 0.3.0 the same day (decisions.md). Where something was not verified, this document says so. Never assume a Laravel Rust API from Laravel PHP: read the installed framework docs (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` prints where they are). Decisions made since the first draft are logged in [decisions.md](decisions.md); this document is kept in step with them.
+> Facts about Laravel Rust were verified on 2026-12-08 against `laravel-rust` 0.2 (framework commit `eb0a7ab`) and the `laravel/rust` starter, rechecked on 2026-12-09 against the installed 0.2.0 crate, and rechecked again after the upgrades to 0.3.0 the same day and to 0.4.0 on 2026-12-22 (decisions.md). Where something was not verified, this document says so. Never assume a Laravel Rust API from Laravel PHP: read the installed framework docs (`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs` prints where they are). Decisions made since the first draft are logged in [decisions.md](decisions.md); this document is kept in step with them.
 
 ## 1. What FerrisKit is, and why a Rust version
 
@@ -33,7 +33,7 @@ The PHP kit is at <https://github.com/shipwithian/shipkit>, with a local checkou
 
 ## 3. Laravel Rust today: verified facts that shape the design
 
-Sources: framework source <https://github.com/laravel/rust-framework> and its `docs/`; the installed crates under `~/.cargo/registry/src/*/laravel-rust-*-0.3.0`.
+Sources: framework source <https://github.com/laravel/rust-framework> and its `docs/`; the installed crates under `~/.cargo/registry/src/*/laravel-rust-*-0.4.0`.
 
 **Model writes and invariants**
 
@@ -189,7 +189,7 @@ FerrisKit's code is ordinary app code: its commands are app commands in `src/con
 
 ## 5. Agent experience requirements
 
-- **One loop command** (`laravel check`) for everything CI runs, and a fast inner loop (`cargo check`, `cargo nextest run <filter>`). Local builds use `sccache` (opt-in via `.cargo/config.local.toml`) and the starter's shared build-dir.
+- **One loop command** (`laravel check`) for everything CI runs, and a fast inner loop (`cargo check`, `cargo nextest run <filter>`). Local builds use `sccache` (opt-in via `.cargo/config.local.toml`).
 - **Compact, machine-readable output:** one JSON line per tool (`{"tool":"clippy","result":"failed","errors":3,...}`), compiler errors summarized rather than dumped.
 - **Errors that teach:** every violation names the rule file and the canonical example.
 - **Generators over prose:** `make:feature`, `make:action`, `make:query`.
