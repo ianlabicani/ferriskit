@@ -40,7 +40,6 @@ pub fn routes(route: &mut Router) {
                 route.delete("/logout", sessions::destroy);
                 route.get("/user", current_user::show);
                 route.get("/tokens", tokens::index);
-                route.post("/tokens", tokens::store);
                 route.delete("/tokens/{token}", tokens::destroy);
                 route
                     .post("/verify-email", email_verifications::store)

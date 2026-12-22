@@ -1,6 +1,7 @@
 use app::features::access_control::Actor;
 use app::features::accounts::ApiToken;
 use app::features::connected_apps::AppGrant;
+use app::features::passkeys::Passkey;
 use app::features::two_factor::{Authenticator, StartTwoFactorAction, TwoFactorError};
 use app::models::User;
 use laravel::db;
@@ -224,6 +225,7 @@ async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Res
     let user = User::find_or_fail(waiting.user_id).await?;
     create!(ApiToken::factory() { user_id: user.id }).await?;
     create!(AppGrant::factory() { user_id: user.id }).await?;
+    create!(Passkey::factory() { user_id: user.id }).await?;
     let others = (ApiToken::factory().create().await?, AppGrant::factory().create().await?);
     let elsewhere = log_in(&app, &user).await;
     let here = log_in(&app, &user).await;
@@ -248,6 +250,7 @@ async fn turning_it_on_ends_every_other_way_in(app: Application) -> laravel::Res
     app.get("/dashboard").with_cookies_from(&turned_on).await.assert_ok();
     let tokens = ApiToken::query().get().await?;
     assert_eq!(tokens.iter().map(|token| token.id).collect::<Vec<_>>(), [others.0.id]);
+    assert_eq!(Passkey::query().count().await?, 0);
     let grants = AppGrant::query().get().await?;
     assert_eq!(grants.iter().map(|grant| grant.id).collect::<Vec<_>>(), [others.1.id]);
     Ok(())

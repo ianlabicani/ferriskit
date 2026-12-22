@@ -1,9 +1,9 @@
-use app::features::access_control::{BootstrapAccessControlAction, Role, SUPER_ADMIN};
-use app::features::accounts::UserPolicy;
+use app::features::access_control::{Actor, BootstrapAccessControlAction, Role, SUPER_ADMIN};
+use app::features::accounts::{UpdateProfileAction, UserPolicy};
 use app::models::User;
 use laravel::auth::VerificationEmail;
 use laravel::mail;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
@@ -311,5 +311,27 @@ async fn guessing_the_password_through_a_new_email_is_throttled(app: Application
     }
 
     guess().await.assert_status(429);
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_email_is_unverified_even_if_the_old_one_was_verified_meanwhile(
+    _app: Application,
+) -> laravel::Result<()> {
+    let made = User::factory().unverified().create().await?;
+    let loaded = User::find_or_fail(made.id).await?;
+    let mut user = loaded.clone();
+    update!(user {
+        email_verified_at: laravel::now()
+    })
+    .await?;
+
+    UpdateProfileAction
+        .handle(&Actor::trusted(loaded), "Ada", "someone-else@example.com")
+        .await?;
+
+    let user = User::find_or_fail(made.id).await?;
+    assert_eq!(user.email, "someone-else@example.com");
+    assert!(user.email_verified_at.is_none());
     Ok(())
 }

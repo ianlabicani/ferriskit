@@ -1,8 +1,10 @@
+use app::features::accounts::ApiToken;
 use app::models::User;
 use laravel::auth::ResetPasswordEmail;
 use laravel::auth::events::EmailVerified;
+use laravel::model::create;
 use laravel::testing::prelude::*;
-use laravel::{event, mail};
+use laravel::{db, event, mail};
 
 const FORGOT: &str = "/forgot-password";
 const STATUS: &str = "If that email has an account, we have sent it a reset link.";
@@ -147,5 +149,28 @@ async fn a_reset_keeps_the_original_verification_time(app: Application) -> larav
 
     assert_eq!(User::find_or_fail(user.id).await?.email_verified_at, verified_at);
     events.assert_not_dispatched::<EmailVerified<User>>();
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_reset_that_cannot_revoke_the_tokens_changes_nothing(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    create!(ApiToken::factory() { user_id: user.id }).await?;
+    let token = token_for(&app, &user).await;
+    db::query!(
+        "CREATE FUNCTION refuse() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$ LANGUAGE plpgsql"
+    )
+    .statement()
+    .await?;
+    db::query!("CREATE TRIGGER refuse BEFORE DELETE ON api_tokens FOR EACH ROW EXECUTE FUNCTION refuse()")
+        .statement()
+        .await?;
+
+    reset(&app, &user, &token).await.assert_status(500);
+
+    assert!(
+        has_password(&user, "password").await?,
+        "the user is told it failed, and it did"
+    );
     Ok(())
 }

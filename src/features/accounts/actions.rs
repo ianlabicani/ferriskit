@@ -1,3 +1,5 @@
+use laravel::OrAbort;
+use laravel::auth::Passwords;
 use laravel::auth::events::{EmailVerified, LoginFailed};
 use laravel::hash::{self, Password};
 use laravel::model::{create, update};
@@ -8,6 +10,7 @@ use laravel::{db, event};
 use super::api_login::ApiLoginChallenge;
 use super::models::ApiToken;
 use crate::config::api_tokens::ApiTokens;
+use crate::events::PasswordNoLongerEnough;
 use crate::features::access_control::Actor;
 use crate::features::two_factor::{AuthenticatorQuery, PassTwoFactorChallengeAction, TwoFactorAnswer};
 use crate::models::User;
@@ -26,36 +29,54 @@ pub struct UpdateProfileAction;
 
 impl UpdateProfileAction {
     pub async fn handle(&self, actor: &Actor, name: &str, email: &str) -> laravel::Result<User> {
-        let mut user = actor.user().clone();
-        if user.email == email {
-            update!(user { name }).await?;
-        } else {
-            update!(user {
-                name,
-                email,
-                email_verified_at: None::<Timestamp>
-            })
-            .await?;
-        }
+        let user = db::transaction(async |_| {
+            // Read again, because an update writes only what differs from the copy it starts from, and
+            // the old address may have been verified since the actor was loaded.
+            let mut user = User::query().lock_for_update().find_or_fail(actor.user().id).await?;
+            if user.email == email {
+                update!(user { name }).await?;
+            } else {
+                update!(user {
+                    name,
+                    email,
+                    email_verified_at: None::<Timestamp>
+                })
+                .await?;
+            }
+            Ok::<_, laravel::Error>(user)
+        })
+        .await?;
         tracing::info!(user.id = %user.id, "Profile updated");
         Ok(user)
     }
 }
 
-/// Verifies the address a password reset link was sent to: only its owner could open the link. An
-/// address already verified keeps its original time.
-pub struct VerifyResetEmailAction;
+/// Sets a new password with the token from a reset link, and ends everything the old one had let in,
+/// or does neither. The link proves the address it was sent to; one already verified keeps its time.
+pub struct ResetPasswordAction;
 
-impl VerifyResetEmailAction {
-    pub async fn handle(&self, mut user: User) -> laravel::Result<User> {
-        if user.email_verified_at.is_none() {
-            update!(user {
-                email_verified_at: laravel::now()
-            })
-            .await?;
-            event::dispatch(EmailVerified { user: user.clone() }).await?;
-        }
-        Ok(user)
+impl ResetPasswordAction {
+    pub async fn handle(
+        &self,
+        passwords: &Passwords<User>,
+        email: &str,
+        token: &str,
+        password: &Password,
+    ) -> laravel::Result<User> {
+        db::transaction(async |_| {
+            let mut user = passwords.reset(email, token, password).await?;
+            // The address may have changed while the token was checked; the link says nothing of the new one.
+            if user.email_verified_at.is_none() && user.email.eq_ignore_ascii_case(email) {
+                update!(user {
+                    email_verified_at: laravel::now()
+                })
+                .await?;
+                event::dispatch(EmailVerified { user: user.clone() }).await?;
+            }
+            event::dispatch(PasswordNoLongerEnough { user: user.clone() }).await?;
+            Ok(user)
+        })
+        .await
     }
 }
 
@@ -70,17 +91,34 @@ impl DeleteAccountAction {
     }
 }
 
-/// Issues an API token to `owner`: the signed-in user, or one who just proved their password. The
-/// handler shows [`ApiToken::plain_text`] once.
+/// The most tokens one user holds, so that ending them all stays quick.
+const MOST_TOKENS: usize = 50;
+
+/// Issues an API token to `owner`: the signed-in user, or one who just proved their password. A 401 when
+/// that password has changed since. Beyond [`MOST_TOKENS`] it replaces the oldest. The handler shows
+/// [`ApiToken::plain_text`] once.
 pub struct CreateApiTokenAction;
 
 impl CreateApiTokenAction {
     pub async fn handle(&self, owner: &User, name: &str) -> laravel::Result<ApiToken> {
         let lifetime = laravel::config().section::<ApiTokens>().lifetime_days;
-        create!(ApiToken {
-            user_id: owner.id,
-            name,
-            expires_at: laravel::now() + lifetime.days(),
+        db::transaction(async |_| {
+            owner.lock_unless_password_changed().await?.or_abort(401)?;
+            let tokens = ApiToken::query()
+                .filter(ApiToken::user_id.eq(owner.id))
+                .latest(ApiToken::created_at)
+                .order_by(ApiToken::id.desc())
+                .get()
+                .await?;
+            for oldest in tokens.into_iter().skip(MOST_TOKENS - 1) {
+                oldest.delete().await?;
+            }
+            create!(ApiToken {
+                user_id: owner.id,
+                name,
+                expires_at: laravel::now() + lifetime.days(),
+            })
+            .await
         })
         .await
     }
@@ -116,14 +154,21 @@ impl LoginApiUserAction {
         };
         match user {
             Some(user) if proven => {
-                let authenticator = AuthenticatorQuery.handle(&user).await?;
-                Ok(Some(
-                    if authenticator.is_some_and(|authenticator| authenticator.is_on()) {
-                        ApiLogin::Challenged(ApiLoginChallenge::start(&user, device_name).await?)
-                    } else {
-                        ApiLogin::Issued(CreateApiTokenAction.handle(&user, device_name).await?)
-                    },
-                ))
+                db::transaction(async |_| {
+                    // Locked before asking, so two-factor is not turned on between the answer and the token.
+                    if user.lock_unless_password_changed().await?.is_none() {
+                        return Ok(None);
+                    }
+                    let authenticator = AuthenticatorQuery.handle(&user).await?;
+                    Ok(Some(
+                        if authenticator.is_some_and(|authenticator| authenticator.is_on()) {
+                            ApiLogin::Challenged(ApiLoginChallenge::start(&user, device_name).await?)
+                        } else {
+                            ApiLogin::Issued(CreateApiTokenAction.handle(&user, device_name).await?)
+                        },
+                    ))
+                })
+                .await
             }
             user => {
                 let login = email.to_string();

@@ -1,3 +1,4 @@
+use laravel::OrAbort;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::str::{self, Uuid};
@@ -57,8 +58,12 @@ impl DeleteUnapprovedAppClientsAction {
     }
 }
 
-/// Records that the actor approved an app, and forgets their approvals that ran out. `None` when the
-/// app is unknown or never registered `redirect_uri`.
+/// The most approvals one user holds, so that ending them all stays quick.
+const MOST_GRANTS: usize = 50;
+
+/// Records that the actor approved an app, and forgets their approvals that ran out, and the oldest
+/// beyond [`MOST_GRANTS`]. `None` when the app is unknown or never registered `redirect_uri`; a 401 when
+/// the actor's password has changed since they were loaded.
 pub struct ApproveAppAction;
 
 impl ApproveAppAction {
@@ -76,12 +81,16 @@ impl ApproveAppAction {
         let Some(mut client) = client else { return Ok(None) };
 
         let grant = db::transaction(async |_| {
-            let ended = AppGrant::query()
+            user.lock_unless_password_changed().await?.or_abort(401)?;
+            let now = Timestamp::from(laravel::now());
+            let grants = AppGrant::query()
                 .filter(AppGrant::user_id.eq(user.id))
-                .filter(AppGrant::expires_at.le(laravel::now()))
+                .latest(AppGrant::created_at)
+                .order_by(AppGrant::id.desc())
                 .get()
                 .await?;
-            for grant in ended {
+            let (working, ended): (Vec<_>, Vec<_>) = grants.into_iter().partition(|grant| grant.expires_at > now);
+            for grant in ended.into_iter().chain(working.into_iter().skip(MOST_GRANTS - 1)) {
                 grant.delete().await?;
             }
             if client.approved_at.is_none() {

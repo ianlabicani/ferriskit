@@ -107,7 +107,9 @@ fn app_routes(route: &mut Router) {
             // An approval outlives the browser it was given in, so it needs the password too.
             route.middleware(require_password_confirmation).group(|route| {
                 route.get("/oauth/authorize", oauth::authorizations::create);
-                route.post("/oauth/authorize", oauth::authorizations::store);
+                route
+                    .post("/oauth/authorize", oauth::authorizations::store)
+                    .middleware(Throttle::per_minute(30).bucket("app-approval"));
             });
             route.delete("/oauth/authorize", oauth::authorizations::destroy);
 

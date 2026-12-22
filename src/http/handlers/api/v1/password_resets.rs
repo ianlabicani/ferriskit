@@ -6,7 +6,7 @@ use laravel::hash::Password;
 use laravel::http::StatusCode;
 use laravel::prelude::*;
 
-use crate::features::accounts::VerifyResetEmailAction;
+use crate::features::accounts::ResetPasswordAction;
 use crate::http::resources::MessageResource;
 use crate::models::User;
 
@@ -40,9 +40,9 @@ pub async fn update(
     passwords: Passwords<User>,
     Valid(input): Valid<ResetPassword>,
 ) -> laravel::Result<Json<MessageResource>> {
-    let user = passwords.reset(&input.email, &input.token, &input.password).await?;
-
-    VerifyResetEmailAction.handle(user).await?;
+    ResetPasswordAction
+        .handle(&passwords, &input.email, &input.token, &input.password)
+        .await?;
 
     Ok(Json(MessageResource {
         message: "Your password has been reset.",

@@ -1,11 +1,13 @@
 //! The page where a user approves or denies an app.
 
-use app::features::connected_apps::{AppClient, AppGrant};
+use app::features::access_control::Actor;
+use app::features::connected_apps::{AppClient, AppGrant, ApproveAppAction};
 use app::models::User;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
 
-use crate::support::{answer, asking, confirmed};
+use crate::support::{CALLBACK, CHALLENGE, answer, asking, confirmed};
 
 #[laravel::test]
 async fn a_guest_signs_in_first_and_comes_back(app: Application) -> laravel::Result<()> {
@@ -180,5 +182,43 @@ async fn an_approval_needs_the_password_and_comes_back_to_the_request(app: Appli
         .form([("password", "password")])
         .await;
     assert!(back.header("location").unwrap().contains("/oauth/authorize?"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_approval_whose_password_changed_meanwhile_is_refused(_app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let checked = User::factory().create().await?;
+    let mut user = checked.clone();
+    update!(user {
+        password: laravel::hash::make("brand-new-secret").await?
+    })
+    .await?;
+
+    let refused = ApproveAppAction
+        .handle(&Actor::trusted(checked), client.id, CALLBACK, CHALLENGE)
+        .await;
+
+    assert!(refused.is_err());
+    assert_eq!(AppGrant::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_approval_beyond_fifty_replaces_the_oldest(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+    let oldest = create!(AppGrant::factory() { user_id: user.id }).await?;
+    app.travel(1.minutes());
+    for _ in 0..49 {
+        create!(AppGrant::factory() { user_id: user.id }).await?;
+    }
+
+    ApproveAppAction
+        .handle(&Actor::trusted(user), client.id, CALLBACK, CHALLENGE)
+        .await?;
+
+    assert_eq!(AppGrant::query().count().await?, 50);
+    assert!(AppGrant::find(oldest.id).await?.is_none());
     Ok(())
 }

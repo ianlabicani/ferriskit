@@ -1,8 +1,8 @@
 //! What a bearer token is worth, and managing tokens over the JSON API.
 
-use app::features::accounts::ApiToken;
+use app::features::accounts::{ApiToken, CreateApiTokenAction};
 use app::models::User;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::json;
@@ -84,25 +84,59 @@ async fn the_list_holds_only_the_users_working_tokens_and_no_secret(app: Applica
 }
 
 #[laravel::test]
-async fn a_token_can_create_and_revoke_another(app: Application) -> laravel::Result<()> {
+async fn a_token_cannot_make_another_but_can_revoke_one(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let bearer = token_of(&user, "Phone").await?.plain_text()?;
+    let other = token_of(&user, "Laptop").await?;
 
-    let created: serde_json::Value = app
-        .post(TOKENS)
+    app.post(TOKENS)
         .token(&bearer)
-        .json(json!({ "name": "Deploy script" }))
+        .json(json!({ "name": "Kept by a thief" }))
         .await
-        .assert_created()
-        .json();
-    let secret = created["token"].as_str().unwrap();
-    app.get(USER).token(secret).await.assert_ok();
+        .assert_status(405);
+    assert_eq!(ApiToken::query().count().await?, 2);
 
-    app.delete(format!("{TOKENS}/{}", created["id"].as_str().unwrap()))
+    app.delete(format!("{TOKENS}/{}", other.id))
         .token(&bearer)
         .await
         .assert_no_content();
-    app.get(USER).token(secret).await.assert_unauthorized();
+    app.get(USER).token(other.plain_text()?).await.assert_unauthorized();
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_login_whose_password_changed_meanwhile_gets_no_token(_app: Application) -> laravel::Result<()> {
+    let checked = User::factory().create().await?;
+    let mut user = checked.clone();
+    update!(user {
+        password: laravel::hash::make("brand-new-secret").await?
+    })
+    .await?;
+
+    assert!(CreateApiTokenAction.handle(&checked, "Thief").await.is_err());
+    assert_eq!(ApiToken::query().count().await?, 0);
+    CreateApiTokenAction.handle(&user, "Phone").await?;
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_new_token_beyond_fifty_replaces_the_oldest(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let oldest = token_of(&user, "Oldest").await?;
+    app.travel(1.minutes());
+    for _ in 0..49 {
+        token_of(&user, "Phone").await?;
+    }
+    let theirs = ApiToken::factory().create().await?;
+
+    CreateApiTokenAction.handle(&user, "New").await?;
+
+    assert_eq!(
+        ApiToken::query().filter(ApiToken::user_id.eq(user.id)).count().await?,
+        50
+    );
+    assert!(ApiToken::find(oldest.id).await?.is_none());
+    assert!(ApiToken::find(theirs.id).await?.is_some());
     Ok(())
 }
 

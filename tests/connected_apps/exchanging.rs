@@ -1,5 +1,6 @@
 //! Trading a code or a refresh token for tokens, and what they open.
 
+use app::events::PasswordNoLongerEnough;
 use app::features::accounts::ApiToken;
 use app::features::connected_apps::{AppClient, AppGrant};
 use app::models::User;
@@ -144,7 +145,7 @@ async fn a_password_reset_disconnects_every_app(app: Application) -> laravel::Re
     let (access, _) = connect(&app, &user, &client).await;
     let (other, _) = connect(&app, &User::factory().create().await?, &client).await;
 
-    laravel::event::dispatch(laravel::auth::events::PasswordReset { user }).await?;
+    laravel::event::dispatch(PasswordNoLongerEnough { user }).await?;
 
     use_mcp(&app, &access).await.assert_unauthorized();
     use_mcp(&app, &other).await.assert_ok();

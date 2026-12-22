@@ -29,21 +29,22 @@ A user's own account: signing up, verifying the email, resetting a password, the
 | --- | --- |
 | Anyone may register; a new account is unverified and holds no role | `RegisterUserAction`; `registrations::store` is one of the handler check's guest entries |
 | Only the owner updates or deletes an account, and a protected account is never deleted | `UserPolicy` (identity checks, the one exception `.ai/rules/policies.md` allows) |
-| A password reset verifies an unverified address, because only its owner could open the emailed link; a verified one keeps its time | `VerifyResetEmailAction` |
-| A changed email is unverified until its new link is opened; a rename keeps verification | `UpdateProfileAction`; the handler sends the link |
+| A password reset verifies the address its link was sent to, if it is still the account's; a verified one keeps its time | `ResetPasswordAction` |
+| A changed email is unverified until its new link is opened, even if the old address was verified meanwhile; a rename keeps verification | `UpdateProfileAction` reads the user again under a lock; the handler sends the link |
 | A new email needs the current password, since whoever opens its mail can reset the password; a rename does not | `UpdateProfile::rules` in `settings/profile.rs` |
 | No connected app or API token can change the email, since that would let it reset the password | `update_my_profile` takes only a name (`tests/mcp/tools.rs`) |
 | Every page that checks the password limits the guesses, the profile and deleting the account included | `Throttle` in `src/routes/web.rs` |
 | Closing an account needs the current password; a refusal leaves the user signed in to read it | `DeleteAccountAction` deletes before the handler logs out; the `User` `deleting` hook refuses the protected account and the last super admin |
 | The profile page is reachable unverified, so a mistyped email can be fixed or the account closed | `src/routes/web.rs` |
-| Framework-owned writes stay in the framework: the password reset, email verification, and a password change | `Passwords::reset`, `EmailVerification::verify`, `Auth::update_password`, called from handlers |
+| Framework-owned writes stay in the framework: the password reset, email verification, and a password change | `Passwords::reset`, called by `ResetPasswordAction`; `EmailVerification::verify` and `Auth::update_password`, called from handlers |
 | The database holds nothing that signs in: a bearer token is the row's id, encrypted and signed with `APP_KEY` | `ApiToken::plain_text`, `ApiTokenByBearerQuery` |
-| Making a token on the site needs the password again, because it outlives the browser; revoking one does not | `require_password_confirmation` in `src/routes/web.rs` |
+| Making a token needs the password: a login over the API, or the confirmed page on the site. A token cannot make another, or a stolen one would never run out. Revoking needs neither | `src/routes/api.rs` has no route for it; `require_password_confirmation` in `src/routes/web.rs` |
+| A user holds 50 tokens at most; a new one replaces the oldest, so ending them all stays quick | `CreateApiTokenAction` |
+| No token is given for a password that changed since it was checked | `User::lock_unless_password_changed`, which every Action that grants lasting access starts with (`tests/accounts_concurrency.rs`) |
 | A bearer token is shown once, when it is created | `IssuedTokenResource`, and the `newApiToken` flash |
 | An expired or revoked token signs nobody in | `ApiTokenByBearerQuery` |
 | A user sees and revokes only their own tokens; another's looks missing | `ApiTokenListQuery`, `RevokeApiTokenAction` |
-| A password reset revokes every token, because whoever knew the old password may have made one | `revoke_api_tokens` in `src/listeners/mod.rs`. Changing a known password keeps them |
-| Turning on two-factor revokes every token too, because the password alone had earned them | `revoke_api_tokens_for_two_factor` in `src/listeners/mod.rs` |
+| A password reset, and turning on two-factor, revoke every token, because the password alone had earned them. All of it happens in one transaction or none does | the `at_dispatch` listeners of `PasswordNoLongerEnough` in `src/listeners/mod.rs`. Changing a known password keeps them |
 | A right password earns an account with two-factor on a challenge, not a token (`.ai/rules/features/two-factor.md`) | `LoginApiUserAction`, `CompleteApiLoginAction` |
 | An API login takes as long for an unknown email as for a wrong password | `LoginApiUserAction` |
 
@@ -51,7 +52,7 @@ Rotating `APP_KEY` ends every API token, unless the old key stays in `APP_PREVIO
 
 ## Actions
 
-`RegisterUserAction`, `UpdateProfileAction`, `VerifyResetEmailAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `RecordApiTokenUseAction`.
+`RegisterUserAction`, `UpdateProfileAction`, `ResetPasswordAction`, `DeleteAccountAction`; `CreateApiTokenAction`, `LoginApiUserAction`, `CompleteApiLoginAction`, `RegisterApiUserAction`, `RevokeApiTokenAction`, `RevokeAllApiTokensAction`, `RecordApiTokenUseAction`.
 
 ## Queries
 

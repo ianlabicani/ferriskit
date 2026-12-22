@@ -40,7 +40,7 @@ export function TwoFactorSetupForm({ setup }: { setup: TwoFactorSetup }) {
                         <FormField
                             name="password"
                             label="Current password"
-                            hint="Turning it on signs you out everywhere else, removes your API tokens, and disconnects your apps."
+                            hint="Turning it on signs you out everywhere else, removes your passkeys and API tokens, and disconnects your apps."
                             error={errors.password}
                             className="max-w-md"
                         >

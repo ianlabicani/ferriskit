@@ -35,7 +35,8 @@ FerrisKit is an OAuth 2.1 authorization server for its own MCP tools, so an AI a
 | The database holds nothing that signs in: each credential is the approval's id, encrypted and signed with `APP_KEY`, and names its own kind | `AppGrant::code`, `access_token`, `refresh_token` |
 | An access token opens `/mcp` only, never the API | `McpGuard` |
 | A user sees and disconnects only their own apps; its tokens stop at once | `ConnectedAppListQuery`, `DisconnectAppAction` |
-| A password reset, and turning on two-factor, disconnect every app | `disconnect_apps` and `disconnect_apps_for_two_factor` in `src/listeners/mod.rs` |
+| A password reset, and turning on two-factor, disconnect every app | `disconnect_apps` in `src/listeners/mod.rs`, in the same transaction |
+| A user holds 50 approvals at most; a new one replaces the oldest, so ending them all stays quick | `ApproveAppAction` |
 | An app nobody approved within a week is forgotten; one that was ever approved (`approved_at`) stays, because it remembers its id | `DeleteUnapprovedAppClientsAction`, daily in `src/console/mod.rs`, so production must run the scheduler |
 
 Left out on purpose: client secrets, the password, implicit, device, and client-credentials grants, and any scope but `mcp:use`.

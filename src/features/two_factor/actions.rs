@@ -1,3 +1,5 @@
+use laravel::auth::Auth;
+use laravel::hash::Password;
 use laravel::model::{create, update};
 use laravel::rate_limit::{self, Limit};
 use laravel::str::{self, Uuid};
@@ -6,7 +8,7 @@ use laravel::{db, event};
 use super::errors::TwoFactorError;
 use super::models::Authenticator;
 use super::totp::Totp;
-use crate::events::TwoFactorTurnedOn;
+use crate::events::PasswordNoLongerEnough;
 use crate::features::access_control::Actor;
 use crate::models::User;
 
@@ -45,14 +47,23 @@ impl StartTwoFactorAction {
     }
 }
 
-/// Turns two-factor on once the actor proves their app shows the right codes, which ends their API
-/// tokens and connected apps (`src/listeners/mod.rs`). Returns the recovery
-/// codes, for the handler to show once.
+/// Turns two-factor on once the actor proves their app shows the right codes, and ends what the
+/// password alone had let in: their other browsers, and all that `PasswordNoLongerEnough` ends. Returns
+/// the recovery codes, for the handler to show once.
 pub struct ConfirmTwoFactorAction;
 
 impl ConfirmTwoFactorAction {
-    pub async fn handle(&self, actor: &Actor, code: &str) -> laravel::Result<Vec<String>> {
+    pub async fn handle(
+        &self,
+        actor: &Actor,
+        auth: &Auth<User>,
+        code: &str,
+        password: &Password,
+    ) -> laravel::Result<Vec<String>> {
+        let user = actor.user().clone();
         let codes = db::transaction(async |_| {
+            // Whoever is being given a token now waits here, or already has one to revoke.
+            User::query().lock_for_update().find_or_fail(user.id).await?;
             let mut authenticator = locked(actor.user().id).await?.ok_or(TwoFactorError::NotStarted)?;
             if authenticator.is_on() {
                 return Err(TwoFactorError::AlreadyOn.into());
@@ -65,12 +76,14 @@ impl ConfirmTwoFactorAction {
                 recovery_codes: codes.clone(),
             })
             .await?;
+            event::dispatch(PasswordNoLongerEnough { user: user.clone() }).await?;
+            // Setting the same password again signs out every other browser (`authentication.md`, "Logging
+            // out other devices").
+            auth.update_password(password).await?;
             Ok::<_, laravel::Error>(codes)
         })
         .await?;
-        tracing::info!(user.id = %actor.user().id, "Two-factor turned on");
-        let user = actor.user().clone();
-        event::dispatch(TwoFactorTurnedOn { user }).await?;
+        tracing::info!(user.id = %user.id, "Two-factor turned on");
         Ok(codes)
     }
 }

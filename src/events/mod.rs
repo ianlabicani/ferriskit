@@ -7,8 +7,9 @@ pub struct ExampleEvent {
     pub id: u64,
 }
 
-/// Dispatched once the first right code turned a user's two-factor on.
+/// The password alone no longer proves who `user` is: it was reset, or two-factor was turned on. All it
+/// had let in must end. Dispatched in the transaction that makes it so.
 #[derive(Event)]
-pub struct TwoFactorTurnedOn {
+pub struct PasswordNoLongerEnough {
     pub user: User,
 }

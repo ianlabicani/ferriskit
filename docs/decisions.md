@@ -356,6 +356,9 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **Turning two-factor on asks for the password in its form,** though the page was already confirmed. Signing out other browsers needs the password's text: the framework's only way is `Auth::update_password`, which stores a new hash of the same password (`authentication.md`, "Logging out other devices"). Deleting session rows would tie it to one session driver and miss "remember me" cookies.
 - **Fifty codes a day, on top of five a minute.** Someone with the password can use them up, but the owner still has recovery codes and passkeys, and a new password ends it.
 - **API tokens and app approvals sit behind the password page.** Someone who signs in while connecting an app types the password twice; counting a login as a confirmation would leave a fresh session open to whoever sits down next.
+- **Turning two-factor on removes passkeys too** (the user's decision), against the first choice to keep them. Someone with only the password could have added one, and it asks for no code. Owners add theirs again.
+- **A token cannot make another over the API** (the user's decision). `POST /api/v1/tokens` let a stolen token renew itself for good. A client logs in; a script's token is made on the site.
+- **Resetting a password and ending what the old one let in are one transaction.** They were listeners of the framework's `PasswordReset`, whose errors are only logged, so a reset could look finished while tokens lived on. If it fails now, the password is unchanged and the user sees an error.
 - **App registrations nobody approved go after a week.** Approved ones stay after a disconnect, because assistants remember their id and would be refused.
 
 ## Passkeys (2026-12-22)

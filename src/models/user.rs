@@ -30,6 +30,16 @@ pub struct User {
     pub roles: BelongsToMany<Role>,
 }
 
+impl User {
+    /// This user's row, locked until the transaction ends; `None` when the password has changed since
+    /// `self` was loaded. Whatever grants lasting access starts here, so that a password reset either
+    /// waits and ends that access, or comes first and refuses it.
+    pub async fn lock_unless_password_changed(&self) -> laravel::Result<Option<Self>> {
+        let user = Self::query().lock_for_update().find(self.id).await?;
+        Ok(user.filter(|user| user.password == self.password))
+    }
+}
+
 impl From<&User> for Address {
     fn from(user: &User) -> Self {
         Address::new(&user.email).with_name(&user.name)
