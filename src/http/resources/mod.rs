@@ -7,9 +7,11 @@ pub mod oauth;
 use laravel::str::Uuid;
 use laravel::time::Timestamp;
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::features::access_control::Permission;
 use crate::features::accounts::{ApiLoginChallenge, ApiToken};
+use crate::features::passkeys::Started;
 use crate::http::props::PaginationProps;
 use crate::models::User;
 
@@ -69,6 +71,30 @@ impl From<&ApiToken> for ApiTokenResource {
             expires_at: token.expires_at,
         }
     }
+}
+
+/// What a page asks the browser's authenticator for, as WebAuthn's own JSON, and the id to answer with.
+#[derive(Serialize)]
+pub struct PasskeyCeremonyResource {
+    pub ceremony: String,
+    pub options: Value,
+}
+
+impl From<Started> for PasskeyCeremonyResource {
+    fn from(started: Started) -> Self {
+        Self {
+            ceremony: started.id,
+            options: started.options,
+        }
+    }
+}
+
+/// Where a password manager sends its user to add or manage passkeys
+/// (`/.well-known/passkey-endpoints`).
+#[derive(Serialize)]
+pub struct PasskeyEndpointsResource {
+    pub enroll: String,
+    pub manage: String,
 }
 
 /// The answer to a login with the right password, when the account has two-factor on.

@@ -49,6 +49,16 @@ const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[
         "the password, checked first under the login limit, is the authorization",
     ),
     (
+        "src/http/handlers/passkey_sessions.rs",
+        "create",
+        "it starts a sign-in and reads nothing; the route is guest-only and throttled",
+    ),
+    (
+        "src/http/handlers/passkey_sessions.rs",
+        "store",
+        "the passkey, which the Action checks, is the authorization",
+    ),
+    (
         "src/http/handlers/two_factor_challenges.rs",
         "store",
         "the password proven before it, held in the session, and the code are the authorization",

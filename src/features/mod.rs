@@ -5,4 +5,5 @@ pub mod access_control;
 pub mod accounts;
 pub mod connected_apps;
 pub mod mailbox;
+pub mod passkeys;
 pub mod two_factor;

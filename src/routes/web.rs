@@ -5,11 +5,12 @@ use laravel::prelude::*;
 use super::on;
 use crate::config::domains::Domains;
 use crate::http::handlers::settings::{
-    ai_assistants, api_tokens, connected_apps, password, permissions, profile, recovery_codes, roles, two_factor, users,
+    ai_assistants, api_tokens, connected_apps, passkeys, password, permissions, profile, recovery_codes, roles,
+    two_factor, users,
 };
 use crate::http::handlers::{
-    dashboard, email_verifications, mailbox, oauth, password_confirmations, password_resets, registrations, sessions,
-    two_factor_challenges, welcome,
+    dashboard, email_verifications, mailbox, oauth, passkey_confirmations, passkey_endpoints, passkey_sessions,
+    password_confirmations, password_resets, registrations, sessions, two_factor_challenges, welcome,
 };
 use crate::http::password_confirmation::require_password_confirmation;
 
@@ -34,12 +35,21 @@ fn app_routes(route: &mut Router) {
     route.get("/dev/mailbox", mailbox::index);
     route.get("/dev/mailbox/{mailbox_message}", mailbox::show);
 
+    route.get("/.well-known/passkey-endpoints", passkey_endpoints::show);
+
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
 
         route.get("/two-factor-challenge", two_factor_challenges::create);
         route.post("/two-factor-challenge", two_factor_challenges::store);
+
+        route
+            .middleware(Throttle::per_minute(10).bucket("passkey"))
+            .group(|route| {
+                route.get("/passkeys/login", passkey_sessions::create);
+                route.post("/passkeys/login", passkey_sessions::store);
+            });
 
         route.get("/register", registrations::create);
         route
@@ -70,6 +80,13 @@ fn app_routes(route: &mut Router) {
             .post("/confirm-password", password_confirmations::store)
             .middleware(Throttle::per_minute(6).bucket("password-confirmation"));
 
+        route
+            .middleware(Throttle::per_minute(10).bucket("passkey"))
+            .group(|route| {
+                route.get("/passkeys/confirm", passkey_confirmations::create);
+                route.post("/passkeys/confirm", passkey_confirmations::store);
+            });
+
         // Reachable unverified, so a mistyped email can be fixed or the account closed.
         route.get("/settings/profile", profile::edit);
         route.patch("/settings/profile", profile::update);
@@ -99,6 +116,14 @@ fn app_routes(route: &mut Router) {
                         .put("/two-factor", two_factor::update)
                         .middleware(Throttle::per_minute(6).bucket("two-factor-confirm"));
                     route.delete("/two-factor", two_factor::destroy);
+                    route.get("/passkeys", passkeys::edit);
+                    route
+                        .middleware(Throttle::per_minute(10).bucket("passkey"))
+                        .group(|route| {
+                            route.get("/passkeys/create", passkeys::create);
+                            route.post("/passkeys", passkeys::store);
+                        });
+                    route.delete("/passkeys/{passkey}", passkeys::destroy);
                     route.post("/recovery-codes", recovery_codes::store);
                 });
 

@@ -6,6 +6,7 @@ mod accounts;
 mod connected_apps;
 mod mailbox;
 mod pagination;
+mod passkeys;
 pub mod settings;
 mod shared;
 mod two_factor;
@@ -18,6 +19,7 @@ pub use accounts::{
 pub use connected_apps::{AiAssistantsEditProps, AppAuthorizeProps, AppRequest, ConnectedAppRow};
 pub use mailbox::{MailboxIndexProps, MailboxMessageDetail, MailboxMessageRow, MailboxShowProps};
 pub use pagination::{PageLink, PaginationProps, SearchFilters};
+pub use passkeys::{ConfirmPasswordProps, PasskeyRow, PasskeysEditProps};
 pub use settings::{
     AssignablePermission, AssignableRole, PermissionAbilities, PermissionIndexProps, PermissionRow, RoleAbilities,
     RoleIndexProps, RolePermissionsEditProps, RoleRow, RoleSummary, UserFilters, UserRoleIndexProps, UserRoleRow,
@@ -46,6 +48,9 @@ pub fn typescript() -> String {
         ApiTokenIndexProps::decl(&config),
         ApiTokenRow::decl(&config),
         NewApiToken::decl(&config),
+        ConfirmPasswordProps::decl(&config),
+        PasskeysEditProps::decl(&config),
+        PasskeyRow::decl(&config),
         TwoFactorEditProps::decl(&config),
         TwoFactorSetup::decl(&config),
         NewRecoveryCodes::decl(&config),

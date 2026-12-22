@@ -313,7 +313,7 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **Revoking deletes the row.** ShipKit marks it revoked because Passport does.
 - **Verification links open in the browser.** ShipKit also verifies through an API route.
 - **Login failures are counted together** for the web and the API, by email and IP.
-- **Not ported then:** two-factor and passkeys, which needed crates. Two-factor followed (below).
+- **Not ported then:** two-factor and passkeys, which needed crates. Both followed (below).
 
 ## MCP, channels, domains, emails, and browser tests (2026-12-22)
 
@@ -349,3 +349,15 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **A password reset asks for the code too**, because it signs the user in. Whoever reads the user's email still needs the phone.
 - **Tries are counted per account, not per IP**, as in ShipKit. Someone who knows the password can therefore hold up the owner's sign-in for a minute at a time; counting per IP would let them guess from many.
 - **The password is confirmed on a page of its own** (`/confirm-password`), for three hours, as in Laravel. The Password page keeps asking inside its form.
+
+## Passkeys (2026-12-22)
+
+**Decided (user).** Add `webauthn-rs`. It is pure Rust and needs no OpenSSL or other system library, but adds 90 packages to `Cargo.lock`. Its licence is MPL-2.0, which asks that changes to its own files be published and nothing of the app's. Its feature `danger-allow-state-serialisation` is on because the state is kept in the server's cache; the danger it names is keeping it in the browser.
+
+- **The state of a ceremony is in the cache, not the session,** so that taking it out is one atomic step and an answer sent twice at once is accepted once.
+- **The device must keep the account with the passkey** (a discoverable credential), because the login page does not ask for an email. `webauthn-rs` leaves that open, so `StartPasskeyRegistrationAction` sets it. An old security key without room for accounts cannot be used.
+- **No code after a passkey,** as in ShipKit: the device has already checked its owner.
+- **A page of its own,** where ShipKit has one Security page, because a handler calls one use case.
+- **No npm package.** Browsers read and write WebAuthn's JSON themselves. One that cannot is told so on the settings page and sees no button on the login page.
+- **The user names the passkey.** ShipKit guesses "Chrome on Mac" from the browser and shows the kind of device.
+- **Not reviewed by anyone else yet**, and tried only with Chrome's virtual device, not with a phone, a security key, or Safari.

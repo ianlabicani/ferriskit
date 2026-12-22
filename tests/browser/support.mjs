@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { after, before } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const PORT = 8002;
+const PORT = Number(process.env.BROWSER_PORT ?? 8002);
 export const URL_BASE = `http://localhost:${PORT}`;
 const TIMEOUT = 10_000;
 const CHROMES = [

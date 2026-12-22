@@ -3,7 +3,7 @@ import { globSync } from 'node:fs';
 import { test } from 'node:test';
 import { authorizeUrl, register } from './oauth.mjs';
 import { openPage } from './support.mjs';
-import { startSetup, turnOff, turnOn } from './two-factor.mjs';
+import { openConfirmed, startSetup, turnOff, turnOn } from './two-factor.mjs';
 
 const admin = (url) => async (page) => {
     await page.login();
@@ -62,6 +62,11 @@ const PAGES = {
     },
     'Settings/AiAssistants': admin('/settings/ai-assistants'),
     'Settings/Profile': admin('/settings/profile'),
+    'Settings/Passkeys': async (page) => {
+        await admin('')(page);
+        await openConfirmed(page, '/settings/passkeys');
+        return '/settings/passkeys';
+    },
     'Settings/Password': admin('/settings/password'),
     'Settings/ApiTokens/Index': admin('/settings/api-tokens'),
     'Settings/Permissions/Index': admin('/settings/permissions'),

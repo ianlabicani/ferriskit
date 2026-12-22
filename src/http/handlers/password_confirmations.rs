@@ -6,8 +6,10 @@ use laravel::prelude::*;
 
 use crate::features::access_control::Actor;
 use crate::features::accounts::UserPolicy;
+use crate::features::passkeys::PasskeyListQuery;
 use crate::http::handlers::settings::two_factor;
 use crate::http::password_confirmation;
+use crate::http::props::ConfirmPasswordProps;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -19,7 +21,14 @@ pub struct ConfirmPassword {
 pub async fn create(actor: Actor) -> laravel::Result<Page> {
     actor.user().authorize(UserPolicy::update, actor.user()).await?;
 
-    Ok(inertia::render("Auth/ConfirmPassword", ()))
+    let passkeys = PasskeyListQuery.handle(&actor).await?;
+
+    Ok(inertia::render(
+        "Auth/ConfirmPassword",
+        ConfirmPasswordProps {
+            has_passkeys: !passkeys.is_empty(),
+        },
+    ))
 }
 
 pub async fn store(actor: Actor, session: Session, Valid(_input): Valid<ConfirmPassword>) -> laravel::Result<Redirect> {

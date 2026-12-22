@@ -1,0 +1,34 @@
+---
+source: tests/passkeys/settings_page.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": {
+      "id": "[id]",
+      "name": "[name]",
+      "email": "[email]",
+      "emailVerified": true
+    },
+    "can": {
+      "viewRoles": false,
+      "viewPermissions": false,
+      "viewUsers": false
+    }
+  },
+  "flags": {},
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "passkeys": [
+    {
+      "id": "[id]",
+      "name": "My phone",
+      "createdAt": "[time]",
+      "lastUsedAt": null
+    }
+  ]
+}

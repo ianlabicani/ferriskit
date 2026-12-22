@@ -1,0 +1,49 @@
+---
+paths:
+    - 'src/features/passkeys/**'
+    - 'src/http/handlers/{passkey_sessions,passkey_confirmations,passkey_endpoints}.rs'
+    - 'src/http/handlers/settings/passkeys.rs'
+    - 'resources/js/lib/passkeys.ts'
+    - 'tests/passkeys/**'
+    - 'tests/passkeys_concurrency.rs'
+---
+
+# Passkeys
+
+Signing in with a device instead of a password (WebAuthn). Code in `src/features/passkeys/`, tests in `tests/passkeys/`. `webauthn-rs` checks every signature; never check one by hand. This is security code: change it only with a test that fails first.
+
+## Vocabulary
+
+- **Passkey**: a `Passkey`, the public half of a key a user's device or password manager holds.
+- **Device**: whatever holds the private half. It checks its owner's fingerprint, face, or PIN before answering.
+- **Ceremony**: one question to a device and its one answer, to make a passkey (**registration**) or to prove one (**sign-in**).
+- **Relying party**: this site as devices know it, the host of `app_url`.
+
+## Rules
+
+| Rule | Where |
+| --- | --- |
+| A ceremony has one answer, right or wrong, within five minutes (`CeremonyEnded`) | `end` (`ceremony.rs`); its state stays in the cache, never in the browser |
+| A registration is finished by the user who began it | the user's id in the ceremony's key |
+| A device that did not check its owner is refused (`NotVerified`) | `webauthn-rs`, which both ceremonies tell to require it |
+| A device whose use counter did not advance is a copy and is refused, even beside the real one | `VerifyPasskeyAction`, which locks the passkey (`tests/passkeys_concurrency.rs`) |
+| A passkey signs in the user it was made for, and nobody once removed (`NotRegistered`) | `VerifyPasskeyAction` |
+| A passkey is registered once in the whole app (`AlreadyRegistered`) | `RegisterPasskeyAction`, and the unique `credential_id` |
+| A passkey is both factors, so no code is asked for after it | `passkey_sessions::store`, the one handler that calls `Auth::login` without `sign_in` |
+| Adding and removing ask who is there first, with the password or a passkey of the same user | `require_password_confirmation`, `passkey_confirmations::store` |
+| Another user's passkey looks missing | `DeletePasskeyAction` |
+| Starting and answering are limited to ten requests a minute | the `passkey` throttle on the routes |
+
+Changing the app's host (`APP_URL`, or `APP_DOMAIN`) ends every passkey, because devices tie them to it. Resetting a password leaves passkeys alone. The cache must be one that every server shares.
+
+## Actions
+
+`StartPasskeyRegistrationAction`, `RegisterPasskeyAction`, `DeletePasskeyAction`, `StartPasskeySignInAction`, `VerifyPasskeyAction`.
+
+## Queries
+
+`PasskeyListQuery`.
+
+## Tests
+
+The Rust tests replay what Chrome answered (`tests/passkeys/recording.json`), because they have no device to sign with. `tests/browser/record-passkeys.mjs` makes the recording again; it says when and how. `tests/browser/passkeys.test.mjs` uses a virtual device in a real browser.

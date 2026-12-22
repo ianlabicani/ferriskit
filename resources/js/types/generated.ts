@@ -24,6 +24,12 @@ export type ApiTokenRow = { id: string, name: string, createdAt: string, lastUse
 
 export type NewApiToken = { id: string, name: string, secret: string, };
 
+export type ConfirmPasswordProps = { hasPasskeys: boolean, };
+
+export type PasskeysEditProps = { passkeys: Array<PasskeyRow>, };
+
+export type PasskeyRow = { id: string, name: string, createdAt: string, lastUsedAt: string | null, };
+
 export type TwoFactorEditProps = { enabled: boolean, recoveryCodesLeft: number, 
 /**
  * Set while the owner still has to show that their app works.

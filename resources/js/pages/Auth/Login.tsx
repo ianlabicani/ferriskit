@@ -1,5 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { FormField } from '@/components/form-field';
+import { PasskeyButton } from '@/components/passkey-button';
 import { PasswordInput } from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -7,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AuthLayout } from '@/layouts/auth-layout';
 import { create as forgotPassword } from '@/routes/password_resets';
+import { create as startPasskey, store as finishPasskey } from '@/routes/passkey_sessions';
 import { create as register } from '@/routes/registrations';
 import { store } from '@/routes/sessions';
 
@@ -41,6 +43,7 @@ export default function Login() {
                     </>
                 )}
             </Form>
+            <PasskeyButton start={startPasskey()} finish={finishPasskey()} label="Log in with a passkey" />
             <p className="text-center text-sm text-muted-foreground">
                 No account yet?{' '}
                 <Link href={register()} className="underline">
