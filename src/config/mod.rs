@@ -7,4 +7,5 @@ pub mod flags;
 pub mod proxies;
 pub mod services;
 pub mod slow_queries;
+pub mod trusted_apps;
 pub mod workflow;

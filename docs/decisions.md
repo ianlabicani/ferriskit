@@ -339,6 +339,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **A used credential disconnects the app** (RFC 9700, 4.14.2), where Passport only refuses it. The cost: an assistant that refreshes twice at once must be approved again.
 - **A bad request gets an error page, not a redirect** with an error, which RFC 9700 allows, because anyone may register an app.
 - **Not built:** client ID metadata documents (this server would fetch addresses strangers name), a revocation endpoint (the user disconnects in Settings), and cleaning up apps nobody approved. Registration is limited to 10 a minute for each address.
+- **Apps are answered only at trusted addresses** (`TRUSTED_APPS`), as ShipKit limits its redirect domains. Any site could otherwise register as "Claude" and show users a real approval page. claude.ai, chatgpt.com, and the user's own computer are always trusted, and so are the schemes of Cursor and VS Code, which only open a program there; ShipKit leaves those out until they are configured. The address is checked again at each approval, so apps registered before the list are covered.
 - **Not reviewed by anyone else yet.** Have a person who knows OAuth read it before real users connect apps.
 
 ## Two-factor authentication (2026-12-22)

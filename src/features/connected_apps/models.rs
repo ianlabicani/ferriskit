@@ -25,9 +25,10 @@ pub struct AppClient {
 }
 
 impl AppClient {
-    /// Whether the app said, when it registered, that it may be answered at `uri`.
+    /// Whether the app said, when it registered, that it may be answered at `uri`, and that address is
+    /// still trusted.
     pub fn may_redirect_to(&self, uri: &str) -> bool {
-        let Some(asked) = RedirectUri::parse(uri) else {
+        let Some(asked) = RedirectUri::parse(uri).filter(RedirectUri::is_trusted) else {
             return false;
         };
         self.redirect_uris
@@ -119,7 +120,7 @@ impl AppClientFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<AppClient> {
         create!(AppClient {
             name: fake.word(),
-            redirect_uris: vec!["https://partner.test/callback".to_string()],
+            redirect_uris: vec!["https://claude.ai/callback".to_string()],
         })
     }
 }
@@ -133,7 +134,7 @@ impl AppGrantFactory {
         create!(AppGrant {
             user: User::factory(),
             app_client: AppClient::factory(),
-            redirect_uri: "https://partner.test/callback",
+            redirect_uri: "https://claude.ai/callback",
             code_challenge: "used",
             refresh_id: Some(str::uuid()),
             expires_at: laravel::now() + 30.days(),

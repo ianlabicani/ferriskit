@@ -3,6 +3,7 @@
 use app::features::access_control::Actor;
 use app::features::connected_apps::{AppClient, AppGrant, DeleteUnapprovedAppClientsAction, DisconnectAppAction};
 use app::models::User;
+use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
@@ -60,9 +61,9 @@ async fn an_app_must_name_addresses_it_may_be_answered_at(app: Application) -> l
     for redirect_uris in [
         json!(null),
         json!([]),
-        json!(["https://good.test/", "javascript://good.test/"]),
+        json!(["https://claude.ai/", "javascript://claude.ai/"]),
         json!([7]),
-        json!(vec!["https://good.test/"; 11]),
+        json!(vec!["https://claude.ai/"; 11]),
     ] {
         let answer: Value = app
             .post("/oauth/register")
@@ -74,6 +75,70 @@ async fn an_app_must_name_addresses_it_may_be_answered_at(app: Application) -> l
     }
     assert_eq!(AppClient::query().count().await?, 0);
     Ok(())
+}
+
+async fn register(app: &Application, redirect_uri: &str) -> TestResponse {
+    app.post("/oauth/register")
+        .json(json!({ "client_name": "Claude", "redirect_uris": [redirect_uri] }))
+        .await
+}
+
+/// Otherwise any site could call itself Claude and ask users to approve it.
+#[laravel::test]
+async fn an_app_registers_only_to_be_answered_at_a_trusted_site(app: Application) -> laravel::Result<()> {
+    for uri in [
+        "https://evil.test/callback",
+        "https://claude.ai.evil.test/callback",
+        "https://evil.claude.ai/callback",
+        "https://claude.ai:8443/callback",
+        "com.example.app://callback",
+    ] {
+        let answer: Value = register(&app, uri).await.assert_bad_request().json();
+        assert_eq!(answer["error"], "invalid_redirect_uri", "{uri}");
+    }
+    assert_eq!(AppClient::query().count().await?, 0);
+
+    for uri in [
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "http://localhost:33418/callback",
+        "http://127.0.0.1:9/callback",
+        "cursor://anysphere.cursor-mcp/oauth/callback",
+    ] {
+        register(&app, uri).await.assert_created();
+    }
+    Ok(())
+}
+
+fn trusting_more_apps() -> Application {
+    app::testing::configure()
+        .with_envs([("TRUSTED_APPS", "https://partner.test:8443, com.example.app://")])
+        .create()
+}
+
+#[laravel::test(app = trusting_more_apps)]
+async fn the_owner_can_trust_more_apps(app: Application) {
+    register(&app, "https://partner.test:8443/cb").await.assert_created();
+    register(&app, "com.example.app://callback").await.assert_created();
+    register(&app, "https://claude.ai/callback").await.assert_created();
+    register(&app, "https://partner.test/cb").await.assert_bad_request();
+}
+
+#[test]
+fn an_entry_that_is_not_one_site_or_app_stops_the_app_from_starting() {
+    for entry in [
+        "*",
+        "https://",
+        "https://*.partner.test",
+        "https://partner.test/cb",
+        "http://partner.test",
+        "partner.test",
+        "myapp://",
+    ] {
+        let started =
+            std::panic::catch_unwind(|| app::testing::configure().with_envs([("TRUSTED_APPS", entry)]).create());
+        assert!(started.is_err(), "{entry}");
+    }
 }
 
 /// Anyone may register any number of apps, so those nobody approves must not pile up.

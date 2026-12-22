@@ -9,7 +9,7 @@ use serde_json::Value;
 /// RFC 7636's own example (appendix B).
 pub const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 pub const CHALLENGE: &str = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
-pub const CALLBACK: &str = "https://partner.test/callback";
+pub const CALLBACK: &str = "https://claude.ai/callback";
 
 /// The query string an app opens `/oauth/authorize` with.
 pub fn asking(client: &AppClient, change: &[(&str, &str)]) -> String {
@@ -56,7 +56,7 @@ pub async fn approve(app: &Application, user: &User, client: &AppClient) -> Stri
         .await;
     let location = response.header("location").expect("a redirect").to_string();
     let query = location
-        .strip_prefix("https://partner.test/callback?")
+        .strip_prefix("https://claude.ai/callback?")
         .expect("the app's address");
     let code = query
         .split('&')

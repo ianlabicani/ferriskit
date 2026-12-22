@@ -24,10 +24,10 @@ expression: page.page().props
     "<title data-inertia=\"title\">Laravel</title>"
   ],
   "appName": "Claude",
-  "destination": "partner.test",
+  "destination": "claude.ai",
   "request": {
     "client_id": "[id]",
-    "redirect_uri": "https://partner.test/callback",
+    "redirect_uri": "https://claude.ai/callback",
     "state": "state-123",
     "code_challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
   }

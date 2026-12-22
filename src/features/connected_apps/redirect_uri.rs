@@ -1,5 +1,7 @@
+use crate::config::trusted_apps::TrustedApps;
+
 /// Apps on a user's computer that open links of their own instead of a web address. A scheme with a
-/// dot in it, such as `com.example.app`, belongs to its domain's owner and needs no entry.
+/// dot in it, such as `com.example.app`, belongs to its domain's owner, who must be trusted by name.
 const APP_SCHEMES: [&str; 4] = ["claude", "cursor", "vscode", "vscode-insiders"];
 
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
@@ -47,6 +49,20 @@ impl<'a> RedirectUri<'a> {
     pub fn matches(&self, asked: &Self) -> bool {
         let same_port = self.port == asked.port || self.scheme == "http";
         same_port && (self.scheme, self.host, self.rest) == (asked.scheme, asked.host, asked.rest)
+    }
+
+    /// Whether an app may be answered here at all: on the user's own computer, or at a site or app in
+    /// [`TrustedApps`]. Exact, so neither `claude.ai.evil.test` nor another port passes.
+    pub fn is_trusted(&self) -> bool {
+        let owner = match (self.scheme, self.port) {
+            ("http", _) => return true,
+            (scheme, _) if APP_SCHEMES.contains(&scheme) => return true,
+            ("https", Some(port)) => format!("https://{}:{port}", self.host),
+            ("https", None) => format!("https://{}", self.host),
+            (scheme, _) => format!("{scheme}://"),
+        };
+        let config = laravel::config();
+        config.section::<TrustedApps>().listed().contains(&owner.as_str())
     }
 
     /// The part that tells a person where they will be sent.

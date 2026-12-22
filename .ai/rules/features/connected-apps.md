@@ -24,7 +24,8 @@ FerrisKit is an OAuth 2.1 authorization server for its own MCP tools, so an AI a
 
 | Rule | Where |
 | --- | --- |
-| Any app may register; it gains nothing until a user approves it | `RegisterAppClientAction`; `clients::store` is one of the handler check's guest entries |
+| Any app may register, if it is answered at a trusted address; it gains nothing until a user approves it | `clients::store`, one of the handler check's guest entries |
+| A trusted address is on the user's own computer, at claude.ai or chatgpt.com, or named in `TRUSTED_APPS`; taking a site off the list stops new approvals of its apps, not the ones users gave | `TrustedApps`, `RedirectUri::is_trusted`, asked again by `AppClient::may_redirect_to` |
 | An app is answered only at an address it registered, exactly, except for the port of a program on the user's computer | `RedirectUri::matches`, `AppClientQuery`, `ApproveAppAction` |
 | An address is `https`, on this computer, or an app's own scheme; one that two parsers could read differently is refused | `RedirectUri::parse` |
 | A request that cannot be trusted is answered with an error page here, never by sending the user on | `authorizations::create` |

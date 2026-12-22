@@ -62,7 +62,7 @@ async fn a_code_works_only_for_the_app_that_asked_and_can_prove_it(app: Applicat
         &exchange(&app, &client, &code, &[("code_verifier", "")]).await,
         "invalid_request",
     );
-    let elsewhere = [("redirect_uri", "https://partner.test/other")];
+    let elsewhere = [("redirect_uri", "https://claude.ai/other")];
     refused(&exchange(&app, &client, &code, &elsewhere).await, "invalid_grant");
     refused(&exchange(&app, &other, &code, &[]).await, "invalid_grant");
     refused(&exchange(&app, &client, "made-up", &[]).await, "invalid_grant");

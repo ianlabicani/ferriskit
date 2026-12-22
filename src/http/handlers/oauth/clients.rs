@@ -10,12 +10,12 @@ use crate::http::resources::oauth::{OAuthError, RegisteredClientResource};
 const MAX_REDIRECT_URIS: usize = 10;
 const MAX_NAME: usize = 100;
 
-/// Anyone may register an app: it gains nothing until a user approves it.
+/// Anyone may register an app that is answered at a trusted address: it gains nothing until a user approves it.
 pub async fn store(Json(body): Json<Value>) -> laravel::Result<Response> {
     let Some(redirect_uris) = redirect_uris(&body["redirect_uris"]) else {
         return Ok(OAuthError::new(
             "invalid_redirect_uri",
-            "Send 1 to 10 redirect_uris, each https, on this computer, or an app's own scheme.",
+            "Send 1 to 10 redirect_uris, each on this computer or at a site trusted here. This server's owner can add one to TRUSTED_APPS.",
         )
         .into_response());
     };
@@ -34,7 +34,7 @@ fn redirect_uris(sent: &Value) -> Option<Vec<String>> {
     sent.iter()
         .map(|uri| {
             uri.as_str()
-                .filter(|uri| RedirectUri::parse(uri).is_some())
+                .filter(|uri| RedirectUri::parse(uri).is_some_and(|uri| uri.is_trusted()))
                 .map(String::from)
         })
         .collect()

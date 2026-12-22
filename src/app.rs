@@ -7,6 +7,7 @@ use laravel::{Application, db, inertia, model};
 use crate::config::domains::Domains;
 use crate::config::proxies::Proxies;
 use crate::config::slow_queries::SlowQueries;
+use crate::config::trusted_apps::TrustedApps;
 use crate::errors::{domain_error, expired_page};
 use crate::features::access_control::AccessControlError;
 use crate::features::mailbox::{self, MailboxTransport};
@@ -32,6 +33,8 @@ pub fn configure() -> ApplicationBuilder {
             }
         })
         .with_services(|app| {
+            // Read now, so a mistyped entry stops the app from starting instead of failing a sign-in.
+            app.config().section::<TrustedApps>().listed();
             app.mail().extend("mailbox", async |_, _| Ok(MailboxTransport));
             if app.config().app.env.is_production() {
                 app.instance(PasswordRule::min(12).letters().mixed_case().numbers().symbols());

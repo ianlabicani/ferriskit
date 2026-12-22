@@ -33,6 +33,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | An API handler binds no model | `api_handlers_bind_no_models` in `tests/architecture/main.rs`, proven in `delivery_fixtures.rs` |
 | An MCP tool authorizes first, a consequential one waits for its confirmation, a public one only reads | The `Tool` trait and `Registered::public` (compile errors); `tests/mcp/` |
 | An app's code and refresh token work once, for that app alone, and a used one disconnects it | `tests/connected_apps/exchanging.rs`, `tests/connected_apps_concurrency.rs` |
+| An app is answered only at a trusted address, and a mistyped `TRUSTED_APPS` stops the app from starting | `tests/connected_apps/clients.rs`, `tests/connected_apps/authorizing.rs` |
 | A user is sent on only to an address the app registered | `tests/connected_apps/authorizing.rs`, the unit tests of `RedirectUri` |
 | An MCP resource or prompt authorizes first, and its refusal does not say whether a record exists | The `Resource` and `Prompt` traits (compile errors); `tests/mcp/resources.rs`, `tests/mcp/prompts.rs` |
 | No MCP tool changes who may do what | `no_mcp_tool_calls_an_action_that_grants` in `tests/architecture/main.rs`; `no_tool_changes_who_may_do_what` in `tests/mcp/tools.rs` |

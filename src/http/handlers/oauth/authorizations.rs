@@ -43,8 +43,9 @@ pub async fn create(actor: Actor, Query(asked): Query<Asked>) -> laravel::Result
 
     let request = asked.checked()?;
     let client = AppClientQuery.handle(request.client_id, &request.redirect_uri).await?;
-    let client =
-        client.ok_or_else(|| refused("This app is not registered here, or asked to be answered elsewhere."))?;
+    let client = client.ok_or_else(|| {
+        refused("This app is not registered here, or asked to be answered at an address it may not use.")
+    })?;
 
     Ok(inertia::render(
         "OAuth/Authorize",

@@ -65,6 +65,32 @@ async fn an_unverified_user_cannot_connect_an_app(app: Application) -> laravel::
     Ok(())
 }
 
+/// One that registered before its site was taken off the list, or before there was one.
+#[laravel::test]
+async fn a_registered_app_whose_site_is_not_trusted_cannot_be_approved(app: Application) -> laravel::Result<()> {
+    let evil = "https://evil.test/callback";
+    let client = create!(AppClient::factory() { redirect_uris: vec![evil.to_string()] }).await?;
+    let user = User::factory().create().await?;
+    let session = confirmed(&app, &user).await;
+
+    app.get(asking(&client, &[("redirect_uri", evil)]))
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .await
+        .assert_bad_request();
+    let mut approval = answer(&client);
+    approval[1].1 = evil.to_string();
+    app.post("/oauth/authorize")
+        .acting_as(&user)
+        .with_cookies_from(&session)
+        .form(approval)
+        .await
+        .assert_bad_request();
+
+    assert_eq!(AppGrant::query().count().await?, 0);
+    Ok(())
+}
+
 /// Never sent on to the address it named: anyone can register an app.
 #[laravel::test]
 async fn a_request_that_cannot_be_trusted_stops_here(app: Application) -> laravel::Result<()> {
@@ -76,7 +102,7 @@ async fn a_request_that_cannot_be_trusted_stops_here(app: Application) -> larave
         ("client_id", "019b0000-0000-7000-8000-000000000000"),
         ("client_id", "nobody"),
         ("redirect_uri", "https://evil.test/callback"),
-        ("redirect_uri", "https://partner.test/callback/more"),
+        ("redirect_uri", "https://claude.ai/callback/more"),
         ("response_type", "token"),
         ("code_challenge", "short"),
         ("code_challenge_method", "plain"),
@@ -136,7 +162,7 @@ async fn denying_tells_the_app_and_gives_it_nothing(app: Application) -> laravel
 
     assert_eq!(
         response.header("location"),
-        Some("https://partner.test/callback?error=access_denied&state=a%20b%26c&iss=http%3A%2F%2Flocalhost%3A8000")
+        Some("https://claude.ai/callback?error=access_denied&state=a%20b%26c&iss=http%3A%2F%2Flocalhost%3A8000")
     );
     assert_eq!(AppGrant::query().count().await?, 0);
     Ok(())
@@ -156,7 +182,7 @@ async fn approving_from_the_page_leaves_it(app: Application) -> laravel::Result<
         .form(answer(&client))
         .await
         .assert_status(409)
-        .assert_header_contains("X-Inertia-Location", "https://partner.test/callback?code=");
+        .assert_header_contains("X-Inertia-Location", "https://claude.ai/callback?code=");
     Ok(())
 }
 
