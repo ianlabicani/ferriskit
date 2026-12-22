@@ -53,6 +53,7 @@ Each rule an agent could break is paired with the check that fails when it is br
 | No lazy-loaded relationship (an N+1 query) | The framework: relationships load only through `with` (`docs/model-relationships.md`) |
 | A check is not deleted, thinned, or skipped without a reason | `check:weakened`, proven in `tests/workflow/weakened.rs` |
 | A hand-back leads with what the user can check | `laravel ship` ends by asking for it (`tests/workflow/ship.rs`); that it is written, and true, is left to review |
+| A change a revert could not undo is confirmed with the user before it ships | `laravel ship` warns about a migration that drops, renames, or changes a column (`tests/workflow/ship.rs`); asking is left to review |
 | Worktrees of one clone ship one at a time | The lock in `src/console/ship_lock.rs`, proven in `tests/workflow/ship.rs` |
 | A worktree is set up apart from the main checkout, and removed only when no work is lost | `laravel worktree`, proven in `tests/worktree.rs`; that a session uses one is left to review |
 | Nothing red, uncommitted, or conflicting is pushed; every push is reviewed | `laravel ship`, proven in `tests/workflow/ship.rs` and `tests/workflow/review.rs` |

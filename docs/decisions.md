@@ -370,4 +370,5 @@ Ported from what ShipKit gained the same day.
 - **A worktree's database sits beside the main one**, as `<database>_worktree_<name>`, on the server the main `.env` names. ShipKit uses SQLite files; FerrisKit is Postgres only. The commands that fill it are given its URL outright, whatever the shell or the main `.env` says, because one of them empties it. A worktree whose `.env` names the main database is refused.
 - **`.env` is written last**, so its presence means the setup finished, and running again never empties a database in use.
 - **`package.json` has a name.** Without one, npm writes the worktree's folder name into the lock file, and `ship` refuses the change.
-- **Not copied: shipping without being asked.** ShipKit's agents now ship as soon as the checks pass, each in a worktree of its own, and the user reviews in production. That is a standing permission to push, so it is the user's to give. Here agents still push only when asked, and a worktree is for sessions that run beside each other.
+- **Agents ship without being asked** (the user's decision, 2026-12-22, as in ShipKit). Each change is built in a worktree and pushed once every check is green, and the user reviews what is live. They still ask before a change a revert could not undo.
+- **No setting for the production address**, which ShipKit has: nothing would read it but the agent.

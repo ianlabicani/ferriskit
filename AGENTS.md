@@ -70,7 +70,9 @@ Before planning or editing a file, read the rule files `.ai/rules/index.md` maps
 
 ## Workflow
 
-- Trunk-based: small commits on `main`, each with its test. Push only when the user asks, with `laravel ship`: it rebases, runs every check, pushes, and reviews (`.ai/rules/branches.md`).
+- Each change gets a worktree of its own: before the first edit, run `laravel worktree <name>` from the main checkout and move the session into the folder it prints, unless it already runs in one.
+- Trunk-based: small commits, each with its test. Asking for a change is the request to ship it: once `laravel check` is green (and `npm run test:browser`, when the frontend changed), run `laravel ship` without waiting for the user to look. It rebases, runs every check, pushes to `main`, and reviews (`.ai/rules/branches.md`).
+- Ask first only when a revert could not undo the change, or when the user asked to see it before it ships.
 - Work that is not ready for users goes behind a flag (`.ai/rules/flags.md`).
 - `laravel doctor` checks the GitHub settings and tools this relies on.
 - For a behaviour change or bug fix, show a test failing without the change first.

@@ -290,7 +290,7 @@ Ask, do not assume (made decisions are in decisions.md):
 
 ## 11. Working rules for this repository
 
-- Trunk-based: work on `main` in small increments, each with its test; `laravel ship` pushes, and only when the user asks.
+- Trunk-based: small increments, each with its test, built in a worktree and pushed to `main` with `laravel ship` as soon as every check is green. Ask first when a revert could not undo the change.
 - For a behaviour change or a bug fix, show a regression test failing without the change first.
 - Never weaken, skip, or work around a check; a change to a check says why in its commit message.
 - Read the installed Laravel Rust docs for every API you use.
