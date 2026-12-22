@@ -84,6 +84,24 @@ impl DeletePasskeyAction {
     }
 }
 
+/// Removes every passkey of `owner`, so nobody who added one gets in after a password reset.
+pub struct DeleteAllPasskeysAction;
+
+impl DeleteAllPasskeysAction {
+    pub async fn handle(&self, owner: &User) -> laravel::Result<()> {
+        db::transaction(async |_| {
+            let passkeys = Passkey::query().filter(Passkey::user_id.eq(owner.id)).get().await?;
+            for passkey in passkeys {
+                passkey.delete().await?;
+            }
+            Ok(())
+        })
+        .await?;
+        tracing::info!(user.id = %owner.id, "All passkeys removed");
+        Ok(())
+    }
+}
+
 /// Asks whoever is there for a passkey, without asking who they are.
 pub struct StartPasskeySignInAction;
 

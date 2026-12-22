@@ -11,7 +11,10 @@ export default function ResetPassword({ email }: ResetPasswordProps) {
     const token = decodeURIComponent(new URL(usePage().url, 'http://localhost').pathname.split('/').pop() ?? '');
 
     return (
-        <AuthLayout title="Set a new password" description="Choose a new password for your account.">
+        <AuthLayout
+            title="Set a new password"
+            description="This also removes your passkeys and API tokens and disconnects your apps, in case someone else added them."
+        >
             <Form
                 action={update()}
                 transform={(data) => ({ ...data, token, email })}

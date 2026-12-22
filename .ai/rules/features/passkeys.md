@@ -31,14 +31,15 @@ Signing in with a device instead of a password (WebAuthn). Code in `src/features
 | A passkey is registered once in the whole app (`AlreadyRegistered`) | `RegisterPasskeyAction`, and the unique `credential_id` |
 | A passkey is both factors, so no code is asked for after it | `passkey_sessions::store`, the one handler that calls `Auth::login` without `sign_in` |
 | Adding and removing ask who is there first, with the password or a passkey of the same user | `require_password_confirmation`, `passkey_confirmations::store` |
+| A password reset removes every passkey, because whoever knew the old password may have added one | `delete_passkeys` in `src/listeners/mod.rs`. Changing a known password keeps them |
 | Another user's passkey looks missing | `DeletePasskeyAction` |
 | Starting and answering are limited to ten requests a minute | the `passkey` throttle on the routes |
 
-Changing the app's host (`APP_URL`, or `APP_DOMAIN`) ends every passkey, because devices tie them to it. Resetting a password leaves passkeys alone. The cache must be one that every server shares.
+Changing the app's host (`APP_URL`, or `APP_DOMAIN`) ends every passkey, because devices tie them to it. The cache must be one that every server shares.
 
 ## Actions
 
-`StartPasskeyRegistrationAction`, `RegisterPasskeyAction`, `DeletePasskeyAction`, `StartPasskeySignInAction`, `VerifyPasskeyAction`.
+`StartPasskeyRegistrationAction`, `RegisterPasskeyAction`, `DeletePasskeyAction`, `DeleteAllPasskeysAction`, `StartPasskeySignInAction`, `VerifyPasskeyAction`.
 
 ## Queries
 

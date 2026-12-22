@@ -360,6 +360,7 @@ The spec left this for Laravel Rust 1.0. It was built now because Claude and Cha
 - **No code after a passkey,** as in ShipKit: the device has already checked its owner.
 - **A page of its own,** where ShipKit has one Security page, because a handler calls one use case.
 - **No npm package.** Browsers read and write WebAuthn's JSON themselves. One that cannot is told so on the settings page and sees no button on the login page.
+- **A password reset removes every passkey** (the user's decision, 2026-12-22, after the security review). They were kept at first, which let whoever had added one keep signing in. The cost: an owner who only forgot the password adds theirs again, and whoever reads the owner's email can remove them. The reset page says so.
 - **The user names the passkey.** ShipKit guesses "Chrome on Mac" from the browser and shows the kind of device.
 - **Not reviewed by anyone else yet**, and tried only with Chrome's virtual device, not with a phone, a security key, or Safari.
 

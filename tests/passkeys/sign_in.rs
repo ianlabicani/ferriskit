@@ -1,5 +1,7 @@
 use app::features::passkeys::Passkey;
 use app::features::two_factor::Authenticator;
+use laravel::auth::ResetPasswordEmail;
+use laravel::mail;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
@@ -130,6 +132,35 @@ async fn a_removed_passkey_signs_nobody_in(app: Application) -> laravel::Result<
     refused
         .assert_invalid_messages(&[("passkey", "This passkey is not registered here.")])
         .assert_guest();
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_password_reset_removes_the_owners_passkeys(app: Application) -> laravel::Result<()> {
+    let mail = mail::fake();
+    let (user, _) = registered(&app).await?;
+    let anothers = Passkey::factory().create().await?;
+
+    app.post("/forgot-password")
+        .form([("email", user.email.as_str())])
+        .await;
+    let token = mail.queued::<ResetPasswordEmail>()[0].mailable().token.clone();
+    app.post("/reset-password")
+        .form([
+            ("token", token.as_str()),
+            ("email", user.email.as_str()),
+            ("password", "brand-new-secret"),
+            ("password_confirmation", "brand-new-secret"),
+        ])
+        .await
+        .assert_redirect_to("/dashboard");
+    app.post("/logout").await;
+
+    sign_in(&app, "one", &recording().first)
+        .await?
+        .assert_invalid_messages(&[("passkey", "This passkey is not registered here.")])
+        .assert_guest();
+    assert!(Passkey::find(anothers.id).await?.is_some());
     Ok(())
 }
 

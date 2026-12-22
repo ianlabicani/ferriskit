@@ -7,8 +7,8 @@ mod models;
 mod queries;
 
 pub use actions::{
-    DeletePasskeyAction, RegisterPasskeyAction, StartPasskeyRegistrationAction, StartPasskeySignInAction,
-    VerifyPasskeyAction,
+    DeleteAllPasskeysAction, DeletePasskeyAction, RegisterPasskeyAction, StartPasskeyRegistrationAction,
+    StartPasskeySignInAction, VerifyPasskeyAction,
 };
 pub use ceremony::Started;
 pub use errors::PasskeyError;
