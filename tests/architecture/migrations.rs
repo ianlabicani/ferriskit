@@ -16,6 +16,10 @@ const SAFE_CASCADES: &[(&str, &str)] = &[
         "the User and Role `deleting` hooks check the last super admin and roles in use first",
     ),
     ("create_api_tokens_table", "a token means nothing without its owner"),
+    (
+        "create_app_grants_table",
+        "an approval means nothing without its user and its app",
+    ),
 ];
 
 pub fn check(file: &str, source: &str) -> Vec<Violation> {

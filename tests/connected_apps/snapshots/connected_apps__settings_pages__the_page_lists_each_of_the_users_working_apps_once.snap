@@ -1,0 +1,36 @@
+---
+source: tests/connected_apps/settings_pages.rs
+expression: page.page().props
+---
+{
+  "errors": {},
+  "name": "Laravel",
+  "status": null,
+  "auth": {
+    "user": {
+      "id": "[id]",
+      "name": "[name]",
+      "email": "[email]",
+      "emailVerified": true
+    },
+    "can": {
+      "viewRoles": false,
+      "viewPermissions": false,
+      "viewUsers": false
+    }
+  },
+  "flags": "[flags]",
+  "head": [
+    "<title data-inertia=\"title\">Laravel</title>"
+  ],
+  "mcpUrl": "http://localhost:8000/mcp",
+  "publicMcpUrl": "http://localhost:8000/mcp/public",
+  "connectedApps": [
+    {
+      "id": "[id]",
+      "name": "Claude",
+      "approvedAt": "[time]",
+      "lastUsedAt": null
+    }
+  ]
+}

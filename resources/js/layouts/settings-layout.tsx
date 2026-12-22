@@ -1,11 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
-import { KeyRound, KeySquare, LockKeyhole, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { Bot, KeyRound, KeySquare, LockKeyhole, ShieldCheck, UserRound, Users } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
+import { edit as aiAssistants } from '@/routes/settings/ai_assistants';
 import { index as apiTokens } from '@/routes/settings/api_tokens';
 import { edit as password } from '@/routes/settings/password';
 import { index as permissions } from '@/routes/settings/permissions';
@@ -17,6 +18,7 @@ import type { NavItem } from '@/types/navigation';
 const accountItems: NavItem[] = [
     { title: 'Profile', href: profile(), icon: UserRound },
     { title: 'Password', href: password(), icon: LockKeyhole },
+    { title: 'AI assistants', href: aiAssistants(), icon: Bot },
     { title: 'API tokens', href: apiTokens(), icon: KeySquare },
 ];
 

@@ -18,15 +18,27 @@ export type ProfileEditProps = { can: ProfileAbilities, };
 
 export type ProfileAbilities = { delete: boolean, };
 
-export type ApiTokenIndexProps = { 
-/**
- * Where an AI client connects, with one of these tokens.
- */
-mcpUrl: string, tokens: Array<ApiTokenRow>, pagination: PaginationProps, };
+export type ApiTokenIndexProps = { tokens: Array<ApiTokenRow>, pagination: PaginationProps, };
 
 export type ApiTokenRow = { id: string, name: string, createdAt: string, lastUsedAt: string | null, expiresAt: string, };
 
 export type NewApiToken = { id: string, name: string, secret: string, };
+
+export type AppAuthorizeProps = { 
+/**
+ * What the app calls itself; nobody checked it.
+ */
+appName: string, 
+/**
+ * Where the user goes after answering, which is checked.
+ */
+destination: string, request: AppRequest, };
+
+export type AppRequest = { client_id: string, redirect_uri: string, state: string | null, code_challenge: string, };
+
+export type AiAssistantsEditProps = { mcpUrl: string, publicMcpUrl: string, connectedApps: Array<ConnectedAppRow>, };
+
+export type ConnectedAppRow = { id: string, name: string, approvedAt: string, lastUsedAt: string | null, };
 
 export type MailboxIndexProps = { messages: Array<MailboxMessageRow>, pagination: PaginationProps, };
 

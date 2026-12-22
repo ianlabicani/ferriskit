@@ -2,6 +2,7 @@
 //! `.ai/rules/api.md`.
 
 pub mod mcp;
+pub mod oauth;
 
 use laravel::str::Uuid;
 use laravel::time::Timestamp;

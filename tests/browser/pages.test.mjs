@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { test } from 'node:test';
+import { authorizeUrl, register } from './oauth.mjs';
 import { openPage } from './support.mjs';
 
 const admin = (url) => async (page) => {
@@ -40,6 +41,12 @@ const PAGES = {
         await page.goto('/dev/mailbox');
         return page.until(() => document.querySelector('a[href*="/dev/mailbox/"]')?.pathname);
     },
+    'OAuth/Authorize': async (page) => {
+        const client = await register('http://127.0.0.1:9/callback');
+        await admin('')(page);
+        return authorizeUrl(client);
+    },
+    'Settings/AiAssistants': admin('/settings/ai-assistants'),
     'Settings/Profile': admin('/settings/profile'),
     'Settings/Password': admin('/settings/password'),
     'Settings/ApiTokens/Index': admin('/settings/api-tokens'),

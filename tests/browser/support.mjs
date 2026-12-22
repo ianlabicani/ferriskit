@@ -10,7 +10,7 @@ import { after, before } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const PORT = 8002;
-const URL_BASE = `http://localhost:${PORT}`;
+export const URL_BASE = `http://localhost:${PORT}`;
 const TIMEOUT = 10_000;
 const CHROMES = [
     process.env.CHROME_PATH,
@@ -218,14 +218,19 @@ class Page {
 
     /** Clicks, with the mouse, the enabled button or link of this exact name. */
     async click(name) {
-        const point = await this.until((name) => {
+        const point = await this.until(async (name) => {
             const scope = document.querySelector('[role=dialog]') ?? document;
             const found = [...scope.querySelectorAll('button, a')].find(
                 (each) => (each.getAttribute('aria-label') ?? each.textContent).trim() === name && !each.disabled,
             );
             found?.scrollIntoView({ block: 'center' });
+            const before = found?.getBoundingClientRect();
+            // A font or an image that arrives now would move it from under the mouse.
+            await new Promise((later) => setTimeout(later, 50));
             const box = found?.getBoundingClientRect();
-            return box?.width ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+            return box?.width && box.x === before.x && box.y === before.y
+                ? { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+                : null;
         }, name);
         for (const type of ['mousePressed', 'mouseReleased']) {
             await this.send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 });

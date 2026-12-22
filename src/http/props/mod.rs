@@ -3,6 +3,7 @@
 //! writes to `resources/js/types/generated.ts`. See `.ai/rules/props.md`.
 
 mod accounts;
+mod connected_apps;
 mod mailbox;
 mod pagination;
 pub mod settings;
@@ -13,6 +14,7 @@ pub use accounts::{
     ApiTokenIndexProps, ApiTokenRow, NewApiToken, ProfileAbilities, ProfileEditProps, ResetPasswordProps,
     VerifyEmailProps,
 };
+pub use connected_apps::{AiAssistantsEditProps, AppAuthorizeProps, AppRequest, ConnectedAppRow};
 pub use mailbox::{MailboxIndexProps, MailboxMessageDetail, MailboxMessageRow, MailboxShowProps};
 pub use pagination::{PageLink, PaginationProps, SearchFilters};
 pub use settings::{
@@ -42,6 +44,10 @@ pub fn typescript() -> String {
         ApiTokenIndexProps::decl(&config),
         ApiTokenRow::decl(&config),
         NewApiToken::decl(&config),
+        AppAuthorizeProps::decl(&config),
+        AppRequest::decl(&config),
+        AiAssistantsEditProps::decl(&config),
+        ConnectedAppRow::decl(&config),
         MailboxIndexProps::decl(&config),
         MailboxMessageRow::decl(&config),
         MailboxShowProps::decl(&config),

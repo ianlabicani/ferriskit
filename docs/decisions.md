@@ -313,12 +313,12 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **Revoking deletes the row.** ShipKit marks it revoked because Passport does.
 - **Verification links open in the browser.** ShipKit also verifies through an API route.
 - **Login failures are counted together** for the web and the API, by email and IP.
-- **Not ported, because each needs something first:** two-factor (TOTP and QR codes need crates), passkeys (WebAuthn needs a crate; laravel/rust-framework#409 is closed), and OAuth connected apps (no OAuth server in the framework).
+- **Not ported, because each needs something first:** two-factor (TOTP and QR codes need crates) and passkeys (WebAuthn needs a crate; laravel/rust-framework#409 is closed).
 
 ## MCP, channels, domains, emails, and browser tests (2026-12-22)
 
 - **The MCP server is the app's own code**, not the framework's: upstream PR #1142 is still open, and the part a tool server needs is small. It speaks Streamable HTTP without sessions or server-sent events. When the framework ships its own, replace `src/http/mcp/server.rs` and keep the tools.
-- **Clients sign in with an API token.** ShipKit's sign in through OAuth, which waits for an OAuth server, so clients that only support OAuth cannot connect. ShipKit's scopes and per-client identity wait with it.
+- **Clients sign in through OAuth, or with an API token** when they cannot. ShipKit's personal tokens and app tokens are both Passport's; here they are two features, so an app's token never opens the API.
 - **`/mcp` needs a verified email**, as the pages do; ShipKit's does not.
 - **A confirmation is a row in the cache**, bound to the user, tool, and exact arguments. ShipKit encrypts the same facts into the token.
 - **The channel is in the log context**, set by one middleware, where ShipKit passes a `Channel` through every Action. The framework adds the context to every line, so the Actions keep their signatures.
@@ -326,3 +326,14 @@ ShipKit's v1 API is ported: register, login, logout, forgot and reset password, 
 - **Account emails** are the app's copies in `resources/views/vendor/laravel/auth/`. The subjects are the framework's.
 - **The app serves its own fonts.** The starter's page linked `fonts.bunny.net`, and a stalled request there held up every page; the browser tests found it. Vite now fetches Instrument Sans while building, as ShipKit's does, and `fonts()` (`src/http/fonts.rs`) prints the tags, because the framework has no `@fonts`. A build therefore needs the network once; `node_modules/.cache` serves the next ones.
 - **Browser tests drive Chrome with Node alone**, so Playwright is not a dependency. They have no accessibility audit: ShipKit's comes with Pest's browser plugin, and here would need the `axe-core` package.
+
+## An OAuth server for connected apps (2026-12-22)
+
+The spec left this for Laravel Rust 1.0. It was built now because Claude and ChatGPT connect only through OAuth, and the goal is parity with ShipKit, which has Passport.
+
+- **As small as the MCP specification allows:** the authorization code grant with PKCE, refresh tokens, self-registration, and one scope. Public clients only, so there are no client secrets to keep.
+- **No new crate.** The framework keeps its SHA-256 private, so Postgres's `sha256()` checks the PKCE challenge. Everything else is encrypted with the framework's `crypt`, as API tokens are.
+- **A used credential disconnects the app** (RFC 9700, 4.14.2), where Passport only refuses it. The cost: an assistant that refreshes twice at once must be approved again.
+- **A bad request gets an error page, not a redirect** with an error, which RFC 9700 allows, because anyone may register an app.
+- **Not built:** client ID metadata documents (this server would fetch addresses strangers name), a revocation endpoint (the user disconnects in Settings), and cleaning up apps nobody approved. Registration is limited to 10 a minute for each address.
+- **Not reviewed by anyone else yet.** Have a person who knows OAuth read it before real users connect apps.

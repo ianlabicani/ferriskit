@@ -1,0 +1,27 @@
+---
+source: tests/connected_apps/clients.rs
+expression: server
+---
+{
+  "issuer": "http://localhost:8000",
+  "authorization_endpoint": "http://localhost:8000/oauth/authorize",
+  "token_endpoint": "http://localhost:8000/oauth/token",
+  "registration_endpoint": "http://localhost:8000/oauth/register",
+  "scopes_supported": [
+    "mcp:use"
+  ],
+  "response_types_supported": [
+    "code"
+  ],
+  "grant_types_supported": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "code_challenge_methods_supported": [
+    "S256"
+  ],
+  "token_endpoint_auth_methods_supported": [
+    "none"
+  ],
+  "authorization_response_iss_parameter_supported": true
+}

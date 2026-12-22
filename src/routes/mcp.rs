@@ -4,7 +4,7 @@ use laravel::prelude::*;
 
 use super::on;
 use crate::config::domains::Domains;
-use crate::http::guards::ApiTokenGuard;
+use crate::http::guards::McpGuard;
 use crate::http::mcp;
 
 /// No session and no CSRF: AI clients send a bearer token. See `.ai/rules/mcp.md`.
@@ -13,7 +13,7 @@ pub fn routes(route: &mut Router, domains: &Domains) {
     on(route, split.map(|(_, app)| app), |route| {
         route
             .post("/mcp", mcp::app_server)
-            .middleware(Authenticate::via::<ApiTokenGuard>())
+            .middleware(Authenticate::via::<McpGuard>())
             .middleware(RequireVerifiedEmail)
             .middleware(Throttle::per_minute(120).bucket("mcp"));
     });

@@ -54,6 +54,14 @@ async fn each_page_answers_only_on_its_own_domain(app: Application) {
         .assert_unauthorized();
     app.post(format!("{APP}/mcp/public")).await.assert_not_found();
 
+    let server: Value = app
+        .get(format!("{APP}/.well-known/oauth-authorization-server"))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(server["issuer"], APP);
+    app.post(format!("{PUBLIC}/oauth/token")).await.assert_not_found();
+
     assert_eq!(signed_in_server_url(&app, PUBLIC).await, format!("{APP}/mcp"));
 }
 

@@ -2,6 +2,7 @@ pub mod api;
 pub mod dashboard;
 pub mod email_verifications;
 pub mod mailbox;
+pub mod oauth;
 pub mod password_resets;
 pub mod registrations;
 pub mod sessions;

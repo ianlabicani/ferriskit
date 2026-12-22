@@ -23,7 +23,6 @@ expression: page.page().props
   "head": [
     "<title data-inertia=\"title\">Laravel</title>"
   ],
-  "mcpUrl": "http://localhost:8000/mcp",
   "tokens": [
     {
       "id": "[id]",

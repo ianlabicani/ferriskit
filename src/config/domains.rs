@@ -23,14 +23,25 @@ impl Domains {
 
 /// An absolute URL on the app's host, with `APP_URL`'s scheme and port.
 pub fn app_url(config: &Config, path: &str) -> String {
+    let split = config.section::<Domains>().split();
+    url_on(config, split.map(|(_, app)| app), path)
+}
+
+/// An absolute URL on the public site's host, with `APP_URL`'s scheme and port.
+pub fn public_url(config: &Config, path: &str) -> String {
+    let split = config.section::<Domains>().split();
+    url_on(config, split.map(|(public, _)| public), path)
+}
+
+fn url_on(config: &Config, domain: Option<&str>, path: &str) -> String {
     let base = config.app.url.to_string();
     let base = base.trim_end_matches('/');
-    let Some((_, app)) = config.section::<Domains>().split() else {
+    let Some(domain) = domain else {
         return format!("{base}{path}");
     };
     let (scheme, host) = base.split_once("://").unwrap_or(("https", base));
     let port = host
         .rsplit_once(':')
         .map_or(String::new(), |(_, port)| format!(":{port}"));
-    format!("{scheme}://{app}{port}{path}")
+    format!("{scheme}://{domain}{port}{path}")
 }

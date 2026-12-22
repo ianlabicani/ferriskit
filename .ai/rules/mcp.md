@@ -32,4 +32,4 @@ Pending confirmations live in the cache, so an app on more than one server needs
 
 ## Who gets in
 
-`/mcp` takes the same bearer tokens as the API, from a user whose email is verified. A client that can only sign in through OAuth cannot connect yet (`docs/spec.md`, section 8).
+`/mcp` takes an app's access token (`.ai/rules/features/connected-apps.md`) or the same bearer token as the API, from a user whose email is verified. `McpGuard` tells a client with neither where to sign in.

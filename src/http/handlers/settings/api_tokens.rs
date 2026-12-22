@@ -5,7 +5,6 @@ use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 
-use crate::config::domains::app_url;
 use crate::features::access_control::Actor;
 use crate::features::accounts::{ApiTokenListQuery, CreateApiTokenAction, RevokeApiTokenAction, UserPolicy};
 use crate::http::props::{ApiTokenIndexProps, ApiTokenRow, NewApiToken, PaginationProps, Toast};
@@ -25,7 +24,6 @@ pub async fn index(actor: Actor) -> laravel::Result<Page> {
     Ok(inertia::render(
         "Settings/ApiTokens/Index",
         ApiTokenIndexProps {
-            mcp_url: app_url(&laravel::config(), "/mcp"),
             tokens: tokens.items().iter().map(ApiTokenRow::from).collect(),
             pagination: PaginationProps::from(&tokens),
         },

@@ -41,11 +41,12 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_routing(|routing, config| {
             let domains = config.section::<Domains>().clone();
-            let (web, api, mcp) = (domains.clone(), domains.clone(), domains);
+            let (web, api, mcp, oauth) = (domains.clone(), domains.clone(), domains.clone(), domains);
             routing
                 .web(move |route| routes::web::routes(route, &web))
                 .api(move |route| routes::on(route, api.split().map(|(_, app)| app), routes::api::routes))
                 .routes(move |route| routes::mcp::routes(route, &mcp))
+                .routes(move |route| routes::oauth::routes(route, &oauth))
                 .channels(routes::channels::routes)
                 .health("/up");
         })

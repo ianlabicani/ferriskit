@@ -48,6 +48,16 @@ const ALLOWED_WITHOUT_AUTHORIZE: &[(&str, &str, &str)] = &[
         "store",
         "the password, checked first under the login limit, is the authorization",
     ),
+    (
+        "src/http/handlers/oauth/clients.rs",
+        "store",
+        "any app may register; it gains nothing until a user approves it, and the route is throttled",
+    ),
+    (
+        "src/http/handlers/oauth/tokens.rs",
+        "store",
+        "the single-use code or refresh token, which the Action checks, is the authorization",
+    ),
 ];
 
 /// Fields named like a secret that may leave the server, each with the reason.
@@ -62,6 +72,32 @@ const ALLOWED_SECRETS: &[(&str, &str, &str)] = &[
         "IssuedTokenResource",
         "token",
         "the answer to the request that created it",
+    ),
+    (
+        "AuthorizationServerResource",
+        "token_endpoint",
+        "an address, not a token",
+    ),
+    (
+        "AuthorizationServerResource",
+        "token_endpoint_auth_methods_supported",
+        "names of methods, not a token",
+    ),
+    (
+        "RegisteredClientResource",
+        "token_endpoint_auth_method",
+        "the name of a method, not a token",
+    ),
+    ("AppTokensResource", "token_type", "the word Bearer"),
+    (
+        "AppTokensResource",
+        "access_token",
+        "the answer to the app's own exchange",
+    ),
+    (
+        "AppTokensResource",
+        "refresh_token",
+        "the answer to the app's own exchange",
     ),
 ];
 

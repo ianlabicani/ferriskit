@@ -1,0 +1,140 @@
+//! The page where a user approves or denies an app.
+
+use app::features::connected_apps::{AppClient, AppGrant};
+use app::models::User;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+use crate::support::{answer, asking};
+
+#[laravel::test]
+async fn a_guest_signs_in_first_and_comes_back(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+
+    let sent_to_login = app.get(asking(&client, &[])).await;
+    sent_to_login.assert_redirect_to("/login");
+    let back = app
+        .post("/login")
+        .with_cookies_from(&sent_to_login)
+        .form([("email", user.email.as_str()), ("password", "password")])
+        .await;
+
+    assert!(back.header("location").unwrap().contains("/oauth/authorize?"));
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_page_names_the_app_and_where_the_user_goes_next(app: Application) -> laravel::Result<()> {
+    let client = create!(AppClient::factory() { name: "Claude" }).await?;
+    let user = User::factory().create().await?;
+
+    let page = app.get(asking(&client, &[])).acting_as(&user).await.assert_inertia();
+
+    page.component("OAuth/Authorize");
+    insta::assert_json_snapshot!(page.page().props, {
+        ".auth.user.id" => "[id]",
+        ".auth.user.name" => "[name]",
+        ".auth.user.email" => "[email]",
+        ".flags" => "[flags]",
+        ".request.client_id" => "[id]",
+    });
+    assert_eq!(AppGrant::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unverified_user_cannot_connect_an_app(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().unverified().create().await?;
+
+    app.post("/oauth/authorize")
+        .acting_as(&user)
+        .form(answer(&client))
+        .await
+        .assert_redirect_to("/verify-email");
+    assert_eq!(AppGrant::query().count().await?, 0);
+    Ok(())
+}
+
+/// Never sent on to the address it named: anyone can register an app.
+#[laravel::test]
+async fn a_request_that_cannot_be_trusted_stops_here(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+
+    for change in [
+        ("client_id", "019b0000-0000-7000-8000-000000000000"),
+        ("client_id", "nobody"),
+        ("redirect_uri", "https://evil.test/callback"),
+        ("redirect_uri", "https://partner.test/callback/more"),
+        ("response_type", "token"),
+        ("code_challenge", "short"),
+        ("code_challenge_method", "plain"),
+        ("resource", "https://other.test/mcp"),
+    ] {
+        let response = app.get(asking(&client, &[change])).acting_as(&user).await;
+        response.assert_bad_request().assert_header_missing("location");
+    }
+    for resource in ["http://localhost:8000/mcp", "http://localhost:8000/mcp/"] {
+        app.get(asking(&client, &[("resource", resource)]))
+            .acting_as(&user)
+            .await
+            .assert_ok();
+    }
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_answer_cannot_name_another_address(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+    let mut forged = answer(&client);
+    forged[1].1 = "https://evil.test/callback".to_string();
+
+    for method in ["post", "delete"] {
+        let request = match method {
+            "post" => app.post("/oauth/authorize"),
+            _ => app.delete("/oauth/authorize"),
+        };
+        let response = request.acting_as(&user).form(forged.clone()).await;
+        response.assert_bad_request().assert_header_missing("location");
+    }
+    assert_eq!(AppGrant::query().count().await?, 0);
+    Ok(())
+}
+
+#[laravel::test]
+async fn denying_tells_the_app_and_gives_it_nothing(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+
+    let response = app
+        .delete("/oauth/authorize")
+        .acting_as(&user)
+        .form(answer(&client))
+        .await;
+
+    assert_eq!(
+        response.header("location"),
+        Some("https://partner.test/callback?error=access_denied&state=a%20b%26c&iss=http%3A%2F%2Flocalhost%3A8000")
+    );
+    assert_eq!(AppGrant::query().count().await?, 0);
+    Ok(())
+}
+
+/// Inertia cannot follow a redirect to another site, so it is told to load the address.
+#[laravel::test]
+async fn approving_from_the_page_leaves_it(app: Application) -> laravel::Result<()> {
+    let client = AppClient::factory().create().await?;
+    let user = User::factory().create().await?;
+
+    app.post("/oauth/authorize")
+        .acting_as(&user)
+        .header("X-Inertia", "true")
+        .form(answer(&client))
+        .await
+        .assert_status(409)
+        .assert_header_contains("X-Inertia-Location", "https://partner.test/callback?code=");
+    Ok(())
+}

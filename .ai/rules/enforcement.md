@@ -32,6 +32,8 @@ Each rule an agent could break is paired with the check that fails when it is br
 | Every API route that changes something is throttled | `every_api_route_that_changes_something_is_throttled` in `tests/api_routes.rs` |
 | An API handler binds no model | `api_handlers_bind_no_models` in `tests/architecture/main.rs`, proven in `delivery_fixtures.rs` |
 | An MCP tool authorizes first, a consequential one waits for its confirmation, a public one only reads | The `Tool` trait and `Registered::public` (compile errors); `tests/mcp/` |
+| An app's code and refresh token work once, for that app alone, and a used one disconnects it | `tests/connected_apps/exchanging.rs`, `tests/connected_apps_concurrency.rs` |
+| A user is sent on only to an address the app registered | `tests/connected_apps/authorizing.rs`, the unit tests of `RedirectUri` |
 | An MCP result matches its output schema | `ok` in `tests/mcp/support.rs` |
 | A change is logged with the channel it came through | `tests/mcp/logging.rs` |
 | Each page answers only on its own domain when the domains are split | `tests/domains.rs` |

@@ -4,9 +4,11 @@ use laravel::prelude::*;
 
 use super::on;
 use crate::config::domains::Domains;
-use crate::http::handlers::settings::{api_tokens, password, permissions, profile, roles, users};
+use crate::http::handlers::settings::{
+    ai_assistants, api_tokens, connected_apps, password, permissions, profile, roles, users,
+};
 use crate::http::handlers::{
-    dashboard, email_verifications, mailbox, password_resets, registrations, sessions, welcome,
+    dashboard, email_verifications, mailbox, oauth, password_resets, registrations, sessions, welcome,
 };
 
 pub fn routes(route: &mut Router, domains: &Domains) {
@@ -70,11 +72,18 @@ fn app_routes(route: &mut Router) {
         .group(|route| {
             route.get("/dashboard", dashboard::show);
 
+            route.get("/oauth/authorize", oauth::authorizations::create);
+            route.post("/oauth/authorize", oauth::authorizations::store);
+            route.delete("/oauth/authorize", oauth::authorizations::destroy);
+
             route.prefix("/settings").group(|route| {
                 route.get("/password", password::edit);
                 route
                     .put("/password", password::update)
                     .middleware(Throttle::per_minute(6).bucket("password-update"));
+
+                route.get("/ai-assistants", ai_assistants::edit);
+                route.delete("/connected-apps/{client}", connected_apps::destroy);
 
                 route.get("/api-tokens", api_tokens::index);
                 route
